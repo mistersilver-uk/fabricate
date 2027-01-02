@@ -342,6 +342,9 @@ WHEN a stored pick is in the Modifiers library but not marked by the check, the 
 
 The recipe editor's Tools tab authors Tool references only.
 Each requirement is the Ingredients tab's choice group, drawn with `PickerRow`s of the one kind `tool`: a single Tool is a bare row naming it, and its `or…` appends a second Tool row, turning the requirement into an **Any one of** box ("crafter needs any one of these tools") whose **Alternative** adder appends another.
+In the box, a row's `and…` makes it an **All of** option of Tools needed together, the Ingredients tab's All-of box with Tool rows: its **Tool** adder appends a part, **Ungroup** splits it into alternatives, its remove drops the option, and a part removed down to one Tool leaves that Tool as an alternative.
+An All-of option is saved as an `allOf` entry of its group, beside the group's own `toolIds`, once it names two or more different Tools; until then it is held by the editor, drawn with the box's invalid edge and caption, and never saved.
+The last alternative of a requirement removed, or an All-of option that is its only option ungrouped, leaves its Tools as single Tools, since Tools needed together are singles.
 A row still choosing its Tool is not saved; naming it writes the scope's `toolIds` for one Tool and a `toolAlternatives` group for two or more, and a group removed down to one Tool is a single Tool again.
 A Tool another row of the scope names is not offered again.
 The dashed **Add tool** adder appends a new row and focuses its search; a step's body heads its rows with the **Tools** kicker and the hint "Use “or…” when any one of several tools will do."

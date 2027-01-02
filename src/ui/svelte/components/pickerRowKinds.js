@@ -144,9 +144,14 @@ export function offeredIngredientKinds({
   ];
 }
 
-/** The kinds an All-of Alternative's part may be: a surface's own, less essence and tool. */
+/**
+ * The kinds an All-of Alternative's part may be: a surface's own, less essence and tool, unless
+ * the surface offers Tools alone (the Tools tab), whose parts are then Tools.
+ */
 export const allOfPartKinds = (kinds) =>
-  kinds.filter((kind) => kind !== 'essence' && kind !== 'tool');
+  kinds.every((kind) => kind === 'tool')
+    ? kinds
+    : kinds.filter((kind) => kind !== 'essence' && kind !== 'tool');
 
 /**
  * What a requirement row is named in the `and` copy and its announcements: a tag row's tags

@@ -3,12 +3,14 @@
   The recipe detail's Tools section: one row per required tool with its availability chip, marked
   with a check or a cross, and an
   "Any one of" group for a tool that several items can satisfy, each alternative with Have or
-  Missing. Every row opens the tool's details when the recipe holds an entry for it.
+  Missing. An alternative needing several tools together is an "All of these together" well of
+  one row per tool, each with its own Have or Missing, under the option's overall one. Every row
+  opens the tool's details when the recipe holds an entry for it.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `tools` | craftability `toolStates` | `[]` | A state with more than one `alternatives` entry is an any-one-of group. |
+  | `tools` | craftability `toolStates` | `[]` | A state with more than one `alternatives` entry is an any-one-of group; an alternative carrying `members` is several tools needed together. |
   | `stepId` | string | `''` | The step the tools belong to, which prefixes their details keys. |
   | `nested` | boolean | `false` | True inside a step's card. |
 -->
@@ -19,7 +21,11 @@
   import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
   import { localize } from '../../../util/foundryBridge.js';
   import { statusChipTone } from '../../../util/statusChipTone.js';
-  import { TOOL_ANY_ONE_OF_KEY, toolAlternativeChip } from '../../../util/toolAlternativeChip.js';
+  import {
+    TOOL_ALL_OF_KEY,
+    TOOL_ANY_ONE_OF_KEY,
+    toolAlternativeChip,
+  } from '../../../util/toolAlternativeChip.js';
   import {
     detailsOpener,
     getItemDetailsHost,
@@ -36,8 +42,11 @@
   function liveTool(toolId) {
     for (const tool of tools) {
       if (tool.toolId === toolId) return tool;
-      const match = (tool.alternatives ?? []).find((option) => option.toolId === toolId);
-      if (match) return match;
+      for (const option of tool.alternatives ?? []) {
+        if (option.toolId === toolId) return option;
+        const member = (option.members ?? []).find((part) => part.toolId === toolId);
+        if (member) return member;
+      }
     }
     return null;
   }
@@ -78,6 +87,23 @@
   >
 {/snippet}
 
+{#snippet pair(option)}
+  <Well
+    label={localize(TOOL_ALL_OF_KEY)}
+    data-io-tool-pair=""
+    data-io-held={option.available ? 'true' : 'false'}
+  >
+    <div class="crafting-io-pair-state">{@render heldChip(option)}</div>
+    <ul class="crafting-io-tool-list">
+      {#each option.members as member, memberIndex (`${member.name}-${memberIndex}`)}
+        <li data-io-tool-member="" data-io-held={member.available ? 'true' : 'false'}>
+          {@render row(member, heldChip)}
+        </li>
+      {/each}
+    </ul>
+  </Well>
+{/snippet}
+
 {#snippet row(tool, chip)}
   {@const open = toolOpener(tool)}
   {@const mark = resolveCraftingArt(tool.img)}
@@ -106,7 +132,11 @@
               <ul class="crafting-io-tool-list">
                 {#each tool.alternatives as option, optionIndex (`${option.name}-${optionIndex}`)}
                   <li data-io-tool-option="" data-io-held={option.available ? 'true' : 'false'}>
-                    {@render row(option, heldChip)}
+                    {#if option.members?.length > 1}
+                      {@render pair(option)}
+                    {:else}
+                      {@render row(option, heldChip)}
+                    {/if}
                   </li>
                 {/each}
               </ul>
@@ -128,5 +158,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-chip);
+  }
+
+  .crafting-io-pair-state {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: var(--fab-space-2);
   }
 </style>

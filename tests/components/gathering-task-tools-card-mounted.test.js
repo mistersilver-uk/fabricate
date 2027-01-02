@@ -199,14 +199,14 @@ describe('the Required tools card', () => {
     assert.ok(single.contains(document.activeElement), 'focus follows it');
   });
 
-  it('removes a group whole, the Tools it needs together included', async () => {
+  it('removes a group whole when its last option, a pair, is removed', async () => {
     const view = await mountTask({
       toolIds: [],
       toolAlternatives: [
-        { id: 'g1', toolIds: ['lamp'], allOf: [{ id: 'p', toolIds: ['pick', 'shovel'] }] },
+        { id: 'g1', toolIds: [], allOf: [{ id: 'p', toolIds: ['pick', 'shovel'] }] },
       ],
     });
-    view.group('g1').querySelector('[data-recipe-remove]').click();
+    view.group('g1').querySelector('[data-recipe-remove="all-of"]').click();
     await view.settle();
     await view.settle();
     assert.deepEqual(view.updates.at(-1), { toolIds: [], toolAlternatives: [] });

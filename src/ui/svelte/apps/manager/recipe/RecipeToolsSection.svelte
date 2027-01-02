@@ -4,13 +4,14 @@
   The required-tools section of one recipe scope (the recipe, one step, an ingredient set, or the
   multi-step global card). Each requirement is a `ChoiceGroup` of `tool` options, the Ingredients
   tab's picker rows: a bare row names one Tool, and its `or…` turns it into an `Any one of` box
-  whose alternatives the crafter may satisfy with any one Tool. Tool behavior belongs to Tool Studio,
+  whose alternatives the crafter may satisfy with any one Tool, and whose `and…` turns an
+  alternative into an `All of` box of Tools needed together. Tool behavior belongs to Tool Studio,
   so a row carries identity only.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `toolIds` / `toolAlternatives` | `string[]` / `[{ id, toolIds }]` | `[]` | the scope's single Tools and its any-one-of groups |
+  | `toolIds` / `toolAlternatives` | `string[]` / `[{ id, toolIds, allOf? }]` | `[]` | the scope's single Tools and its any-one-of groups, each alternative a Tool or an `allOf` entry of Tools needed together |
   | `toolsLibrary` | the system's Tools | `[]` | what a row may name |
   | `heading` | localized string | `''` | a Kicker above the rows (the step-scoped instances) |
   | `idPrefix` | string | `''` | namespaces the `data-recipe-section` marker |
@@ -26,6 +27,7 @@
 
   import { ingredientOffer } from '../../../../presenters/ingredientOffer.js';
   import ChoiceGroup from '../../../components/ChoiceGroup.svelte';
+  import ChoiceGroupAllOf from '../../../components/ChoiceGroupAllOf.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import Kicker from '../../../components/Kicker.svelte';
   import KindAdder from '../../../components/KindAdder.svelte';
@@ -36,6 +38,8 @@
 
   import {
     editToolRequirement,
+    firstNamedTool,
+    groupHoldsTool,
     removeToolRequirement,
     toolRequirementGroups,
     usedToolIds,
@@ -91,7 +95,7 @@
 
   // A Tool another row of the scope holds is not offered again; the row holding it still names it.
   const toolOptions = $derived.by(() => {
-    const used = usedToolIds(scope);
+    const used = usedToolIds(scope, pending);
     return (toolsLibrary || []).map((tool) => ({
       id: tool.id,
       name: toolDisplayLabel(tool),
@@ -110,10 +114,10 @@
     const result = editToolRequirement(scope, pending, id, next, randomId);
     pending = result.pending;
     onChange(result.patch);
-    const kept = (next?.options ?? []).map((option) => option?.match?.toolId).find(Boolean);
+    const kept = firstNamedTool(next);
     const after = toolRequirementGroups(result.patch, result.pending);
     if (!kept || after.some((group) => group.id === id)) return;
-    const holder = after.find((group) => group.options.some((o) => o.match?.toolId === kept));
+    const holder = after.find((group) => groupHoldsTool(group, kept));
     await tick();
     root?.querySelector(`[data-recipe-group-id="${holder?.id}"]`)?.focus();
   }
@@ -182,6 +186,8 @@
         'FABRICATE.Admin.Manager.Recipe.OrToolHint',
         'Accept another tool in place of this one.'
       )}
+      allowAllOf
+      allOfBox={ChoiceGroupAllOf}
       subjectControls={disclosure ? disclosureOf : null}
       onChange={(next) => edit(group.id, next)}
       onRemove={() => removeRequirement(group.id)}

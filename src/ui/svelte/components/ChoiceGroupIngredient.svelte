@@ -101,6 +101,10 @@
   const hasAlternatives = $derived(options.length >= 2);
   const { kinds, readonlyKinds, catalogue } = $derived(offer);
   const partKinds = $derived(allOfPartKinds(kinds));
+  // A surface offering Tools alone is the Tools tab, whose All-of options hold Tools.
+  const allOfSide = $derived(
+    kinds.length > 0 && kinds.every((k) => k === 'tool') ? 'tool' : 'ingredient'
+  );
   // Only a recipe-form group's All-of is drawn by the caller's box and offers `and`; any other is
   // the read-only chip, and a group left holding it keeps its form rather than splicing.
   const allOfAt = isAllOfOption;
@@ -340,12 +344,30 @@
     />
   {/snippet}
   {@const AllOfBox = allOfBox}
+  {@const tools = allOfSide === 'tool'}
   <AllOfBox
     parts={option.allOf}
     position={index + 1}
+    side={allOfSide}
+    label={tools
+      ? localizeOr(
+          'FABRICATE.Admin.Manager.Recipe.AllOf.ToolGroupLabel',
+          'Option {n}: all of {count} tools',
+          { n: index + 1, count: option.allOf.length }
+        )
+      : ''}
+    adderName={tools
+      ? localizeOr(
+          'FABRICATE.Admin.Manager.Recipe.AllOf.ToolAdderNamed',
+          'Add a tool to option {n}',
+          { n: index + 1 }
+        )
+      : ''}
     hint={localizeOr('FABRICATE.Admin.Manager.Recipe.AllOf.Hint', 'needed together')}
     kinds={allowAllOf ? partKinds : []}
-    adderLabel={localizeOr('FABRICATE.Admin.Manager.Recipe.AllOf.Adder', 'Requirement')}
+    adderLabel={tools
+      ? localizeOr('FABRICATE.Admin.Manager.Recipe.AllOf.ToolAdder', 'Tool')
+      : localizeOr('FABRICATE.Admin.Manager.Recipe.AllOf.Adder', 'Requirement')}
     adderHeading={localizeOr(
       'FABRICATE.Admin.Manager.Recipe.AllOf.AdderHeading',
       'Needed together'

@@ -1115,6 +1115,7 @@
           "Essence": "You need more {name}",
           "Tool": "You need {name}",
           "ToolAnyOf": "You need one of these tools",
+          "ToolAnyOfTogether": "You need the tools of one of these options",
           "Tools": "You need more than one tool",
           "Item": "{count} {name}",
           "TaggedItem": "{count} {name} item",
@@ -1382,6 +1383,7 @@
           "Available": "Available",
           "Unavailable": "Unavailable",
           "AnyOneOf": "Any one of",
+          "AllOfTogether": "All of these together",
           "AlternativesTitle": "Alternatives",
           "ChooseStackTitle": "Which {name} to use",
           "ChooseOption": "Choose {name}",
@@ -5228,7 +5230,12 @@
             "InvalidFew": "Needs two or more requirements",
             "InvalidEmpty": "Choose every requirement",
             "ResultInvalidFew": "Needs two or more results",
-            "ResultInvalidEmpty": "Choose every result"
+            "ResultInvalidEmpty": "Choose every result",
+            "ToolGroupLabel": "Option {n}: all of {count} tools",
+            "ToolAdder": "Tool",
+            "ToolAdderNamed": "Add a tool to option {n}",
+            "ToolInvalidFew": "Needs two or more tools",
+            "ToolInvalidEmpty": "Choose every tool"
           },
           "ChoiceGroup": {
             "Requirement": "Requirement",

@@ -857,7 +857,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - `checkUnrollable` states, before the player presses Craft, that the check the recipe's mode rolls would refuse this character before any roll — a target or pool path the character lacks, or another pre-roll target refusal — decided as the versioned descriptor decides it; it reads "Check can't roll" with its own blocking sentence.
 - `discovery` is the Discovery-Mode redacted state for an undiscovered recipe; its row reads "Check with your GM".
 - Each non-redacted summary carries a `requirementGap` of tokens and data (`data-models/spec.md` § RecipeSummary), and a redacted one carries `null`.
-- A row reads its status in words: "Craftable" for `available`; for `missingMaterials`, what the closest set lacks — "Needs {n} {name}", "Needs {n} components", "Needs 1 more component" (an unnamed group; a choice group uses its description), "Needs more {essence}", "Missing materials" (components and essences both short), "Needs {tool}", "Needs {n} tools", or "Missing a tool" (any one of several would do).
+- A row reads its status in words: "Craftable" for `available`; for `missingMaterials`, what the closest set lacks — "Needs {n} {name}", "Needs {n} components", "Needs 1 more component" (an unnamed group; a choice group uses its description), "Needs more {essence}", "Missing materials" (components and essences both short), "Needs {tool}", "Needs {n} tools", or "Missing a tool" (any one of several would do); the details notice says "You need the tools of one of these options" when one of the several needs Tools together.
 - `locked`, `unknown`, `exhausted`, `requirementsUnmet` and `checkUnrollable` keep their own wording.
 - A row carries a "New" chip beside its status while its summary's `learnedAtWorld` is within the last 14 days of world time, counted in the world calendar's own day length.
   A recipe learned with no recorded world time, a redacted recipe and a recipe the character never learned are never new, and a world clock turned back before the learn time still counts as new.
@@ -1214,6 +1214,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
     The tiles, the alternatives chooser and the essence pool all open inside this one card, beneath the tiles.
   - This craft will use lists a row per planned item with its art, name, "You own N." and the quantity, and a row whose quantity exceeds what is held says how many more are needed.
   - Tools lists a row per required tool with its availability chip, and an "Any one of" group marks each alternative Have or Missing; every such chip carries a check or a cross.
+  - An alternative needing several Tools together is a nested well labelled "All of these together", holding the option's own Have or Missing chip and one row per Tool, each with its own Have or Missing, and the option is Have only when every Tool is.
     A tool with details opens them.
   - A recipe routed by ingredients draws its set selector above these sections, in a card headed "Ingredient options" with the routing hint beside the heading.
 - The iterative recipe body has two faces.
@@ -1337,7 +1338,7 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   | --- | --- |
   | Consumption plan: component and All-of part rows | yes |
   | Consumption plan: tag, currency and essence-carrier rows, the rail tiles and the shopping list | no |
-  | Tools table: a Tool, and each any-one-of alternative | yes |
+  | Tools table: a Tool, each any-one-of alternative and each Tool of an All-of alternative | yes |
   | Outputs: component rows, choice members and All-of parts, in every step card | yes |
   | Outcome-tier yields and progressive stages naming a component | yes |
   | Ingredient-route comparison products and the Journal's owed picks | no, masked only, because each already sits in a control |
