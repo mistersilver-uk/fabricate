@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { normalizeGroupSettings } from '../../src/systems/groupCheck/groupSettings.js';
 import { withFabricateLifecycleReplay } from '../helpers/extension-composition-harness.js';
 
 const REQUIRED = 'group-check-required';
@@ -525,5 +526,26 @@ test('a required group check keeps its opening rules and its last-stage rule', a
     });
     assert.equal(solo.reason, REQUIRED);
     assert.equal(world.blades(), 0);
+  });
+
+  await t.test('never refuses an execute of a run that accepted no terms', async () => {
+    const world = groupCraftWorld({
+      group: { help: { min: 0 } },
+      skills: { starter: 10 },
+      time: { minutes: 0, hours: 1, days: 0 },
+    });
+    assert.equal((await world.start(null)).success, true);
+    // A run stored before runs kept their accepted terms.
+    delete world.starter._flags.fabricate['fabricate.craftingRuns'].active[world.runId]
+      .termsSnapshot;
+    assert.equal(Object.hasOwn(world.hostRun(), 'termsSnapshot'), false);
+    world.system.craftingCheck.group = normalizeGroupSettings({ level: 'required' });
+    world.clock.worldTime += 3600;
+    const crafted = await world.onHost(USERS.p1, 'execute', {
+      trigger: 'manual',
+      sourceActorUuids: [world.starter.uuid],
+    });
+    assert.equal(crafted.success, true, crafted.reason);
+    assert.equal(world.blades(), 1);
   });
 });

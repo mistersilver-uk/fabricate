@@ -103,8 +103,9 @@ function openingTerms(ctx, { starter, recipe, group }) {
 function openingEngine(ctx, engine, record, takeNow) {
   const { deps } = ctx;
   const view = Object.create(engine, {
+    // A function, so the base runs under the caller's `this`: a station view stacked above.
     _startFirstVersionedStage: {
-      value: async (args) => {
+      async value(args) {
         const run = await deps
           .runManager()
           .updateRun(
@@ -113,7 +114,7 @@ function openingEngine(ctx, engine, record, takeNow) {
             { expectedRevision: args.run.runRevision }
           );
         if (!takeNow) return { success: true, run };
-        return engine._startFirstVersionedStage.call(view, { ...args, run });
+        return engine._startFirstVersionedStage.call(this, { ...args, run });
       },
     },
   });
@@ -134,7 +135,7 @@ async function start(ctx, command) {
   const now = deps.worldTime();
   if (!Number.isFinite(now)) return groupRefusal(GROUP_COMMAND_REFUSALS.worldTimeUnknown);
   const step = engine._executionSteps(recipe)[0];
-  // A timed stage takes its inputs when it begins, as today; its check opens once it is ready.
+  // A timed stage takes its inputs when it begins; its check opens once it is ready.
   const timed = engine._stageStartSeconds(recipe, step) > 0;
   const record = openedRecord({
     ...terms,
@@ -203,11 +204,13 @@ async function openGroup(ctx, command) {
   }
 }
 
-/** An execute on a run with no check, refused when its accepted terms require a group. */
+/** An execute on a run with no check, refused only when its accepted terms require a group. */
 function execute(ctx, command) {
   const { deps, operations } = ctx;
   const engine = deps.engine();
-  const recipe = command.run ? resolveRunRecipe(command.run, engine?.recipeManager) : null;
+  // A run that accepted no terms never required a group, whatever its recipe says now.
+  const accepted = command.run?.termsSnapshot != null;
+  const recipe = accepted ? resolveRunRecipe(command.run, engine?.recipeManager) : null;
   const system = recipe ? engine._getRecipeSystem(recipe) : null;
   const required = recipe && groupRequirementRefusal({ kind: KIND, system, subject: recipe });
   return required ? { results: null, ...required } : operations.execute(command);
