@@ -1012,7 +1012,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - Choosing a parent shows the recipes filed under it and under its children, matched by folded name.
 - A chosen category the listing no longer offers reads as no filter, and applies again once the listing offers it.
 - A switched-off category with a visible recipe is still offered, labelled as before.
-- Category grouping headers and expandable category folders are explicitly deferred follow-ups.
+- Category headings in the list are the Category grouping of Sort and Group below.
 
 #### Library Filters
 
@@ -1069,17 +1069,41 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A row's cart button is pressed, and reads "Remove from shopping list", while the recipe is on the list, and pressing it takes the recipe off through the shopping page's removal, with the same Undo that restores its quantity.
 - The search box reads "Search these recipes".
 
+#### Sort and Group
+
+- A **Sort and group** button beside the library's search opens a panel holding two radio groups, **Sort by** and **Group by**, which stays open while options are tried and closes on Escape, its own button or a press outside it.
+- Sort by offers A to Z, Craftable first, Favourites first and Shortest first, and each reads A to Z within its key.
+  Craftable first ranks Craftable, then one component group short, then a missing Tool, then Check with your GM, then several components short.
+  Favourites first reads the character in the top bar, and Shortest first puts a recipe with no known time last and states each row's time.
+- Group by offers Automatic, Category, Crafting system, How close you are and No groups, with Crafting system offered only while the recipes span more than one system.
+  Automatic groups by how each recipe uses the ticked components, and with no component ticked it draws no groups.
+  Category heads each top category of each crafting system, in system order and then tree order with General last, and names the system on the heading while the list spans several systems and no system filter is set.
+  Under a category heading a row names only its child category, or nothing, and under a category or system heading it draws no system glyph.
+  Category with nothing filed but General, and Crafting system with one system, draw no groups.
+  How close you are heads Craftable now, Almost craftable, Missing a tool, Check with your GM and Several components short, in that order, each drawn only when it holds a recipe.
+- Groups keep the sort inside them.
+- Each heading is a `Disclosure` whose button folds its group, with the group's size and, while no readiness filter is ticked, how many of its recipes are craftable.
+  Each group's recipes are one list named by its heading, in two columns where the page is wide enough and in reading order.
+- The list draws in batches over one sequence of headings and recipes, in which a folded group holds only its heading.
+  Up and Down step through that sequence, so a heading is a stop and a folded group's recipes are not.
+  Opening a recipe by a link opens its folded group.
+- The sort, the grouping and the folds are session state per window, kept across Back and tab changes, and Clear all and Clear everything leave them.
+  A new sort or grouping starts the list over, a new grouping opens every group, and a fold keeps the list where it is.
+- A redacted recipe ranks and groups as Check with your GM, has no known time and is never counted as craftable, so neither its place, its group nor a count discloses what it hides.
+
 #### Recipe Scope Pages
 
-- A scope page is one page over one set of recipes, drawn by the shared `RecipeScopePage`: a title, a search named for the scope, the tabs **All**, **Craftable** and **Almost**, a **Filters** button, a **Sort** button, a count line and one scrolling list of the library's rows.
+- A scope page is one page over one set of recipes, drawn by the shared `RecipeScopePage`: a title, a search named for the scope, the tabs **All**, **Craftable** and **Almost**, a **Filters** button, a **Sort and group** button, a count line and one scrolling list of the library's rows.
   The page ground is the same as the library's, its list is one column, and `/` and Escape act on its search as on the library's.
 - **Filters** opens a panel holding the crafting system, the category and Time to make over the scope's own recipes, each option counting what choosing it would list, and a count line with **Done**, which closes it.
   The button reads "Filters · N" while N of those groups narrow the list.
   A stored system or category the scope no longer offers reads as none.
   The panel has no Show, because the tabs are the scope's readiness filter.
-- **Sort** opens a panel offering My order, A to Z, Craftable first and Shortest first, which stays open while options are tried and closes on Escape, its own button or a press outside it.
-  My order keeps the scope's own order and is the default; the others read A to Z within their key.
-- Changing the search, a tab, a filter or the sort starts the list over at its first batch and its top, and the view is session state per window that is not saved.
+- **Sort and group** opens the library's panel, whose Sort by starts with the scope's own order, My order or Most recent, and whose Group by is the library's.
+  The scope's own order is the default; the others are the library's sorts.
+  The page draws its groups through the library's list, with the same headings, folds and keys.
+- Changing the search, a tab, a filter, the sort or the grouping starts the list over at its first batch and its top, and the view is session state per window that is not saved.
+  A link that opens a scope page draws it ungrouped, and Clear all and Clear everything keep its sort, grouping and folds.
 - A row that leaves the scope while its recipe is still listed, such as a favourite the player unstars on the page or from the details, stays where it stands, reading "No longer in this list" and offering its star again.
   It goes when the view or the character changes, or when another row is moved.
 - An empty scope draws the no-state panel with a way out instead of the list; a scope that the search or a filter empties draws the same no-match state as the library, and tags its filters.
@@ -1089,7 +1113,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 
 - The left column lists **Favourites**, with the number of favourites the character can see, above the shopping list.
   It opens a scope page headed "Favourites" over the top-bar character's favourites, in the order the player set.
-- Each row shows up and down buttons while the sort is My order and no search, tab or filter narrows the list.
+- Each row shows up and down buttons while the sort is My order, the list draws no groups and no search, tab or filter narrows it.
   A button moves the recipe one place among the recipes shown, and the whole order is saved through the character's recipe lists, one write at a time in the order made.
   A favourite hidden for a while keeps its own place in the stored list.
   The first row cannot move up and the last cannot move down.
