@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(file-size): one page over every recipe scope, which owns its tags, its no-match state and its two panels; the tag and no-match rows themselves are in ActiveFilterTags and FilterNoMatch -->
 <!--
   RecipeScopePage is a page over one set of recipes, such as the favourites: a title, a search,
   the All / Craftable / Almost tabs, a Filters panel and Sort, a count, and one scrolling
@@ -300,6 +301,7 @@
       aria-atomic="true"
       data-crafting-scope-count
       tabindex="-1"
+      data-keyboard-focus="true"
       data-chip-remove-fallback
     >
       {countText}

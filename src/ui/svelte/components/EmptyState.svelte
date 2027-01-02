@@ -97,6 +97,7 @@
             <button
               type="button"
               class="manager-empty-suggestion"
+              data-keyboard-focus="true"
               data-empty-suggestion={suggestion.id}
               onclick={suggestion.onSelect}
             >
@@ -323,7 +324,7 @@
   }
 
   .manager-empty-suggestion:hover {
-    background: var(--fab-bg-3);
+    background: var(--fab-surface-raised);
   }
 
   .manager-empty-suggestion-note {

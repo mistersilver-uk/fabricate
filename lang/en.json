@@ -1151,7 +1151,6 @@
           "SearchPlaceholder": "Search these recipes",
           "SearchLabel": "Search recipes",
           "Empty": "No recipes to show.",
-          "NoMatches": "No recipes match your filters.",
           "SystemFilterLabel": "Crafting system",
           "AllSystems": "All crafting systems",
           "CategoryFilterLabel": "Category",

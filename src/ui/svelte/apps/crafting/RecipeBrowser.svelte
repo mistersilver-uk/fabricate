@@ -184,6 +184,7 @@
       aria-atomic="true"
       data-crafting-browser-count
       tabindex="-1"
+      data-keyboard-focus="true"
       data-chip-remove-fallback
     >
       {countText}

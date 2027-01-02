@@ -17,7 +17,6 @@ const OPEN_LIST =
 const FILTER_TAG_SOURCES = [
   ...FILTER_SOURCES,
   /^src\/ui\/svelte\/apps\/crafting\/(?:ActiveFilterTags|FilterNoMatch|CraftingLayout|RecipeListRow|timeBandLabels)/,
-  /^src\/ui\/svelte\/components\/EmptyState\.svelte$/,
 ];
 
 // A window cannot go below 1024px, so the layout's container is held at a 700px window's content width.
