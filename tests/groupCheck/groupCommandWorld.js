@@ -5,6 +5,7 @@
  */
 import { CraftingEngine } from '../../src/systems/CraftingEngine.js';
 import { RUN_LIFECYCLE_VERSION, RunLifecycleError } from '../../src/systems/runLifecycleState.js';
+import { overrideRollPromptSurface } from '../../src/ui/svelte/apps/crafting/rollPrompt.js';
 import { bootstrapJournalRealms } from '../helpers/bootstrapJournalRealms.js';
 import { Die, installTermBearingRoll } from '../helpers/termBearingRoll.js';
 
@@ -18,6 +19,12 @@ export const HOST_RUN = 'run-host';
 /** The roll every check in this world makes, and the DC it is graded against. */
 export const ROLLED = 15;
 export const DC = 14;
+
+const walk = (object, path) =>
+  String(path)
+    .split('.')
+    .reduce((node, key) => node?.[key], object);
+const hasPath = (object, path) => walk(object, path) !== undefined;
 
 const ownedBy = (userId) => (user, level) => level === 'OWNER' && user?.id === userId;
 
@@ -130,7 +137,8 @@ export function hostRun(groupCheck) {
  * check config, `visible` says whether the player sees the recipe, `worldTime` is the world time.
  * `subject` is `{ resolutionMode, modifiers, policy, recipe }`: the system's mode, its modifier
  * library, the check's modifier policy fields and the recipe's own fields; `rollData` maps an
- * actor uuid to that character's roll data.
+ * actor uuid to that character's roll data, and `actorExtra` to a function answering fields
+ * added to that character's actor.
  */
 export function groupCommandWorld({
   record = {},
@@ -141,6 +149,7 @@ export function groupCommandWorld({
   hostExtra = {},
   subject = {},
   rollData = {},
+  actorExtra = {},
 } = {}) {
   const calls = { described: [], evaluated: 0, formulas: [] };
   const dice = installTermBearingRoll({
@@ -156,9 +165,10 @@ export function groupCommandWorld({
       },
   });
   const runs = runStore();
-  const host = character(HOST, hostOwner, hostExtra, rollData);
-  const second = character(SECOND, 'player', {}, rollData);
-  const outsider = character(OUTSIDER, 'player', {}, rollData);
+  const extra = (uuid) => actorExtra[uuid]?.() ?? {};
+  const host = character(HOST, hostOwner, { ...hostExtra, ...extra(HOST) }, rollData);
+  const second = character(SECOND, 'player', extra(SECOND), rollData);
+  const outsider = character(OUTSIDER, 'player', extra(OUTSIDER), rollData);
   const worldActors = [host, second, outsider];
   const parties = [{ id: 'p', enabled: true, memberActorUuids: [HOST, OWN, SECOND] }];
   const stored = storedCheck({ asked: [OWN, SECOND], ...record });
@@ -181,7 +191,8 @@ export function groupCommandWorld({
   });
   // Core's die class, so a check can offer and take kept advantage as it does in Foundry.
   globalThis.foundry.dice = { terms: { Die } };
-  Object.assign(realms.actor, character(OWN, 'player', {}, rollData), {
+  Object.assign(globalThis.foundry.utils, { getProperty: walk, hasProperty: hasPath });
+  Object.assign(realms.actor, character(OWN, 'player', extra(OWN), rollData), {
     testUserPermission: ownedBy('player'),
   });
   worldActors.push(realms.actor);
@@ -203,6 +214,27 @@ export function groupCommandWorld({
         action,
         payload: { host: { actorUuid: HOST }, ...payload },
       }),
+    /**
+     * The same command sent interactively, the roll prompt answering `answer(view)`, as the
+     * player's modal would; `null` closes the prompt.
+     */
+    async prompted(action, actorUuid, payload, answer) {
+      const restoreSurface = overrideRollPromptSurface(async (view) => answer(view));
+      try {
+        return await realms.send(
+          {
+            actorUuid,
+            runId: HOST_RUN,
+            expectedRevision: 0,
+            action,
+            payload: { host: { actorUuid: HOST }, ...payload },
+          },
+          { interactive: true }
+        );
+      } finally {
+        restoreSurface();
+      }
+    },
     restore() {
       realms.restore();
       dice.restore();
