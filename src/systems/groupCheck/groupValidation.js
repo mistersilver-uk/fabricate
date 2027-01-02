@@ -1,27 +1,29 @@
 /**
- * System Validation's group check findings, both non-blocking warnings: each subject of a
- * required group check that cannot be made as a group (`groupCheckIneligibleSubject`), and a
- * check whose stages force disadvantage that it cannot take (`groupDisadvantageUnavailable`).
+ * System Validation's group check findings, all non-blocking warnings, each carrying `activity`:
+ * a required group check the whole system cannot make as a group (`groupCheckUnavailable`), each
+ * subject of a required check that cannot be made as a group for a reason of its own
+ * (`groupCheckIneligibleSubject`), and stages that force disadvantage the check cannot take
+ * (`groupDisadvantageUnavailable`).
  */
 import { trimString } from '../../utils/scalars.js';
 import { resolveActiveCraftingCheckFormula } from '../checkModifierResolver.js';
 import { resolveSalvageCheck } from '../salvageCheckUsability.js';
 
 import { forcedDisadvantageApplies } from './forcedDisadvantage.js';
-import { groupEligibility, isGroupSubject, normalizeGroupSettings } from './groupSettings.js';
+import { groupEligibility, normalizeGroupSettings } from './groupSettings.js';
 import { GROUP_CHECK_FIELDS } from './groupSubjectIds.js';
 
 const plain = (record) => (typeof record?.toJSON === 'function' ? record.toJSON() : record);
 
-/** The subjects each kind is made from: every recipe, and each component with salvage on. */
-function subjectsOf(system, kind, { recipes, components }) {
-  if (kind === 'crafting') return (Array.isArray(recipes) ? recipes : []).map(plain);
-  if (system?.features?.salvage !== true) return [];
-  const list = Array.isArray(components) ? components : [];
-  return list.map(plain).filter((component) => component?.salvage?.enabled === true);
-}
-
-const ISSUE_SHAPES = {
+/** Reasons that come from the system's mode or check, so no subject can fix them. */
+const SYSTEM_REASONS = new Set(['ineligible-mode', 'no-check']);
+/** A stand-in subject that passes every per-subject rule, to read the system's own reason. */
+const PROBES = { crafting: { id: '', steps: [] }, salvage: { id: '', salvage: { enabled: true } } };
+const ACTIVE_CHECKS = {
+  crafting: resolveActiveCraftingCheckFormula,
+  salvage: resolveSalvageCheck,
+};
+const SUBJECT_ISSUES = {
   crafting: {
     kind: 'recipe',
     fallbackName: 'recipe',
@@ -30,8 +32,33 @@ const ISSUE_SHAPES = {
   salvage: { kind: 'salvage', fallbackName: 'component', nav: { view: 'items' } },
 };
 
+/** The subjects each kind is made from, less `subjectsOff`: every recipe, and each component with salvage on. */
+function subjectsOf(system, kind, { recipes, components }, off) {
+  const salvageOn = system.features?.salvage === true;
+  const source = kind === 'crafting' ? recipes : salvageOn && components;
+  const list = Array.isArray(source) ? source : [];
+  return list
+    .map(plain)
+    .filter((subject) => subject && (kind === 'crafting' || subject.salvage?.enabled === true))
+    .filter((subject) => !off.has(String(subject.id ?? '')));
+}
+
+function unavailableIssue(system, kind, reason) {
+  return {
+    kind: 'system',
+    entityId: null,
+    entityName: String(system.name ?? ''),
+    severity: 'warning',
+    code: 'groupCheckUnavailable',
+    activity: kind,
+    reason,
+    message: 'Group checks are required, but this check cannot be made as a group.',
+    nav: { view: 'system-overview' },
+  };
+}
+
 function ineligibleIssue(kind, subject, reason) {
-  const shape = ISSUE_SHAPES[kind];
+  const shape = SUBJECT_ISSUES[kind];
   return {
     kind: shape.kind,
     entityId: subject.id ?? null,
@@ -40,49 +67,22 @@ function ineligibleIssue(kind, subject, reason) {
     code: 'groupCheckIneligibleSubject',
     activity: kind,
     reason,
-    message:
-      'The group check is required, but this cannot be made as a group, so one character makes it alone.',
+    message: 'Group checks are required, but this cannot be made as a group.',
     nav: shape.nav,
   };
 }
 
-function ineligibleSubjectIssues(system, kind, subjects) {
-  const group = system?.[GROUP_CHECK_FIELDS[kind]]?.group;
-  if (group?.level !== 'required') return [];
-  const off = new Set(Array.isArray(group.subjectsOff) ? group.subjectsOff : []);
-  const issues = [];
-  for (const subject of subjects) {
-    if (!subject || off.has(String(subject.id ?? ''))) continue;
-    const eligibility = groupEligibility({ kind, system, subject });
-    if (!eligibility.eligible) issues.push(ineligibleIssue(kind, subject, eligibility.reason));
-  }
-  return issues;
-}
+/** Whether the stored settings roll stages that can force disadvantage. */
+const canForceDisadvantage = (group) =>
+  group.rollShape === 'stages' &&
+  group.stages.length >= 2 &&
+  group.sameCharacter === 'disadvantage';
 
-const ACTIVE_CHECKS = {
-  crafting: resolveActiveCraftingCheckFormula,
-  salvage: resolveSalvageCheck,
-};
-
-/** The first group subject of this kind whose stages force disadvantage, as `isGroupSubject` answers. */
-function stagedDisadvantageSubject(system, kind, subjects) {
-  for (const subject of subjects) {
-    const grouped = isGroupSubject({ kind, system, subject });
-    const effective = grouped?.effective;
-    if (effective?.rollShape === 'stages' && effective.sameCharacter === 'disadvantage') {
-      return grouped;
-    }
-  }
-  return null;
-}
-
-function disadvantageIssue(system, kind, subjects) {
-  const grouped = stagedDisadvantageSubject(system, kind, subjects);
-  if (!grouped) return [];
+function disadvantageIssues(system, kind, evaluation) {
   const active = ACTIVE_CHECKS[kind](system);
   const applies = forcedDisadvantageApplies({
     advantage: active.config?.advantage,
-    evaluation: grouped.evaluation,
+    evaluation,
     authoredFormula: active.rollFormula,
   });
   if (applies) return [];
@@ -90,39 +90,42 @@ function disadvantageIssue(system, kind, subjects) {
     {
       kind: 'system',
       entityId: null,
-      entityName: String(system?.name ?? ''),
+      entityName: String(system.name ?? ''),
       severity: 'warning',
       code: 'groupDisadvantageUnavailable',
       activity: kind,
-      message:
-        'A character rolling a second stage should roll at disadvantage, but this check cannot roll at disadvantage, so that stage is rolled normally.',
+      message: 'Stages should roll at disadvantage, but this check cannot roll at disadvantage.',
       nav: { view: 'system-overview' },
     },
   ];
 }
 
-/** The system with each check's `group` rebuilt, so a stored shape the normalizer missed reads safely. */
-function withNormalizedGroups(system) {
-  const out = { ...system };
-  for (const field of Object.values(GROUP_CHECK_FIELDS)) {
-    const check = system[field];
-    if (check?.group !== undefined)
-      out[field] = { ...check, group: normalizeGroupSettings(check.group) };
+/** One activity's findings; each subject's eligibility is worked out once. */
+function activityIssues(system, kind, lists) {
+  const group = normalizeGroupSettings(system[GROUP_CHECK_FIELDS[kind]]?.group);
+  if (!group || group.level === 'off') return [];
+  const subjects = subjectsOf(system, kind, lists, new Set(group.subjectsOff));
+  if (subjects.length === 0) return [];
+  const required = group.level === 'required';
+  const overall = groupEligibility({ kind, system, subject: PROBES[kind] });
+  if (SYSTEM_REASONS.has(overall.reason)) {
+    return required ? [unavailableIssue(system, kind, overall.reason)] : [];
   }
-  return out;
-}
-
-/** The group check findings for one system, from the recipes and components it holds. */
-export function collectGroupCheckIssues(raw, { recipes, components } = {}) {
-  if (!raw || typeof raw !== 'object') return [];
-  const system = withNormalizedGroups(raw);
   const issues = [];
-  for (const kind of Object.keys(GROUP_CHECK_FIELDS)) {
-    const subjects = subjectsOf(system, kind, { recipes, components });
-    issues.push(
-      ...ineligibleSubjectIssues(system, kind, subjects),
-      ...disadvantageIssue(system, kind, subjects)
-    );
+  let eligible = null;
+  for (const subject of subjects) {
+    const eligibility = groupEligibility({ kind, system, subject });
+    if (eligibility.eligible) eligible ??= eligibility;
+    else if (required) issues.push(ineligibleIssue(kind, subject, eligibility.reason));
+  }
+  if (eligible && canForceDisadvantage(group)) {
+    issues.push(...disadvantageIssues(system, kind, eligible.evaluation));
   }
   return issues;
+}
+
+/** The group check findings for one system; an activity without group settings reads no subject. */
+export function collectGroupCheckIssues(system, lists = {}) {
+  if (!system || typeof system !== 'object') return [];
+  return Object.keys(GROUP_CHECK_FIELDS).flatMap((kind) => activityIssues(system, kind, lists));
 }

@@ -262,11 +262,7 @@ const ISSUE_LABELS = {
   ],
   groupCheckIneligibleSubject: [
     'IssueGroupCheckIneligibleSubject',
-    'The group check is required, but this cannot be made as a group, so one character makes it alone.',
-  ],
-  groupDisadvantageUnavailable: [
-    'IssueGroupDisadvantageUnavailable',
-    'A character rolling a second stage should roll at disadvantage, but this check cannot roll at disadvantage, so that stage is rolled normally.',
+    'Group crafting checks are required, but this recipe has more than one step, so one character makes it alone. Only a single-step recipe can be made as a group.',
   ],
   progressiveEventsOff: [
     'IssueProgressiveEventsOff',
@@ -280,6 +276,30 @@ const ISSUE_LABELS = {
     'IssueAlchemySignatureCollision',
     'Two recipes share an ingredient signature, so alchemy attempts are ambiguous.',
   ],
+};
+
+// Group check findings whose sentence names the check they are about, chosen by `activity`.
+const ACTIVITY_ISSUE_LABELS = {
+  groupCheckUnavailable: {
+    crafting: [
+      'IssueGroupCheckUnavailableCrafting',
+      'Group crafting checks are required, but this system’s crafting check can’t be made as a group, so one character makes every recipe alone. Use the Simple, Routed by ingredients, Routed by check or Progressive mode, with the crafting check on and a roll formula or a count of successes.',
+    ],
+    salvage: [
+      'IssueGroupCheckUnavailableSalvage',
+      'Group salvage checks are required, but this system’s salvage check can’t be made as a group, so one character salvages every component alone. Use the Simple, Routed or Progressive salvage mode, with a roll formula or a count of successes.',
+    ],
+  },
+  groupDisadvantageUnavailable: {
+    crafting: [
+      'IssueGroupDisadvantageUnavailableCrafting',
+      'Stages roll at disadvantage when one character rolls more than one stage or rolls them all alone, but the crafting check can’t roll at disadvantage, so those stages are rolled normally. Start its formula with a plain die, such as 1d20, or choose Bonus die for its advantage.',
+    ],
+    salvage: [
+      'IssueGroupDisadvantageUnavailableSalvage',
+      'Stages roll at disadvantage when one character rolls more than one stage or rolls them all alone, but the salvage check can’t roll at disadvantage, so those stages are rolled normally. Start its formula with a plain die, such as 1d20, or choose Bonus die for its advantage.',
+    ],
+  },
 };
 
 const STATUS_OF_SEVERITY = { critical: 'block', warning: 'warn' };
@@ -297,11 +317,12 @@ function entityName(issue, system, text) {
   return everySessionName(entry, labelled(library?.counters), text);
 }
 
-/** An issue's localized sentence, by its code; an iterative fault reads its own. */
+/** An issue's localized sentence, by its code and, for a group check, its activity; an iterative fault reads its own. */
 export function issueMessage(issue, text) {
   const iterative = iterativeIssueSentence(issue, text);
   if (iterative) return iterative;
-  const meta = ISSUE_LABELS[issue.code] || [issue.code, issue.message || issue.code];
+  const meta = ACTIVITY_ISSUE_LABELS[issue.code]?.[issue.activity] ||
+    ISSUE_LABELS[issue.code] || [issue.code, issue.message || issue.code];
   return text(`FABRICATE.Admin.Manager.SystemOverview.${meta[0]}`, meta[1]);
 }
 

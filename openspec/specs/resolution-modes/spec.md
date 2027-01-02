@@ -440,7 +440,8 @@ The override travels as the roll's decision, so only an interactive roll takes i
 A forced roll that was made answers `groupDisadvantage`, `true` when disadvantage applied and `false` when it did not, and every graded result carries it: the prepared result, its secret form, a count result and the salvage runners' results.
 A cancelled or refused roll answers neither, and a roll that was not forced carries no `groupDisadvantage`.
 
-System Validation reports a non-blocking `groupDisadvantageUnavailable` warning, once for crafting and once for salvage, when a group subject rolls stages that force disadvantage and the check cannot take it.
+A stage forces disadvantage under `sameCharacter: disadvantage` when its roller has already rolled in the check, or the check is `starterOnly`.
+System Validation reports a non-blocking `groupDisadvantageUnavailable` warning, once for crafting and once for salvage, when a group subject rolls stages under `sameCharacter: disadvantage` and the check's roll cannot take forced disadvantage: its first dice group does not qualify for keep and its advantage `mode` is not `bonus`.
 
 ### Combined Group Result
 

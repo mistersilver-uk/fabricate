@@ -1,11 +1,13 @@
 /**
- * System Validation's group check findings, through `evaluateSystemValidation`: a non-blocking
- * `groupCheckIneligibleSubject` for each ineligible subject of a required check, and a
- * non-blocking `groupDisadvantageUnavailable` for staged disadvantage a check cannot take
+ * System Validation's group check findings, through `evaluateSystemValidation`: one
+ * `groupCheckUnavailable` per activity when the whole system cannot make a required check as a
+ * group, a `groupCheckIneligibleSubject` for each subject that cannot for a reason of its own, and
+ * one `groupDisadvantageUnavailable` per activity for staged disadvantage its check cannot take
  * (`data-models/spec.md` § Group Check Settings, `resolution-modes/spec.md` § Forced Group
- * Disadvantage).
+ * Disadvantage). Every finding is a non-blocking warning.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { after, before, describe, it } from 'node:test';
 
 import { installFoundryEnv } from '../helpers/foundryEnv.js';
@@ -13,88 +15,130 @@ import { installFoundryEnv } from '../helpers/foundryEnv.js';
 installFoundryEnv();
 
 const { evaluateSystemValidation } = await import('../../src/systems/systemValidation.js');
+const { collectGroupCheckIssues } = await import('../../src/systems/groupCheck/groupValidation.js');
 const { issueMessage } = await import('../../src/ui/svelte/apps/manager/systemValidationGroups.js');
 const { installSumDice } = await import('./groupRollFixtures.js');
 
+const UNAVAILABLE = 'groupCheckUnavailable';
 const INELIGIBLE = 'groupCheckIneligibleSubject';
-const UNAVAILABLE = 'groupDisadvantageUnavailable';
+const NO_DISADVANTAGE = 'groupDisadvantageUnavailable';
+const CODES = new Set([UNAVAILABLE, INELIGIBLE, NO_DISADVANTAGE]);
 const KEEPABLE = '1d20 + 3';
 const UNKEPT = '10 - 1d20';
+const TWO_STEPS = [{ id: 's1' }, { id: 's2' }];
 
-/** A system whose crafting and salvage checks roll `formula` under the given group settings. */
+/** One check slot set, with its own formula, advantage and group settings. */
+function checkOf({ formula = KEEPABLE, advantage = { mode: 'keep' }, group = {} } = {}) {
+  const slot = () => ({ rollFormula: formula, dc: 12, advantage });
+  return { simple: slot(), routed: slot(), group: { level: 'required', ...group } };
+}
+
+/** A system whose crafting and salvage checks take `crafting` and `salvage` over `shared`. */
 function system({
   mode = 'simple',
-  formula = KEEPABLE,
-  group = {},
-  advantage = { mode: 'keep' },
+  salvageMode = 'simple',
+  crafting = {},
+  salvage = {},
+  ...shared
 } = {}) {
-  const slot = () => ({ rollFormula: formula, dc: 12, advantage });
-  const settings = { level: 'required', ...group };
   return {
     id: 'sys',
     name: 'Forge',
     resolutionMode: mode,
-    salvageResolutionMode: 'simple',
+    salvageResolutionMode: salvageMode,
     features: { salvage: true, craftingChecks: true },
-    craftingCheck: { enabled: true, simple: slot(), routed: slot(), group: settings },
-    salvageCraftingCheck: { simple: slot(), group: structuredClone(settings) },
+    craftingCheck: { enabled: true, ...checkOf({ ...shared, ...crafting }) },
+    salvageCraftingCheck: checkOf({ ...shared, ...salvage }),
   };
 }
 
 const recipe = (id, steps = []) => ({ id, name: `Recipe ${id}`, steps });
 const component = (id, enabled = true) => ({ id, name: `Part ${id}`, salvage: { enabled } });
+const SUBJECTS = { recipes: [recipe('r1')], components: [component('c1')] };
 
-const findings = (sys, { recipes = [], components = [] } = {}) =>
-  evaluateSystemValidation(sys, { recipes, components, environments: [] }).issues.filter(
-    (issue) => issue.code === INELIGIBLE || issue.code === UNAVAILABLE
-  );
+const report = (sys, { recipes = [], components = [] } = {}) =>
+  evaluateSystemValidation(sys, { recipes, components, environments: [] });
+const findings = (sys, subjects) =>
+  report(sys, subjects).issues.filter((issue) => CODES.has(issue.code));
+const summary = (sys, subjects) =>
+  findings(sys, subjects).map((issue) => [issue.code, issue.activity, issue.entityId]);
 
-describe('an ineligible subject of a required group check', () => {
-  it('is reported once, as a warning that blocks nothing', () => {
-    const recipes = [recipe('r1'), recipe('r2', [{ id: 's1' }, { id: 's2' }])];
-    const report = evaluateSystemValidation(system(), { recipes, components: [] });
-    const [issue, ...rest] = report.issues.filter((entry) => entry.code === INELIGIBLE);
-    assert.equal(rest.length, 0);
-    assert.equal(issue.kind, 'recipe');
-    assert.equal(issue.entityId, 'r2');
-    assert.equal(issue.severity, 'warning');
-    assert.equal(issue.blocks, undefined);
-    assert.equal(issue.reason, 'multi-step');
-    assert.equal(report.blocksSystem, false);
-  });
-
-  it('is reported for every recipe of a mode that cannot be grouped', () => {
-    const issues = findings(system({ mode: 'alchemy' }), { recipes: [recipe('r1'), recipe('r2')] });
+describe('a system that cannot make its required group check as a group', () => {
+  it('raises one system warning per activity, and none per subject', () => {
+    const recipes = [recipe('r1'), recipe('r2', TWO_STEPS)];
+    const result = report(system({ mode: 'alchemy' }), { recipes });
+    const issues = result.issues.filter((issue) => CODES.has(issue.code));
     assert.deepEqual(
-      issues.map((issue) => [issue.entityId, issue.reason]),
-      [
-        ['r1', 'ineligible-mode'],
-        ['r2', 'ineligible-mode'],
-      ]
+      issues.map((issue) => [issue.code, issue.kind, issue.activity, issue.reason, issue.severity]),
+      [[UNAVAILABLE, 'system', 'crafting', 'ineligible-mode', 'warning']]
     );
+    assert.equal(issues[0].blocks, undefined);
+    assert.equal(result.blocksSystem, false);
   });
 
-  it('is reported for a salvageable component, and not for one without salvage', () => {
+  it('reads no-check when the simple crafting check is switched off', () => {
     const sys = system();
-    sys.salvageResolutionMode = 'alchemy';
-    const issues = findings(sys, { components: [component('c1'), component('c2', false)] });
-    assert.deepEqual(
-      issues.map((issue) => [issue.kind, issue.entityId]),
-      [['salvage', 'c1']]
-    );
+    sys.craftingCheck.enabled = false;
+    sys.features.craftingChecks = false;
+    const [issue] = findings(sys, { recipes: [recipe('r1')] });
+    assert.deepEqual([issue.code, issue.reason], [UNAVAILABLE, 'no-check']);
   });
 
-  it('is not reported under optional, or for a subject switched off', () => {
-    const recipes = [recipe('r2', [{ id: 's1' }, { id: 's2' }])];
-    assert.deepEqual(findings(system({ group: { level: 'optional' } }), { recipes }), []);
-    assert.deepEqual(findings(system({ group: { subjectsOff: ['r2'] } }), { recipes }), []);
+  it('is cleared by an eligible mode with a usable check', () => {
+    assert.deepEqual(summary(system({ mode: 'routedByCheck' }), { recipes: [recipe('r1')] }), []);
   });
 
-  it('is not reported for an eligible subject', () => {
+  it('raises the salvage warning for an unsupported salvage mode', () => {
+    const issues = summary(system({ salvageMode: 'alchemy' }), {
+      components: [component('c1'), component('c2', false)],
+    });
+    assert.deepEqual(issues, [[UNAVAILABLE, 'salvage', null]]);
+  });
+
+  it('keeps each activity to its own check', () => {
+    const both = { mode: 'alchemy', salvageMode: 'alchemy' };
+    const optional = { group: { level: 'optional' } };
+    assert.deepEqual(summary(system({ ...both, salvage: optional }), SUBJECTS), [
+      [UNAVAILABLE, 'crafting', null],
+    ]);
+    assert.deepEqual(summary(system({ ...both, crafting: optional }), SUBJECTS), [
+      [UNAVAILABLE, 'salvage', null],
+    ]);
+  });
+
+  it('raises nothing when every subject is switched off, or there is none', () => {
+    const sys = system({ mode: 'alchemy', group: { subjectsOff: ['r1'] } });
+    assert.deepEqual(summary(sys, { recipes: [recipe('r1')] }), []);
+    assert.deepEqual(summary(system({ mode: 'alchemy' }), {}), []);
+  });
+
+  it('raises no salvage warning while salvage is off for the system', () => {
+    const sys = system({ salvageMode: 'alchemy' });
+    sys.features.salvage = false;
+    assert.deepEqual(summary(sys, { components: [component('c1')] }), []);
+  });
+});
+
+describe('a subject that cannot be made as a group for a reason of its own', () => {
+  it('raises a warning on that recipe alone', () => {
+    const recipes = [recipe('r1'), recipe('r2', TWO_STEPS)];
+    const [issue, ...rest] = findings(system(), { recipes });
+    assert.equal(rest.length, 0);
     assert.deepEqual(
-      findings(system(), { recipes: [recipe('r1')], components: [component('c1')] }),
-      []
+      [issue.code, issue.kind, issue.entityId, issue.activity, issue.reason, issue.severity],
+      [INELIGIBLE, 'recipe', 'r2', 'crafting', 'multi-step', 'warning']
     );
+    assert.equal(issue.blocks, undefined);
+  });
+
+  it('is not raised under optional, or for a subject switched off', () => {
+    const recipes = [recipe('r2', TWO_STEPS)];
+    assert.deepEqual(summary(system({ group: { level: 'optional' } }), { recipes }), []);
+    assert.deepEqual(summary(system({ group: { subjectsOff: ['r2'] } }), { recipes }), []);
+  });
+
+  it('is not raised for an eligible subject', () => {
+    assert.deepEqual(summary(system(), SUBJECTS), []);
   });
 });
 
@@ -111,47 +155,89 @@ describe('staged disadvantage a check cannot take', () => {
     stages: [{ id: 'a' }, { id: 'b' }],
     sameCharacter,
   });
-  const subjects = { recipes: [recipe('r1')], components: [component('c1')] };
 
-  it('is reported for each check whose first dice group cannot be kept', () => {
-    const issues = findings(system({ formula: UNKEPT, group: staged() }), subjects);
+  it('is raised once per activity whose first dice group cannot be kept', () => {
+    const recipes = [recipe('r1'), recipe('r2')];
+    const issues = findings(system({ formula: UNKEPT, group: staged() }), {
+      recipes,
+      components: [component('c1')],
+    });
     assert.deepEqual(
-      issues.map((issue) => [issue.code, issue.activity, issue.severity, issue.blocks]),
+      issues.map((issue) => [issue.code, issue.kind, issue.activity, issue.severity, issue.blocks]),
       [
-        [UNAVAILABLE, 'crafting', 'warning', undefined],
-        [UNAVAILABLE, 'salvage', 'warning', undefined],
+        [NO_DISADVANTAGE, 'system', 'crafting', 'warning', undefined],
+        [NO_DISADVANTAGE, 'system', 'salvage', 'warning', undefined],
       ]
     );
   });
 
-  it('is not reported when the check can take disadvantage', () => {
-    assert.deepEqual(findings(system({ group: staged() }), subjects), []);
-    const bonus = { mode: 'bonus', bonusExpression: '1d4' };
-    assert.deepEqual(
-      findings(system({ formula: UNKEPT, advantage: bonus, group: staged() }), subjects),
-      []
-    );
+  it('is raised only for the activity whose check cannot take it', () => {
+    const sys = system({
+      group: staged(),
+      crafting: { formula: KEEPABLE },
+      salvage: { formula: UNKEPT },
+    });
+    assert.deepEqual(summary(sys, SUBJECTS), [[NO_DISADVANTAGE, 'salvage', null]]);
   });
 
-  it('is not reported when stages do not force disadvantage, or there are no stages', () => {
+  it('is cleared by either fix its text names: a plain first die, or Bonus die', () => {
+    const plainDie = system({ formula: KEEPABLE, advantage: { mode: 'off' }, group: staged() });
+    assert.deepEqual(summary(plainDie, SUBJECTS), []);
+    const bonus = system({ formula: UNKEPT, advantage: { mode: 'bonus' }, group: staged() });
+    assert.deepEqual(summary(bonus, SUBJECTS), []);
+  });
+
+  it('is not raised when stages do not force disadvantage, or there are no stages', () => {
     const sys = (group) => system({ formula: UNKEPT, group });
-    assert.deepEqual(findings(sys(staged('allowed')), subjects), []);
-    assert.deepEqual(findings(sys({ ...staged(), stages: [{ id: 'a' }] }), subjects), []);
-    assert.deepEqual(findings(sys({ ...staged(), level: 'off' }), subjects), []);
+    assert.deepEqual(summary(sys(staged('allowed')), SUBJECTS), []);
+    assert.deepEqual(summary(sys({ ...staged(), stages: [{ id: 'a' }] }), SUBJECTS), []);
+    assert.deepEqual(summary(sys({ ...staged(), level: 'off' }), SUBJECTS), []);
   });
 
-  it('is not reported when no subject is a group subject', () => {
-    assert.deepEqual(findings(system({ formula: UNKEPT, group: staged() })), []);
+  it('is not raised when no subject is a group subject', () => {
+    assert.deepEqual(summary(system({ formula: UNKEPT, group: staged() }), {}), []);
+    const off = system({ formula: UNKEPT, group: { ...staged(), subjectsOff: ['r1', 'c1'] } });
+    assert.deepEqual(summary(off, SUBJECTS), []);
+  });
+});
+
+describe('a system without group settings', () => {
+  it('reads no subject at all', () => {
+    const sys = system();
+    delete sys.craftingCheck.group;
+    delete sys.salvageCraftingCheck.group;
+    let read = 0;
+    const counted = { toJSON: () => (read += 1) && recipe('r1', TWO_STEPS) };
+    assert.deepEqual(collectGroupCheckIssues(sys, { recipes: [counted] }), []);
+    assert.equal(read, 0, 'no subject was projected');
+    sys.craftingCheck.group = { level: 'required' };
+    assert.equal(collectGroupCheckIssues(sys, { recipes: [counted] }).length, 1);
+    assert.equal(read, 1, 'a group check projects each subject once');
   });
 });
 
 describe('the findings on the Validation page', () => {
-  it('each read a localized sentence of its own', () => {
-    const text = (key) => key;
-    const keys = [INELIGIBLE, UNAVAILABLE].map((code) => issueMessage({ code }, text));
-    assert.deepEqual(keys, [
-      'FABRICATE.Admin.Manager.SystemOverview.IssueGroupCheckIneligibleSubject',
-      'FABRICATE.Admin.Manager.SystemOverview.IssueGroupDisadvantageUnavailable',
-    ]);
+  const PREFIX = 'FABRICATE.Admin.Manager.SystemOverview.';
+  const shipped = JSON.parse(readFileSync(new URL('../../lang/en.json', import.meta.url), 'utf8'))
+    .FABRICATE.Admin.Manager.SystemOverview;
+
+  it('each read a shipped sentence of its own, by activity where it names its check', () => {
+    const cases = [
+      [{ code: UNAVAILABLE, activity: 'crafting' }, 'IssueGroupCheckUnavailableCrafting'],
+      [{ code: UNAVAILABLE, activity: 'salvage' }, 'IssueGroupCheckUnavailableSalvage'],
+      [{ code: INELIGIBLE, activity: 'crafting' }, 'IssueGroupCheckIneligibleSubject'],
+      [
+        { code: NO_DISADVANTAGE, activity: 'crafting' },
+        'IssueGroupDisadvantageUnavailableCrafting',
+      ],
+      [{ code: NO_DISADVANTAGE, activity: 'salvage' }, 'IssueGroupDisadvantageUnavailableSalvage'],
+    ];
+    for (const [issue, key] of cases) {
+      assert.equal(
+        issueMessage(issue, (id) => id),
+        `${PREFIX}${key}`
+      );
+      assert.equal(typeof shipped[key], 'string', key);
+    }
   });
 });
