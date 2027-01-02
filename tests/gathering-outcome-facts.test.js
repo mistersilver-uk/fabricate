@@ -128,6 +128,8 @@ describe('why a d100 attempt failed', () => {
       because({ code: 'd100Natural1', face: 1 }),
       /^FABRICATE\.Chat\.GatherReason\.D100Natural1/
     );
+    // Break: need the face for every code, and a record without one says nothing.
+    assert.match(because({ code: 'd100Natural1' }), /D100Natural1/);
   });
 
   it('says the face was below the limit, with both numbers', () => {

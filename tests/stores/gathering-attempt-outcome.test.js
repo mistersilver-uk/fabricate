@@ -363,9 +363,9 @@ describe('the gathering attempt outcome', () => {
     clock = 5000;
     env.hooks.fire('updateWorldTime', clock);
     assert.equal(outcome.forKey(KEY).now, 5000);
+    // Break: leave the clock subscription, and a closed window still reads the world time.
     outcome.clear();
-    env.hooks.fire('updateWorldTime', clock);
-    assert.equal(outcome.forKey(KEY), null);
+    assert.equal(env.hooks.count('updateWorldTime'), 0);
   });
 
   it('stops the wait when another task or character is selected', async () => {
