@@ -15,6 +15,7 @@ import { MIGRATION_DEFERRAL_REASONS, MigrationRunner } from '../migration/Migrat
 import { buildGatheringModeElectionNotice } from '../systems/gatheringModeElectionNotice.js';
 import { buildGatheringProgressiveEventsNotice } from '../systems/gatheringProgressiveEventsNotice.js';
 import { buildGatheringRoutedTierNotice } from '../systems/gatheringRoutedTierNotice.js';
+import { buildGatheringSystemRulesNotice } from '../systems/gatheringSystemRulesNotice.js';
 import { buildScopedIdentityReconcileNotice } from '../systems/scopedIdentityReconcileNotice.js';
 import {
   buildWorldEssenceMergeNotice,
@@ -213,7 +214,7 @@ function reportLaterVersionNotices(summary, localize) {
   }
 }
 
-/** The 1.30.0 to 1.40.0 GM notices, in release order. */
+/** The 1.30.0 to 1.41.0 GM notices, in release order. */
 function reportWorldScopeNotices(summary, localize) {
   // 1.30.0. The report is `null` unless the migration ran, so an omission is silent;
   // tests assert its presence.
@@ -270,6 +271,22 @@ function reportWorldScopeNotices(summary, localize) {
       buildGatheringProgressiveEventsNotice(gatheringProgressiveEventsReport, localize)
     );
   }
+
+  reportGatheringSystemRules(summary, localize);
+}
+
+/**
+ * 1.41.0: a toast only when a place or task now behaves differently; own values a system's stored
+ * rules already overrode go to the console alone. A deferred pass carries the report when its
+ * rules were saved before the failure, as places already behave differently.
+ */
+function reportGatheringSystemRules(summary, localize) {
+  const gatheringSystemRulesReport = summary?.gatheringSystemRulesReport ?? null;
+  if (!gatheringSystemRulesReport || !game.user?.isGM) return;
+  const label = '1.41.0 gathering system rules';
+  const notice = buildGatheringSystemRulesNotice(gatheringSystemRulesReport, localize);
+  if (notice.message) dispatchSeverityNotice(label, notice);
+  else if (notice.detail) logMigrationNoticeDetail(label, notice.detail);
 }
 
 export async function runMigrations(fabricate) {
@@ -286,7 +303,10 @@ export async function runMigrations(fabricate) {
   const summary = await runner.run();
   const localize = (key, data) =>
     data ? game.i18n?.format?.(key, data) : game.i18n?.localize?.(key);
-  if (reportDeferralOrAbort(summary, localize)) return;
+  if (reportDeferralOrAbort(summary, localize)) {
+    if (summary?.deferred === true) reportGatheringSystemRules(summary, localize);
+    return;
+  }
   reportEarlyVersionNotices(summary, localize);
   reportLaterVersionNotices(summary, localize);
   reportWorldScopeNotices(summary, localize);

@@ -30,6 +30,11 @@ import {
   predatesRoutedTierIds,
 } from './migrateGatheringRoutedTierIds.js';
 import { applyGatheringModeElection } from './migrateGatheringSystemModes.js';
+import {
+  GATHERING_SYSTEM_RULES_REPORT_KEY,
+  predatesSystemRules,
+  settleSystemRules,
+} from './migrateGatheringSystemRules.js';
 import { applyManualCompositionForceFold } from './migrateManualCompositionForces.js';
 import { applyMaxModifierPicks } from './migrateMaxModifierPicks.js';
 import { applyRetireCraftingModToken } from './migrateRetireCraftingModToken.js';
@@ -378,6 +383,39 @@ export function markGatheringProgressiveEvents(migrated) {
   if (marked !== slice) migrated.gatheringConfig = { ...config, system: marked };
 }
 
+/**
+ * Through `1.41.0`, after the Progressive events stamp, as the world registry runs it: a bundle
+ * made before that release, or recording no release, has its one system's rules settled from its
+ * places and tasks, which then keep none of their own. Every place in a bundle belongs to its one
+ * system. A report naming a changed place or task rides `GATHERING_SYSTEM_RULES_REPORT_KEY` to
+ * `prepareForImport`.
+ */
+export function settleGatheringSystemRules(migrated) {
+  if (!predatesSystemRules(migrated?.fabricateVersion)) return;
+  const config = isPlainObject(migrated.gatheringConfig) ? migrated.gatheringConfig : null;
+  const slice = isPlainObject(config?.system) ? config.system : null;
+  const places = Array.isArray(migrated.gatheringEnvironments)
+    ? migrated.gatheringEnvironments.filter(isPlainObject)
+    : [];
+  const systemId = String(migrated.system?.id ?? '');
+  const settled = settleSystemRules({
+    systemId,
+    systemName: String(migrated.system?.name || systemId),
+    slice,
+    places,
+  });
+  if (settled.slice !== slice) migrated.gatheringConfig = { ...config, system: settled.slice };
+  if (places.length > 0) {
+    migrated.gatheringEnvironments = migrated.gatheringEnvironments.map((place) =>
+      isPlainObject(place) ? settled.places[places.indexOf(place)] : place
+    );
+  }
+  const { places: changedPlaces, tasks: changedTasks } = settled.report;
+  if (changedPlaces.length > 0 || changedTasks.length > 0) {
+    migrated[GATHERING_SYSTEM_RULES_REPORT_KEY] = settled.report;
+  }
+}
+
 /** Through `1.25.0`; a present key is never overwritten. */
 function seedFailureResultPolicy(migrated) {
   const system = migrated?.system;
@@ -438,6 +476,7 @@ export function migrateExportPayload(payload) {
     electGatheringMode(current);
     mapGatheringRoutedTierIds(current);
     markGatheringProgressiveEvents(current);
+    settleGatheringSystemRules(current);
     return current;
   }
 
@@ -481,6 +520,7 @@ export function migrateExportPayload(payload) {
   electGatheringMode(migrated);
   mapGatheringRoutedTierIds(migrated);
   markGatheringProgressiveEvents(migrated);
+  settleGatheringSystemRules(migrated);
 
   return migrated;
 }

@@ -15,6 +15,10 @@ import {
 } from './migrateGatheringProgressiveEvents.js';
 import { migrateGatheringRoutedTierIds } from './migrateGatheringRoutedTierIds.js';
 import { migrateGatheringSystemModes } from './migrateGatheringSystemModes.js';
+import {
+  GATHERING_SYSTEM_RULES_VERSION,
+  migrateGatheringSystemRules,
+} from './migrateGatheringSystemRules.js';
 import { migrateManualCompositionForces } from './migrateManualCompositionForces.js';
 import { migrateMaxModifierPicks } from './migrateMaxModifierPicks.js';
 import { migrateRetireCraftingModToken } from './migrateRetireCraftingModToken.js';
@@ -46,6 +50,8 @@ export const MIGRATION_CAVEAT_CODES = Object.freeze({
   DOWNGRADE_DOES_NOT_UNDO_MERGE: 'DOWNGRADE_DOES_NOT_UNDO_MERGE',
   REUPGRADE_KEEPS_EARLIER_ASSIGNMENTS: 'REUPGRADE_KEEPS_EARLIER_ASSIGNMENTS',
   REUPGRADE_TURNS_PROGRESSIVE_EVENTS_ON: 'REUPGRADE_TURNS_PROGRESSIVE_EVENTS_ON',
+  CHANGED_PLACES_AND_TASKS_LISTED: 'CHANGED_PLACES_AND_TASKS_LISTED',
+  REUPGRADE_DROPS_PLACE_EVENT_RULES: 'REUPGRADE_DROPS_PLACE_EVENT_RULES',
 });
 
 /** The entries from 1.18.0, every one carrying a `downgradeTo` for GM recovery guidance. */
@@ -509,6 +515,27 @@ const CURRENT_MIGRATIONS = [
     downgradeLosesData: true,
     // Reports through `_gatheringProgressiveEventsReport`.
     migrate: (data) => migrateGatheringProgressiveEvents(data),
+  },
+  {
+    version: GATHERING_SYSTEM_RULES_VERSION,
+    label:
+      'Gathering rules now belong to each crafting system: places keep no event selection or ' +
+      'event outcome of their own, and tasks no reward selection. A system that stored no rules ' +
+      'takes the values most of its places and d100 tasks used, and the console lists each place ' +
+      'and task that now follows different rules. DOWNGRADING IS NOT LOSSLESS: 1.40.0 reads ' +
+      'each system’s stored rules, or the defaults where none were stored, so every place ' +
+      'behaves as upgraded, but the places’ and tasks’ own values are gone. UPGRADING AGAIN ' +
+      'DOES NOT SETTLE: a place imported with its own event rules on 1.40.0 follows its ' +
+      'system’s rules, so check Rules after upgrading again',
+    downgradeTo: '1.40.0',
+    caveats: Object.freeze([
+      MIGRATION_CAVEAT_CODES.CHANGED_PLACES_AND_TASKS_LISTED,
+      MIGRATION_CAVEAT_CODES.REUPGRADE_DROPS_PLACE_EVENT_RULES,
+    ]),
+    // The places' and tasks' own values are removed, and 1.40.0 has nothing to restore them from.
+    downgradeLosesData: true,
+    // Reports through `_gatheringSystemRulesReport`.
+    migrate: (data) => migrateGatheringSystemRules(data),
   },
 ];
 

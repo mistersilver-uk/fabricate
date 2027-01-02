@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { migrateGatheringSystemModes } from '../src/migration/migrateGatheringSystemModes.js';
+import { migrateGatheringSystemRules } from '../src/migration/migrateGatheringSystemRules.js';
 import { GatheringEngine } from '../src/systems/GatheringEngine.js';
 
 import { COMPONENTS, systemCheck } from './fixtures/gatheringModeWorldCases.js';
@@ -96,14 +97,19 @@ function legacyWorld({ systemRules }) {
   };
 }
 
-function migratedWorld(options) {
+/** The world after the `1.38.0` election and the `1.41.0` rules, as the runner applies them, and
+ * the rules pass's report. */
+function migrate(options) {
   const world = legacyWorld(options);
   const { _gatheringModeReport: report, ...changes } = migrateGatheringSystemModes(world);
   assert.equal(report.converted.length, 1);
-  const migrated = { ...world, ...changes };
+  const elected = { ...world, ...changes };
+  const { _gatheringSystemRulesReport: rules, ...settled } = migrateGatheringSystemRules(elected);
+  const migrated = { ...elected, ...settled };
   migrated.environments[0].taskDropRateAdjustmentsEnabled = { [TASK_ID]: true };
-  return migrated;
+  return { migrated, rules };
 }
+const migratedWorld = (options) => migrate(options).migrated;
 
 /** What the real tool-breakage runtime decides from: the harness stubs tool availability and this
  * double stands in for breakage, so only these inputs are compared. */
@@ -180,22 +186,39 @@ test('the converted task validates as a d100 task through the engine start gate'
   assert.deepEqual(validation, { valid: true, errors: [] });
 });
 
-for (const systemRules of [true, false]) {
-  for (const timed of [false, true]) {
-    const label = `${systemRules ? 'system rules' : 'no rules object'}${timed ? ', timed' : ''}`;
-    test(`the converted task behaves as the straight task did: ${label}`, async () => {
-      const outcomes = new Set();
-      for (const face of [1, 100]) {
-        const before = await attempt(legacyWorld({ systemRules }), { face, timed, released: true });
-        const after = await attempt(migratedWorld({ systemRules }), { face, timed });
-        assert.equal(before.mode, 'straight');
-        assert.ok(before.error === null && before.tools.length > 0, `face ${face}`);
-        assert.deepEqual(after, { ...before, mode: 'd100' }, `face ${face}`);
-        outcomes.add(`${before.status}:${before.awards.length}:${before.events.length}`);
-      }
-      assert.equal(outcomes.size, 2, 'one face succeeds and awards, the other fails on the event');
-    });
-  }
+for (const timed of [false, true]) {
+  test(`the converted task behaves as the straight task did: system rules${timed ? ', timed' : ''}`, async () => {
+    const outcomes = new Set();
+    for (const face of [1, 100]) {
+      const options = { systemRules: true };
+      const before = await attempt(legacyWorld(options), { face, timed, released: true });
+      const after = await attempt(migratedWorld(options), { face, timed });
+      assert.equal(before.mode, 'straight');
+      assert.ok(before.error === null && before.tools.length > 0, `face ${face}`);
+      assert.deepEqual(after, { ...before, mode: 'd100' }, `face ${face}`);
+      outcomes.add(`${before.status}:${before.awards.length}:${before.events.length}`);
+    }
+    assert.equal(outcomes.size, 2, 'one face succeeds and awards, the other fails on the event');
+  });
+
+  // With no rules object the converted task counts as any d100 task: its two siblings award the
+  // best row only, so it is outvoted, named to the GM, and then awards its best row alone.
+  test(`an outvoted converted task is named and awards its best row: no rules object${timed ? ', timed' : ''}`, async () => {
+    const options = { systemRules: false };
+    const { migrated, rules } = migrate(options);
+    assert.deepEqual(
+      rules.tasks.map(({ taskId, from, to }) => [taskId, from, to]),
+      [[TASK_ID, 'allDrops', 'highestRankedDrop']]
+    );
+    for (const face of [1, 100]) {
+      const before = await attempt(legacyWorld(options), { face, timed, released: true });
+      const after = await attempt(migrated, { face, timed });
+      assert.ok(before.error === null && before.tools.length > 0, `face ${face}`);
+      if (face === 1) assert.ok(before.awards.length > 1, 'it awarded every hit before');
+      const best = before.awards.slice(0, 1);
+      assert.deepEqual(after, { ...before, mode: 'd100', awards: best }, `face ${face}`);
+    }
+  });
 }
 
 test('a negative modifier on the converted task makes its drops miss at the lowest face', async () => {

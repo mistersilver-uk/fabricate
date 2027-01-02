@@ -262,6 +262,16 @@
         "Lead": "Progressive gathering now rolls environment events, as every other mode does.",
         "SystemKept": "Events stay off for Progressive tasks in {system}. Turn them on in Gathering settings › Rules."
       },
+      "GatheringSystemRules": {
+        "Lead": "Places and tasks no longer keep their own event and reward rules; each crafting system’s Gathering settings › Rules now decide. Some of yours changed.",
+        "SystemDetail": "{system} now stores its gathering rules: {rules}.",
+        "PlaceDetail": "The place {place} ({system}) now follows its system’s rules: {changes}.",
+        "TaskDetail": "The task {task} ({system}) now follows its system’s rules: {changes}.",
+        "Change": "{rule}: {to} (was {from})",
+        "IgnoredPlaceDetail": "The place {place} ({system}) stored its own {values}, which its system’s rules already overrode, so nothing changes.",
+        "IgnoredTaskDetail": "The task {task} ({system}) stored its own {values}, which its system’s rules already overrode, so nothing changes.",
+        "Value": "{rule}: {value}"
+      },
       "GatheringSystemModes": {
         "Lead": "Each crafting system now has one gathering mode.",
         "SwitchedOffOne": "1 task made for another mode was switched off; players can’t use it until you switch it back on.",
@@ -3501,7 +3511,7 @@
         "Spent": "{count} bought · spent {count}",
         "SpentResource": "{count} bought · spent {count} {resource}",
         "TileLabel": "{label}, bought",
-        "Legend": "dashed\u00a0=\u00a0bought"
+        "Legend": "dashed = bought"
       },
       "AdditionalDiceRefusal": {
         "SourceMissing": "Additional dice are unavailable: this check has no source to pay for them.",
@@ -3756,7 +3766,8 @@
           "Converted": "Players now roll d100 for the same items.",
           "SwitchedOff": "{reason} Open it to see what it needs, then switch it back on.",
           "RoutedSetUnmatched": "The result set {set} has no check outcome assigned, so players never receive it. Open the task’s Results and assign an outcome to it.",
-          "RoutedTierShared": "The outcome {tier} is assigned to several result sets ({sets}), so a roll that lands on it is refused. Open the task’s Results and assign it to one set only."
+          "RoutedTierShared": "The outcome {tier} is assigned to several result sets ({sets}), so a roll that lands on it is refused. Open the task’s Results and assign it to one set only.",
+          "RuleSettled": "Now uses its crafting system’s {rule}: {to} (was {from}). Change it for the whole system in Gathering settings › Rules."
         },
         "Close": "Close",
         "Kind": {
@@ -3780,6 +3791,7 @@
           "gatheringTaskSwitchedOff": "Gathering tasks switched off",
           "gatheringRoutedSetUnmatched": "Unassigned sets",
           "gatheringRoutedTierShared": "Shared outcomes",
+          "gatheringRuleSettled": "Rules replaced",
           "unknown": "Other references"
         },
         "Issue": {
@@ -3803,6 +3815,7 @@
           "gatheringTaskSwitchedOff": "Gathering task switched off",
           "gatheringRoutedSetUnmatched": "Unassigned set",
           "gatheringRoutedTierShared": "Shared outcome",
+          "gatheringRuleSettled": "Rule replaced",
           "unknown": "Other reference"
         },
         "OwnerType": {

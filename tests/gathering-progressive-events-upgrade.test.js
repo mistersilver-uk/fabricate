@@ -14,6 +14,7 @@ import {
   migrateGatheringProgressiveEvents,
   predatesProgressiveEvents,
 } from '../src/migration/migrateGatheringProgressiveEvents.js';
+import { GATHERING_SYSTEM_RULES_VERSION } from '../src/migration/migrateGatheringSystemRules.js';
 import { isFatalMigrationError } from '../src/migration/migrationErrors.js';
 import { MIGRATION_CAVEAT_CODES, MIGRATIONS } from '../src/migration/migrationRegistry.js';
 import { MigrationRunner } from '../src/migration/MigrationRunner.js';
@@ -95,8 +96,8 @@ test('the runner runs it once: events a GM then turns on stay on', async () => {
       setSetting: async (key, value) => store.set(key, structuredClone(value)),
     });
   const first = await runner().run();
-  assert.equal(first.ran, 1);
-  assert.equal(store.get('migrationVersion'), GATHERING_PROGRESSIVE_EVENTS_VERSION);
+  assert.equal(first.ran, 2, 'this pass and the 1.41.0 rules');
+  assert.equal(store.get('migrationVersion'), GATHERING_SYSTEM_RULES_VERSION);
   assert.equal(store.get('gatheringConfig').systems.prog.rules.progressiveEvents, false);
   assert.equal(first.gatheringProgressiveEventsReport.systems.length, 2, 'the report is kept');
   assert.ok(!('_gatheringProgressiveEventsReport' in store.get('gatheringConfig')));
@@ -117,13 +118,11 @@ test('the runner runs it once: events a GM then turns on stay on', async () => {
 });
 
 test('the pass changes no other rule a place resolves under', () => {
-  const place = { eventSelectionMode: 'allDrops', eventLimit: 4, eventPolicy: 'failureWithEvent' };
-  const environment = { id: 'env', craftingSystemId: 'held', tasks: [], ...place };
+  const environment = { id: 'env', craftingSystemId: 'held', tasks: [] };
   const resolved = (slice) => {
     const { service } = makeRichState({ config: { systems: { held: slice } } });
     const composed = service.composeEnvironment(environment, { id: 'held' });
-    const legacyTask = { itemSelectionMode: 'allDrops' };
-    const { progressiveEvents, ...rules } = resolveRulesForAttempt(legacyTask, composed);
+    const { progressiveEvents, ...rules } = resolveRulesForAttempt({}, composed);
     return { progressiveEvents, rules };
   };
   for (const [name, authored] of Object.entries({
@@ -139,17 +138,13 @@ test('the pass changes no other rule a place resolves under', () => {
     const [before, after] = [resolved(slice), resolved(gatheringConfig.systems.held)];
     assert.deepEqual(after.rules, before.rules, `${name}: the same rules`);
     assert.deepEqual([before.progressiveEvents, after.progressiveEvents], [undefined, false], name);
-    assert.equal(
-      before.rules.eventPolicy === place.eventPolicy,
-      ['absent', 'array'].includes(name),
-      name
-    );
+    assert.equal(before.rules.eventLimit, name === 'some' ? 2 : 1, name);
   }
 });
 
-test('the registry entry is the last, at the one version constant, with its caveat', () => {
-  const entry = MIGRATIONS.at(-1);
-  assert.equal(entry.version, GATHERING_PROGRESSIVE_EVENTS_VERSION);
+test('the registry entry is at the one version constant, with its caveat', () => {
+  const entry = MIGRATIONS.find(({ version }) => version === GATHERING_PROGRESSIVE_EVENTS_VERSION);
+  assert.ok(entry);
   assert.equal(entry.downgradeTo, '1.39.0');
   assert.equal(entry.downgradeLosesData, true);
   assert.deepEqual(

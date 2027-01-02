@@ -168,6 +168,8 @@ const IMPORTER_ONLY_KINDS = new Set([
   // It reports the 1.39.0 tier-id mapping too; `gathering-routed-tier-ids-import` trips both.
   REFERENCE_KINDS.GATHERING_ROUTED_SET_UNMATCHED,
   REFERENCE_KINDS.GATHERING_ROUTED_TIER_SHARED,
+  // And the 1.41.0 rules settling; `gathering-system-rules-upgrade` trips it.
+  REFERENCE_KINDS.GATHERING_RULE_SETTLED,
 ]);
 
 /**

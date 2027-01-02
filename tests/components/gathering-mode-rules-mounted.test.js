@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, it } from 'node:test';
 
-import { normalizeGatheringRules, rulesForPlace } from '../../src/systems/gatheringRules.js';
+import { normalizeGatheringRules } from '../../src/systems/gatheringRules.js';
 import {
   ECONOMY_SERVICES,
   gatheringSettingsHarness,
@@ -173,8 +173,6 @@ describe('the Rules tab’s mode section', () => {
     await settled(() => {});
     const stored = settings.gatheringConfig.systems['sys-1'].rules;
     assert.ok(stored?.progressiveEvents === false, JSON.stringify(stored));
-    const place = rulesForPlace(stored, stored, { eventPolicy: 'failureWithEvent' });
-    assert.ok(place.hasSystemRules, 'the switch is stored with every other rule');
     assert.deepEqual(stored, normalizeGatheringRules({ progressiveEvents: false }));
   });
 

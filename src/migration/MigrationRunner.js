@@ -110,7 +110,7 @@ export const MIGRATION_DEFERRAL_REASONS = Object.freeze({
 });
 
 /** Each transient object report and its summary key: 1.30.0 (dangling references are reported,
- * never pruned), 1.34.0, 1.36.0, 1.38.0, 1.39.0 and 1.40.0. */
+ * never pruned), 1.34.0, 1.36.0, 1.38.0, 1.39.0, 1.40.0 and 1.41.0. */
 const OBJECT_REPORTS = Object.freeze([
   ['_worldScopeEntityReport', 'worldScopeEntityReport'],
   ['_worldEssenceMergeReport', 'worldEssenceMergeReport'],
@@ -118,6 +118,7 @@ const OBJECT_REPORTS = Object.freeze([
   ['_gatheringModeReport', 'gatheringModeReport'],
   ['_gatheringRoutedTierReport', 'gatheringRoutedTierReport'],
   ['_gatheringProgressiveEventsReport', 'gatheringProgressiveEventsReport'],
+  ['_gatheringSystemRulesReport', 'gatheringSystemRulesReport'],
 ]);
 
 /** Capture and strip each object report, `null` when absent or not an object. */
@@ -129,6 +130,22 @@ function captureObjectReports(data) {
     delete data[dataKey];
   }
   return reports;
+}
+
+/**
+ * Each report whose change is in legs already written, with those legs, keyed by its summary key.
+ * The 1.41.0 pass stores rules in the gathering config leg and strips places in the environments
+ * leg, so once either is written a later pass cannot name every place and task again.
+ */
+const REPORTS_SAVED_BY_LEGS = Object.freeze([
+  ['gatheringSystemRulesReport', ['gatheringConfig', 'environments']],
+]);
+function savedReports(objectReports, written) {
+  return Object.fromEntries(
+    REPORTS_SAVED_BY_LEGS.filter(
+      ([summaryKey, legs]) => legs.some((leg) => written.has(leg)) && objectReports[summaryKey]
+    ).map(([summaryKey]) => [summaryKey, objectReports[summaryKey]])
+  );
 }
 
 /** For every pass that persisted nothing: early return, abort and both deferrals. */
@@ -352,26 +369,8 @@ export class MigrationRunner {
 
     const objectReports = captureObjectReports(data);
 
-    const changedKeys = new Set();
-    for (const leg of WRITEBACK_LEGS) {
-      if (JSON.stringify(data[leg.key]) !== snapshots[leg.key]) changedKeys.add(leg.key);
-    }
-
-    // The writeback order § Startup Migration Flow pins. Each leg and the bump is contained,
-    // since `run()`'s caller has no `catch`.
-    for (const leg of WRITEBACK_LEGS) {
-      if (!changedKeys.has(leg.key)) continue;
-      try {
-        await leg.write(data[leg.key], io);
-      } catch (error) {
-        return this._deferOnWriteFailure(error);
-      }
-    }
-    try {
-      await this._setSetting(SETTING_KEYS.MIGRATION_VERSION, highestVersion);
-    } catch (error) {
-      return this._deferOnWriteFailure(error);
-    }
+    const deferred = await this._writeBack({ data, snapshots, io, highestVersion, objectReports });
+    if (deferred) return deferred;
 
     console.log(`Fabricate | Migrations complete: ran ${pending.length} migration(s)`);
 
@@ -389,8 +388,33 @@ export class MigrationRunner {
     };
   }
 
-  /** Keeps `migrationVersion`: each leg is a whole-array replace, so a re-run is safe. */
-  _deferOnWriteFailure(error) {
+  /**
+   * Writes each changed leg, then the version, in the order § Startup Migration Flow pins, and
+   * answers the deferred summary of the first that fails, or null. Each write is contained, since
+   * `run()`'s caller has no `catch`.
+   */
+  async _writeBack({ data, snapshots, io, highestVersion, objectReports }) {
+    const written = new Set();
+    for (const leg of WRITEBACK_LEGS) {
+      if (JSON.stringify(data[leg.key]) === snapshots[leg.key]) continue;
+      try {
+        await leg.write(data[leg.key], io);
+        written.add(leg.key);
+      } catch (error) {
+        return this._deferOnWriteFailure(error, savedReports(objectReports, written));
+      }
+    }
+    try {
+      await this._setSetting(SETTING_KEYS.MIGRATION_VERSION, highestVersion);
+    } catch (error) {
+      return this._deferOnWriteFailure(error, savedReports(objectReports, written));
+    }
+    return null;
+  }
+
+  /** Keeps `migrationVersion`: each leg is a whole-array replace, so a re-run is safe. `saved`
+   * carries the reports whose change a leg written before the failure already made. */
+  _deferOnWriteFailure(error, saved = {}) {
     console.error(
       'Fabricate | Migrations deferred: a migrated setting could not be saved, so the remaining writes and the version bump were abandoned. Nothing was marked as migrated.',
       error
@@ -399,6 +423,7 @@ export class MigrationRunner {
       deferred: true,
       deferredReason: MIGRATION_DEFERRAL_REASONS.WRITEBACK_FAILED,
       deferredError: error,
+      ...saved,
     });
   }
 
