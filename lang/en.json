@@ -3274,7 +3274,7 @@
         "Biome": "biome {value}",
         "Modifiers": "modifiers {value}",
         "Situational": "situational {value}",
-        "Group": "group help {value}",
+        "Group": "group {value}",
         "PreRoll": "{label} {formula} rolled {total}, raising the target",
         "MarginUnder": "{margin} under the target",
         "ToolLabel": "Tool",
