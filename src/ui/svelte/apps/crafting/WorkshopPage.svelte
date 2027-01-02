@@ -134,12 +134,13 @@
     gap: var(--fab-space-3);
   }
 
-  /* The search field gives way first, so the title, the search and Browse keep one row. */
+  /* The title keeps its width while the search field takes what is left, so they share one row. */
   .workshop-title {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
     overflow-wrap: anywhere;
     margin: 0;
+    margin-inline-end: auto;
     border: 0;
     font-family: var(--fab-font-serif);
     font-size: 22px;
@@ -147,8 +148,8 @@
   }
 
   .workshop-header > :global(.workshop-search) {
-    flex: 0 20 320px;
-    min-width: 180px;
+    flex: 1 1 180px;
+    max-width: 320px;
   }
 
   .workshop-key {

@@ -65,10 +65,8 @@ export const CASES = Object.freeze([
     ...SHARED,
     id: 'player-crafting-workshop-scrolled',
     label: 'Player app — Crafting workshop scrolled to its recipe shelves',
-    steps: [
-      { selector: '[data-crafting-workshop] [data-workshop-shelf="craftable"]', scroll: true },
-    ],
-    expectSelector: '[data-workshop-shelf="craftable"] [data-recipe-id]',
+    steps: [{ selector: '[data-crafting-workshop] [data-workshop-shelf="almost"]', scroll: true }],
+    expectSelector: '[data-workshop-shelf="almost"] [data-recipe-id]',
   }),
   playerCase({
     ...SHARED,
