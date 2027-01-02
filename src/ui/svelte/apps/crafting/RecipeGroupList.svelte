@@ -197,6 +197,7 @@
     {#each shown as { group, recipes } (group.key)}
       <Disclosure
         class="crafting-group"
+        density="compact"
         open={!folded.has(group.key)}
         data-crafting-group={group.key}
         onToggle={(open) => onFold?.(group.key, !open)}

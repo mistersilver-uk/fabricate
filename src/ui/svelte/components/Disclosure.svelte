@@ -8,6 +8,7 @@
   | --- | --- | --- | --- |
   | `open` | boolean | `false` | Read for truthiness: shows the body and writes `aria-expanded="true"`. The caller owns it. |
   | `level` | `2` to `6` | `3` | The heading level around the button; any other value draws `3`. |
+  | `density` | `'card'` \| `'compact'` | `'card'` | `'compact'` draws a slim head bar over a body with no card inset, so its rows sit flush at the full width, and sets the title in the label type; any other value draws the card. |
   | `disabled` | boolean | `false` | Read for truthiness: writes `aria-disabled="true"`, so a press asks for nothing while the button keeps its Tab stop and focus; the body keeps its state. |
   | `class` | class string | `''` | An EXTRA class, appended to the primitive's own. |
 
@@ -46,6 +47,7 @@
     open = false,
     level = 3,
     disabled = false,
+    density = 'card',
     onToggle = null,
     title = null,
     note = null,
@@ -61,7 +63,11 @@
   const described = $derived(Boolean(title && note));
   const expanded = $derived(Boolean(open));
   const tag = $derived(HEADINGS.get(level) ?? 'h3');
-  const classes = $derived(['fabricate-disclosure', extraClass, { 'is-open': expanded }]);
+  const classes = $derived([
+    'fabricate-disclosure',
+    extraClass,
+    { 'is-open': expanded, 'is-compact': density === 'compact' },
+  ]);
   let refused = $state('');
 
   $effect(() => {

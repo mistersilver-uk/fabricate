@@ -870,6 +870,39 @@
   display: none;
 }
 
+/* `density="compact"`: a slim bar over a body with no card inset. The bar keeps the card's edge and the body's rows sit flush at the list's full width, so the title takes the label type at a small size in place of the serif card title. */
+.fabricate-disclosure.fabricate-disclosure.is-compact {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.fabricate-disclosure.fabricate-disclosure.is-compact .fabricate-disclosure-head,
+.fabricate-disclosure.fabricate-disclosure.is-compact.is-open .fabricate-disclosure-head {
+  min-height: 28px;
+  padding: var(--fab-space-1) var(--fab-space-3);
+  border: 1px solid var(--fab-border);
+  border-radius: 7px;
+  background: var(--fab-bg-2);
+  line-height: 1.25;
+}
+
+.fabricate-disclosure.fabricate-disclosure.is-compact .fabricate-disclosure-head:not([aria-disabled='true']):hover {
+  background: var(--fab-surface-raised);
+}
+
+.fabricate-disclosure.fabricate-disclosure.is-compact .fabricate-disclosure-title {
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.fabricate-disclosure.fabricate-disclosure.is-compact > .fabricate-disclosure-body {
+  padding: var(--fab-space-1) 0 0;
+  border-top: 0;
+}
+
 /* Forced colours: the chevron is inked ButtonText, as the head's text is, and GrayText while disabled at full opacity, and the ring is Highlight, so the state reads by shape and the ring stays apart from the edge. */
 @media (forced-colors: active) {
   .fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-chevron {

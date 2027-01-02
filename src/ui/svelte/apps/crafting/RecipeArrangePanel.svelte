@@ -87,6 +87,7 @@
         legendVisible
         groupName={`${uid}-sort`}
         columns={1}
+        density="compact"
         options={sortOptions}
         value={sort}
         data-crafting-arrange-sort=""
@@ -97,6 +98,7 @@
         legendVisible
         groupName={`${uid}-group`}
         columns={1}
+        density="compact"
         options={groupOptions}
         value={group}
         data-crafting-arrange-group=""
