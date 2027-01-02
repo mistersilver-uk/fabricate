@@ -35,9 +35,11 @@
     rail = {},
   } = $props();
 
-  const goal = $derived(recipe?.iterative?.goal ?? null);
-  const workpiece = $derived(recipe?.iterative?.workpiece ?? null);
-  const requirements = $derived(recipe?.iterative?.requirements ?? null);
+  // A teaser shows the shared body alone: no goal, no requirement reading and no workpiece.
+  const redacted = $derived(recipe?.redaction?.redacted === true);
+  const goal = $derived(redacted ? null : (recipe?.iterative?.goal ?? null));
+  const workpiece = $derived(redacted ? null : (recipe?.iterative?.workpiece ?? null));
+  const requirements = $derived(redacted ? null : (recipe?.iterative?.requirements ?? null));
 
   const goalFacts = $derived(
     [
@@ -72,7 +74,10 @@
   ]);
 </script>
 
-<div data-recipe-mode="iterative" data-iterative-face={workpiece ? 'workpiece' : 'goal'}>
+<div
+  data-recipe-mode="iterative"
+  data-iterative-face={redacted ? undefined : workpiece ? 'workpiece' : 'goal'}
+>
   {#if workpiece}
     <InfoStrip label={kicker} facts={workpieceFacts} data-iterative-workpiece={workpiece.runId} />
   {:else}
@@ -89,7 +94,7 @@
           </div>
         {/if}
         {#if goalFacts.length > 0}
-          <InfoStrip ariaLabel={localize(K.goal)} facts={goalFacts} data-iterative-goal-strip="" />
+          <InfoStrip label={localize(K.goal)} facts={goalFacts} data-iterative-goal-strip="" />
         {/if}
       {/snippet}
     </RecipeBodyShell>

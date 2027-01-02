@@ -9,7 +9,7 @@
   `resolveCraftingArt` finds art, else its 9px glyph; a long name wraps and is never cut. Each tier, its band, its pill and each yield
   take per-item `props`; the root takes `class` and a rest spread. A caller may pass `yieldRow(item)`
   to draw each yield as its own row, as the recipe Preview's ListRow cards, in place of the chip; the
-  yields then lay out as short cards in a column grid. A caller may pass `onYield(item, event)`: a
+  yields then lay out as short cards in a column grid, or with `stacked` as one row each. A caller may pass `onYield(item, event)`: a
   yield that also carries an `openLabel`, its already-localized accessible name, is drawn as a
   `DetailsButton` inside its chip and calls it on a press; any other yield stays plain.
 -->
@@ -31,6 +31,7 @@
     successLabel = '',
     failureLabel = '',
     yieldRow = undefined,
+    stacked = false,
     onYield = undefined,
     class: extraClass = '',
     ...rest
@@ -110,7 +111,11 @@
           {/if}
         </header>
         {#if !tier.bare || (tier.yields?.length ?? 0) > 0}
-          <div class="fab-outcome-yields" class:is-rows={Boolean(yieldRow)}>
+          <div
+            class="fab-outcome-yields"
+            class:is-rows={Boolean(yieldRow)}
+            class:is-stacked={Boolean(yieldRow) && stacked}
+          >
             {#each tier.yields ?? [] as item, itemIndex (item.id || `${item.name}-${itemIndex}`)}
               {@const mark = markOf(item)}
               {#if yieldRow}
@@ -243,6 +248,15 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
     min-width: 0;
+  }
+
+  /* Stacked, each row takes the tier's full width, a space apart. */
+  .fab-outcome-yields.is-stacked {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: var(--fab-space-2);
   }
 
   /* A group's members wrap at whitespace, so the chip grows rather than hiding an offered reward; an

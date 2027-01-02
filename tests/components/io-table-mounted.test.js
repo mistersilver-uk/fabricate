@@ -639,13 +639,19 @@ describe('IoTable mounted behavior', () => {
     it('draws each result as a full row with its amount, and a choice group as a labelled well', async () => {
       const target = await mountAll();
       const items = [...groupOf(target, 'outputs').querySelectorAll(':scope [data-io-output]')];
-      const rows = items.filter((item) => item.querySelector(':scope > .fabricate-list-row'));
+      const rows = items.filter(
+        (item) => item.querySelector(':scope > .fabricate-list-row') && !item.closest('.fab-well')
+      );
       assert.deepEqual(
         rows.map((row) => row.querySelector('.fabricate-list-row-quantity').textContent.trim()),
         ['×2', '3 gp']
       );
       const group = items.find((item) => item.dataset.ioOutput === 'group');
       assert.ok(group.querySelector('.fab-well'), 'the group is a well over its alternatives');
+      assert.ok(
+        group.querySelectorAll(':scope .fab-well .fabricate-list-row').length > 0,
+        'each alternative is a full row'
+      );
       assert.ok(
         !group.querySelector(':scope > .fabricate-list-row'),
         'the group states no amount of its own'

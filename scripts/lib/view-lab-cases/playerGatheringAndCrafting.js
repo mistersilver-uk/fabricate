@@ -1396,6 +1396,62 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: [CRAFTING_SHARED, CRAFTING_ROUTED_CHECK],
   }),
+  // Outcomes that offer picks: a result and a pick of one of a bar or an All-of pair in one tier,
+  // a pick of up to two alone in the next.
+  playerCase({
+    id: 'player-crafting-routed-tier-choices',
+    label: 'Player app — Crafting outcomes offering a pick, an All-of pair among them',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting', resultRowState: 'routed-tier-choices' },
+    steps: [
+      { selector: '.crafting-browser-search input', fill: 'Runeblade' },
+      { selector: '.crafting-recipe-row[data-recipe-id="rw-r-blade"]' },
+      { selector: '[data-recipe-section="outcome-tiers"]', scroll: true },
+    ],
+    expectTab: 'crafting',
+    expectSelector:
+      '[data-recipe-section="outcome-tiers"]' +
+      ' [data-outcome-tier="rw-masterwork"] .fab-well [data-io-output="allOf"]',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [CRAFTING_SHARED, CRAFTING_ROUTED_CHECK],
+  }),
+  playerCase({
+    id: 'player-crafting-results-sole-choice',
+    label: 'Player app — Crafting outputs that are one pick of one',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting', resultRowState: 'reward-sole-choose-one' },
+    steps: [{ selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"]' }],
+    position: { width: 1100, height: 860 },
+    expectTab: 'crafting',
+    expectSelector: '[data-io-group="outputs"]:has([data-io-output="group"]):not(:has(.fab-well))',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [
+      CRAFTING_SHARED,
+      CRAFTING_SIMPLE,
+      /^src\/ui\/presenters\/resultOutputRows\.js$/,
+      /^src\/ui\/svelte\/apps\/crafting\/detail\/IoTable\.svelte$/,
+    ],
+  }),
+  playerCase({
+    id: 'player-crafting-results-up-to',
+    label: 'Player app — Crafting outputs that are a pick of up to two',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting', resultRowState: 'reward-sole-up-to' },
+    steps: [{ selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"]' }],
+    position: { width: 1100, height: 860 },
+    expectTab: 'crafting',
+    expectSelector: '[data-io-group="outputs"]:has([data-io-output="group"]):not(:has(.fab-well))',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [
+      CRAFTING_SHARED,
+      CRAFTING_SIMPLE,
+      /^src\/ui\/presenters\/resultOutputRows\.js$/,
+      /^src\/ui\/svelte\/apps\/crafting\/detail\/IoTable\.svelte$/,
+    ],
+  }),
   // The Crafting header withholds `Ready to craft` and leads the blocking callout with the authority's own reason.
   playerCase({
     id: 'player-crafting-authority-blocked',
@@ -1513,34 +1569,23 @@ export const CASES = Object.freeze([
       { selector: '.crafting-browser-search input', fill: 'Runeblade' },
       { selector: '.crafting-recipe-row[data-recipe-id="rw-r-blade"]' },
     ],
-    // 24px chips led by a 14px picture inside their tier's body, under a 10px
-    // glyph, and the shorter ladder no longer pushes the Ruined tier below the pane's fold.
+    // Results as full rows under their tier's coloured header.
     expectCenterHit:
-      '[data-recipe-section="outcome-tiers"] [data-outcome-tier="rw-ruined"] [data-outcome-empty]',
+      '[data-recipe-section="outcome-tiers"] [data-outcome-tier="rw-masterwork"] .fab-outcome-tier-name',
     expectContained: [
       {
         container:
           '[data-recipe-section="outcome-tiers"] [data-outcome-tier="rw-masterwork"] .fab-outcome-yields',
         target:
-          '[data-recipe-section="outcome-tiers"] [data-outcome-tier="rw-masterwork"] [data-outcome-yield]',
+          '[data-recipe-section="outcome-tiers"] [data-outcome-tier="rw-masterwork"] [data-io-output]',
       },
     ],
     expectLayout: {
       controls: [
         {
           selector:
-            '[data-recipe-section="outcome-tiers"] [data-outcome-tier="rw-masterwork"] [data-outcome-yield]',
-          styles: 'min-height: 24px; border-radius: 6px',
-        },
-        {
-          selector:
             '[data-recipe-section="outcome-tiers"] [data-outcome-tier="rw-masterwork"] .fab-outcome-tier-glyph',
           styles: 'font-size: 10px',
-        },
-        {
-          selector:
-            '[data-recipe-section="outcome-tiers"] [data-outcome-tier="rw-masterwork"] [data-outcome-yield] .fab-medallion',
-          styles: 'width: 14px',
         },
       ],
     },

@@ -73,6 +73,9 @@ player-crafting-results-choice-group
 player-crafting-results-rolled-group
 player-crafting-outcome-award-pending
 player-crafting-routed-tier-reward
+player-crafting-routed-tier-choices
+player-crafting-results-sole-choice
+player-crafting-results-up-to
 player-crafting-authority-blocked
 player-crafting-category-filter-list
 player-crafting-favourites

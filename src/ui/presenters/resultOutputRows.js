@@ -209,6 +209,9 @@ function groupRow(result, context) {
   const members = resultOutputRows([{ results: result.alternatives }], context);
   return {
     kind: 'group',
+    chooser: result.chooser === 'rolled' ? 'rolled' : 'playerChooses',
+    strategy: result.awardStrategy === 'upTo' ? 'upTo' : 'anyOne',
+    count: result.awardCountFormula || result.awardCount || 1,
     name: groupCaption(result, context.localize),
     img: null,
     glyph: GROUP_GLYPH,

@@ -107,7 +107,7 @@ describe('the Tools card draws a pair among the alternatives', () => {
       'the requirement is met by the pair alone'
     );
     assert.ok(
-      pairIn(both).querySelector(':scope .crafting-io-pair-state .manager-chip i.fa-check'),
+      pairIn(both).querySelector(':scope .crafting-all-of-state .manager-chip i.fa-check'),
       'the option’s own chip is marked held'
     );
   });
@@ -153,11 +153,11 @@ describe('the Tools card draws a pair among the alternatives', () => {
       craftability: craftability({ toolStates: statesHolding('mortar', 'alembic') }),
     });
     const pair = pairIn(target);
-    const head = pair.querySelector(':scope > .crafting-io-pair-head');
+    const head = pair.querySelector(':scope > .crafting-all-of-head');
     assert.ok(head, 'one header row inside the well');
     assert.ok(head.querySelector(':scope > i.fa-layer-group'), 'the glyph leads the row');
     assert.ok(
-      head.querySelector(':scope > .crafting-io-pair-state .manager-chip'),
+      head.querySelector(':scope > .crafting-all-of-state .manager-chip'),
       'the chip ends it'
     );
     assert.ok(!pair.querySelector('.fab-well-label'), 'the well carries no label of its own');

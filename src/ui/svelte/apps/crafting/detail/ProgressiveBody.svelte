@@ -19,6 +19,7 @@
   import { localize } from '../../../util/foundryBridge.js';
   import SortableList from '../../../components/SortableList.svelte';
   import RecipeBodyShell from './RecipeBodyShell.svelte';
+  import IoSection from './IoSection.svelte';
   import IoTable from './IoTable.svelte';
   import ProgressiveOrderNote from './ProgressiveOrderNote.svelte';
   import ProgressiveStageBand from './ProgressiveStageBand.svelte';
@@ -65,36 +66,38 @@
     {#snippet results()}
       <!-- The ordered stage list REPLACES the generic IoTable here. A progressive
            recipe's output is not a flat set: one roll is spent DOWN this list, so the
-           order is the whole point and a table cannot express it. IoTable remains the
+           order is the whole point and a table cannot express it. The list sits in an Outcomes card. IoTable remains the
            fallback only when a recipe has no stages (an unconfigured progressive
            recipe), so the inputs half of the body still renders something. -->
       {#if stages.length > 0}
-        <!-- Keyed on the recipe, so a list never speaks the previous recipe's pending sentence. -->
-        {#key recipe?.id}
-          <SortableList
-            items={stages}
-            itemLabel={stageLabel}
-            numbered
-            reorderable={canReorderStages}
-            alwaysOpen
-            rowClass={stageRowClass}
-            rowData={(stage) => stageRowData(stage, canReorderStages)}
-            announcement={stageAnnouncement}
-            onReorder={(index, target) => onReorderStage?.(index, target)}
-            onReorderSettled={() => onReorderStageSettled?.()}
-            data-recipe-section="progressive-stages"
-          >
-            {#snippet row(stage)}<ProgressiveStageRow {stage} />{/snippet}
-            {#snippet body(stage)}<ProgressiveStageBand {stage} tense="forecast" />{/snippet}
-          </SortableList>
-        {/key}
-        <ProgressiveOrderNote
-          canReorder={canReorderStages}
-          isCustom={stageOrderCustom}
-          busy={stageOrderBusy}
-          text={localize('FABRICATE.App.Crafting.Detail.StageOrderYours')}
-          onReset={onResetStageOrder}
-        />
+        <IoSection label={localize('FABRICATE.App.Crafting.Detail.OutcomesTitle')} group="outcomes">
+          <!-- Keyed on the recipe, so a list never speaks the previous recipe's pending sentence. -->
+          {#key recipe?.id}
+            <SortableList
+              items={stages}
+              itemLabel={stageLabel}
+              numbered
+              reorderable={canReorderStages}
+              alwaysOpen
+              rowClass={stageRowClass}
+              rowData={(stage) => stageRowData(stage, canReorderStages)}
+              announcement={stageAnnouncement}
+              onReorder={(index, target) => onReorderStage?.(index, target)}
+              onReorderSettled={() => onReorderStageSettled?.()}
+              data-recipe-section="progressive-stages"
+            >
+              {#snippet row(stage)}<ProgressiveStageRow {stage} />{/snippet}
+              {#snippet body(stage)}<ProgressiveStageBand {stage} tense="forecast" />{/snippet}
+            </SortableList>
+          {/key}
+          <ProgressiveOrderNote
+            canReorder={canReorderStages}
+            isCustom={stageOrderCustom}
+            busy={stageOrderBusy}
+            text={localize('FABRICATE.App.Crafting.Detail.StageOrderYours')}
+            onReset={onResetStageOrder}
+          />
+        </IoSection>
       {:else}
         <IoTable {craftability} result={recipe?.result} {onChooseOption} {...rail} />
       {/if}

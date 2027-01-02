@@ -267,6 +267,8 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/crafting/detail/IngredientSetSelector.svelte',
     'src/ui/svelte/apps/crafting/detail/IoOutputsSection.svelte',
     'src/ui/svelte/apps/crafting/detail/IoSection.svelte',
+    'src/ui/svelte/apps/crafting/detail/AllOfGroup.svelte',
+    'src/ui/svelte/apps/crafting/detail/ResultItem.svelte',
     'src/ui/svelte/apps/crafting/detail/UndiscoveredRequirements.svelte',
     'src/ui/svelte/apps/crafting/detail/IoTable.svelte',
     'src/ui/svelte/apps/crafting/detail/IoToolsSection.svelte',

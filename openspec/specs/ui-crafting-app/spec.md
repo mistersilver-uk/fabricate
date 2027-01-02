@@ -967,9 +967,10 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   and otherwise awards nothing (empty `awardedResults`).
 - A collapsed tier carries `ids`, every merged tier's id in first-appearance order, beside
   `id`, the first of them.
-- The detail draws the tiers through the shared `OutcomeLadder`: each award a wrapping chip at least 24px tall, led by its 14px picture, else its 9px glyph (an item's `×qty`, a reward's own amount, a choice group's members as its detail, wrapping at whitespace), no band, and `No award` for a tier that awards nothing.
-  Every one-line award chip is the same height, whether or not it opens its details.
-- An All-of Alternative among a choice group's members reads as one entry under the All-of glyph, named by its rows' names and amounts joined, its amount the number of rewards it awards.
+- The detail draws the tiers through the shared `OutcomeLadder` in an Outcomes card headed "Outcomes" with the hint "Your roll decides which one you get.", after the crafting check card and before Requirements.
+  Each tier has a coloured header over its results as full rows, a row apart, drawn as What you get draws them.
+  A pick among a tier's results shares one well with its All-of pair, and a pick that is a tier's only result is a small heading over its rows with no well.
+  A progressive recipe's stage list sits in the same Outcomes card, and an iterative recipe's goal is a titled card of facts.
 - After a roll, the one row whose `ids` contain the craft result's recorded outcome
   id (`checkResult.data.outcomeId`) carries "Your roll", whether that tier succeeds or fails; a roll that reached no tier, such as a plain failed check, marks no row.
 - A versioned stage records that id on its craft result, in the run record's
@@ -1212,7 +1213,8 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A recipe of several steps draws What you get last, beneath the steps, because it is the final step's product.
   The bodies routed by check, progressive and iterative draw the same cards for the sections they share.
   - What you get lists each result as a full row of art, name and amount, and a result with details opens them.
-    A choice group is a labelled well over its alternatives.
+    A choice group is a labelled well over its alternatives, one row each, and an All-of alternative is one nested "All of these together" well of its parts, and no deeper.
+    A choice the player makes that is the only result asks its question in the heading, "What you get (choose one of)" or "What you get (choose up to N of)", and draws its alternatives with no inner well.
   - Requirements carries its hint ("Choose what this craft will use for each requirement.") beside its heading, and "Pick for me" in the same row.
     The tiles, the alternatives chooser and the essence pool all open inside this one card, beneath the tiles.
   - This craft will use lists a row per planned item with its art, name, "You own N." and the quantity, and a row whose quantity exceeds what is held says how many more are needed.

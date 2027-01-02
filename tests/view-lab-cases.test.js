@@ -1502,12 +1502,7 @@ const BASE_NON_VERB_CONTROLS = Object.freeze({
     navGroupBox('.manager-world-travel-group'),
   ],
   'player-crafting-routed-by-check': [
-    {
-      selector: `${CRAFTED_TIER} [data-outcome-yield]`,
-      styles: 'min-height: 24px; border-radius: 6px',
-    },
     { selector: `${CRAFTED_TIER} .fab-outcome-tier-glyph`, styles: 'font-size: 10px' },
-    { selector: `${CRAFTED_TIER} [data-outcome-yield] .fab-medallion`, styles: 'width: 14px' },
   ],
   'player-salvage-count-routed': [
     {
@@ -4719,10 +4714,10 @@ test('every crafting case claims exactly the resolution-mode body it renders', (
 
   // The check above is only worth anything if it looked at the cases. It did not, in its first
   // draft, and passed clean.
-  // 252 with the undiscovered details frame, the tool-pair details frame, the 4 sort-and-group frames, the 7 library filter-tag frames, the 7 workshop frames, the 3 recipe library frames, the several-short details frame, the 2 library filter frames, the 4 scope page frames and the 20 stage-order frames, whose shared note lives in `apps/crafting/detail`.
+  // 255 with the 3 result and outcome frames, the undiscovered details frame, the tool-pair details frame, the 4 sort-and-group frames, the 7 library filter-tag frames, the 7 workshop frames, the 3 recipe library frames, the several-short details frame, the 2 library filter frames, the 4 scope page frames and the 20 stage-order frames, whose shared note lives in `apps/crafting/detail`.
   assert.equal(
     examined.length,
-    252,
+    255,
     `expected every crafting-path case to be examined, saw ${examined.length}`
   );
   assert.ok(

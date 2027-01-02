@@ -713,11 +713,7 @@ describe('RecipeDetail mounted behavior', () => {
       'Flawed, Standard, Fine',
       'the collapsed row lists every contributing tier name'
     );
-    assert.equal(
-      rows[0].querySelectorAll('[data-outcome-yield]').length,
-      1,
-      'the shared result once'
-    );
+    assert.equal(rows[0].querySelectorAll('[data-io-output]').length, 1, 'the shared result once');
   });
 
   it('marks "Your roll" on the row a success outcome id was merged into', async () => {
@@ -760,7 +756,7 @@ describe('RecipeDetail mounted behavior', () => {
     assert.equal(tierSection(unknown).querySelectorAll('.fab-outcome-tier').length, 3);
   });
 
-  it('draws each result kind on the shared yield chip with its kind hook', async () => {
+  it('draws each result kind as a full row with its kind hook', async () => {
     const target = await mountTiers([
       {
         id: 't-pass',
@@ -801,24 +797,23 @@ describe('RecipeDetail mounted behavior', () => {
       },
     ]);
     const row = (kind) =>
-      tierSection(target).querySelector(`[data-outcome-yield][data-award-kind="${kind}"]`);
-    const text = (node, part) =>
-      node.querySelector(`.fab-outcome-yield-${part}`)?.textContent.trim() ?? null;
+      tierSection(target).querySelector(`[data-io-output][data-award-kind="${kind}"]`);
+    const text = (node, selector) => node.querySelector(selector)?.textContent.trim() ?? null;
+    const QTY = '.fabricate-list-row-quantity';
+    const NAME = '.crafting-io-output-name';
     const item = row('component');
-    assert.equal(text(item, 'name'), 'Iron Sword');
-    assert.equal(text(item, 'quantity'), '×2', 'an item states its count');
+    assert.equal(text(item, NAME), 'Iron Sword');
+    assert.equal(text(item, QTY), '×2', 'an item states its count');
     assert.equal(item.querySelector('img').getAttribute('src'), 'icons/sword.webp');
     const currency = row('currency');
-    assert.equal(text(currency, 'quantity'), '5 gp', 'a credit states its amount');
+    assert.equal(text(currency, QTY), '5 gp', 'a credit states its amount');
     assert.ok(currency.querySelector('.fa-coins'), 'a credit draws its glyph');
     const knowledge = row('knowledge');
-    assert.equal(text(knowledge, 'quantity'), 'Recipe knowledge');
+    assert.equal(text(knowledge, QTY), 'Recipe knowledge');
     assert.ok(knowledge.querySelector('.fa-book-open'), 'a recipe draws its glyph');
     const group = row('group');
-    assert.equal(text(group, 'name'), 'Choose one');
-    assert.equal(text(group, 'detail'), 'Ruby · Opal', 'a choice group lists its members');
-    assert.equal(text(group, 'quantity'), null, 'and states no count of its own');
-    assert.ok(group.querySelector('.fa-layer-group'));
+    assert.ok(group.querySelector('.fab-well'), 'a choice group is a well over its members');
+    assert.equal(group.querySelectorAll('.fabricate-list-row').length, 2, 'a row per member');
   });
 
   it('shows the check formula resolved against the selected actor', async () => {
