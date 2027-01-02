@@ -46,6 +46,14 @@ export function helperPassMark({
 }
 
 /**
+ * The anchor a help roll's own target is measured from rolling under: the starter's anchor, or 0
+ * on a fixed band check with none, which grades against 0. Null when there is none to read.
+ */
+export function helpTargetAnchor({ anchor = null, band = null }) {
+  return finiteOrNull(anchor) ?? (band ? 0 : null);
+}
+
+/**
  * Whether a fraction short of the mark still passes: `exceed` passes any total past the target,
  * and a fixed band floors the value it holds, so rolling under it runs to just below `end + 1`.
  */
@@ -96,7 +104,7 @@ function helperAdds(contribution, settings, facts) {
   }
   if (!contribution.private && typeof contribution.adds === 'number') return contribution.adds;
   const ownTarget = finiteOrNull(contribution.target);
-  const anchor = finiteOrNull(facts.anchor);
+  const anchor = helpTargetAnchor(facts);
   const under = facts.family === 'under' && ownTarget !== null && anchor !== null;
   const outcome = helperOutcome(facts, {
     total: contribution.total,

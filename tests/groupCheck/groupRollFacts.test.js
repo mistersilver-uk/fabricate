@@ -7,13 +7,20 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { evaluatePreparedRunCheck } from '../../src/systems/checkRoll.js';
+import { groupContribution } from '../../src/systems/groupCheck/craftingGroupContribution.js';
 import {
   groupGradingFacts,
   groupRollPreparation,
 } from '../../src/systems/groupCheck/groupRollFacts.js';
-import { helperOutcome, helperPassMark } from '../../src/systems/groupCheck/openCheckRulesHelp.js';
+import { normalizeOpenGroupCheck } from '../../src/systems/groupCheck/openCheck.js';
+import {
+  groupHelpTotal,
+  helperOutcome,
+  helperPassMark,
+} from '../../src/systems/groupCheck/openCheckRulesHelp.js';
 
 import { ACTOR, TIERS, UNDER, preparedCount, preparedSum, replaced } from './groupRollFixtures.js';
+import { groupSettings, storedCheck } from './openCheckFixtures.js';
 
 const BANDS = Object.freeze([
   { id: 'low', name: 'Low', success: false, start: 1, end: 9 },
@@ -125,4 +132,71 @@ describe('the preparation a group roll is evaluated under', () => {
     const preparation = preparedSum({ kind: 'progressive' });
     assert.equal(groupRollPreparation(preparation).slot, 'progressive');
   });
+});
+
+describe('a fixed-band roll-under check with no anchor', () => {
+  const UNDER_BANDS = [
+    { id: 'low', name: 'Low', success: true, start: 1, end: 9 },
+    { id: 'mid', name: 'Mid', success: true, start: 10, end: 15 },
+    { id: 'high', name: 'High', success: false, start: 16, end: 20 },
+  ];
+
+  /** A fixed routed roll-under check with no target; `dc` is the DC its policy still names. */
+  function unanchored(dc) {
+    const preparation = preparedSum({ kind: 'routed', evaluation: UNDER, config: { dc: null } });
+    Object.assign(preparation.decisionPolicy, {
+      type: 'fixed',
+      relativeOutcomes: [],
+      fixedOutcomes: UNDER_BANDS,
+      target: null,
+      dc,
+      targetSource: null,
+      targetTerms: null,
+    });
+    return preparation;
+  }
+
+  /** The group roll of `preparation` with its total replaced, its own benefits moving `delta`. */
+  function groupRolled(preparation, total, targetDelta) {
+    const group = groupRollPreparation(preparation);
+    const policy = { ...group.decisionPolicy, group: replaced({ total, targetDelta }) };
+    return evaluatePreparedRunCheck({ ...group, decisionPolicy: policy }, ACTOR);
+  }
+
+  for (const [name, dc, delta, edge] of [
+    ['and no DC', null, 0, 15],
+    ['and a DC its policy still names', 14, 0, 15],
+    ['and the helper’s own benefit of 3 moving the mark', null, 3, 18],
+  ]) {
+    it(`records a helper on each side of the band’s near edge, ${name}`, async () => {
+      const preparation = unanchored(dc);
+      const facts = groupGradingFacts(preparation);
+      for (const [total, passes] of [
+        [edge, true],
+        [edge + 1, false],
+      ]) {
+        if (delta === 0) {
+          const engine = await engineGrades(preparation, total);
+          assert.equal(engine.success, passes, `engine ${total}`);
+        }
+        const result = await groupRolled(preparation, total, delta);
+        const stored = groupContribution({
+          parsed: { key: 'help:Actor.a', role: 'help', stageId: null },
+          actor: { uuid: 'Actor.a' },
+          userId: 'player',
+          result: { ...result, visibility: { rollMode: 'publicroll' }, groupRoll: { facts } },
+          settings: groupSettings(),
+          recordedAt: 0,
+        });
+        assert.equal(stored.passed, passes, `public helper at ${total}`);
+        const check = normalizeOpenGroupCheck(
+          storedCheck({
+            contributions: [{ ...stored, private: true, passed: undefined, adds: undefined }],
+          })
+        );
+        const privateAdds = groupHelpTotal(check, facts).total;
+        assert.equal(privateAdds > 0, passes, `private helper at ${total}`);
+      }
+    });
+  }
 });

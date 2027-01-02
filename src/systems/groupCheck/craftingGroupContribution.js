@@ -2,7 +2,7 @@
  * A Group Contribution built from a group roll the active GM evaluated (`data-models/spec.md`
  * § Open Group Check Record and § Group Contribution Privacy). No field is read from the request.
  */
-import { helperOutcome, helpRollAdds } from './openCheckRulesHelp.js';
+import { helperOutcome, helpRollAdds, helpTargetAnchor } from './openCheckRulesHelp.js';
 
 const PRIVATE_ROLL_MODES = new Set(['gmroll', 'blindroll', 'selfroll']);
 
@@ -17,7 +17,8 @@ export function isPrivateGroupRoll(result) {
  * roll adds, and a final roll's dice.
  */
 function publicFields({ parsed, result, facts, settings, total, zeroPool, target }) {
-  const targetDelta = target === undefined ? 0 : target - facts.anchor;
+  const anchor = helpTargetAnchor(facts);
+  const targetDelta = target === undefined || anchor === null ? 0 : target - anchor;
   const outcome = helperOutcome(facts, { total, targetDelta, zeroPool });
   const dice = parsed.role === 'final' && Array.isArray(result.data?.diceGroups);
   return {

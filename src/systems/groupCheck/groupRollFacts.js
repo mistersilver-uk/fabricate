@@ -56,6 +56,12 @@ function countFacts(kind, policy) {
   return { family: 'count', anchor: needed, passTarget: needed, band: null, exceed: false };
 }
 
+/** The anchor the engine grades a prepared sum check against: its target, else its DC. */
+function gradedAnchor(checkConfig, policy) {
+  const config = { ...checkConfig, ...policy };
+  return finiteOrNull(policy.target ?? config.resolvedDc ?? config.dc);
+}
+
 /**
  * `{ family, anchor, passTarget, band, exceed }` for a prepared check, as `helperOutcome` reads
  * them: `family` is `over`, `under`, `count` or `progressive`.
@@ -69,7 +75,7 @@ export function groupGradingFacts(preparation) {
   }
   if (evaluation.product === 'count') return countFacts(kind, policy);
   const grading = sumGrading(evaluation);
-  const anchor = finiteOrNull(policy.target);
+  const anchor = gradedAnchor(preparation?.checkConfig ?? {}, policy);
   const facts = {
     family: grading.direction,
     anchor,
