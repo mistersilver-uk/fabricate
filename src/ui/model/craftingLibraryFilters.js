@@ -258,3 +258,14 @@ export function filterSuggestions(summaries, filters, favourites = [], options =
     .filter((suggestion) => suggestion.count > 0)
     .slice(0, SUGGESTION_LIMIT);
 }
+
+/** How many things narrow the list, for the narrow layout's "Filters � N": the search is not one. */
+export function libraryFilterCount(filters) {
+  const all = { ...NO_LIBRARY_FILTERS, ...filters };
+  return (
+    Number(Boolean(all.systemId)) +
+    Number(Boolean(all.category)) +
+    all.show.length +
+    Number(all.times.length > 0)
+  );
+}

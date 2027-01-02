@@ -15,8 +15,12 @@
   | `recipes` | every visible recipe, in order |
   | `totalCount` | recipes before any filter or search, for "N of M recipes" |
   | `filtering` | whether a filter narrows the list, which words the empty state as no matches |
+  | `tags`, `tagSystems`, `tagCategories` | the active filters as removable tags, and the names they read |
+  | `suggestions` | what to take off to bring recipes back, for the no-match state; read only while nothing matches |
+  | `showTime` | whether each row states its time, which a time filter asks for |
   | `resetToken` | a value that changes when a filter or search changes: the list starts over |
   | `shoppingIds` / `onRemoveFromShoppingList` | recipe ids on the shopping list, whose cart button takes them off again |
+  | `onRemoveFilter(tag)` / `onClearFilters()` | a tag, or a suggestion, was removed; everything was cleared |
   | `renderedRows` / `onRenderedChange` | rows drawn so far, so a returning page draws as many again |
 -->
 <script>
@@ -24,6 +28,8 @@
   import { localize } from '../../util/foundryBridge.js';
   import SearchField from '../../components/SearchField.svelte';
   import { nextActiveIndex } from '../../util/listboxNavigation.js';
+  import ActiveFilterTags from './ActiveFilterTags.svelte';
+  import FilterNoMatch from './FilterNoMatch.svelte';
   import RecipeListRow from './RecipeListRow.svelte';
   import { clampRendered, nearEnd, renderedThrough, BATCH_STEP } from './recipeListWindow.js';
 
@@ -33,6 +39,11 @@
     selectedRecipeId = null,
     totalCount = 0,
     filtering = false,
+    tags = [],
+    tagSystems = [],
+    tagCategories = [],
+    suggestions = [],
+    showTime = false,
     favouriteIds = [],
     favouritesLocked = false,
     shoppingIds = [],
@@ -43,6 +54,8 @@
     onRenderedChange = null,
     onSelect = null,
     onSearch = null,
+    onRemoveFilter = null,
+    onClearFilters = null,
     onAddToShoppingList = null,
     onRemoveFromShoppingList = null,
     onToggleFavourite = null,
@@ -59,6 +72,9 @@
   // The search or any filter switches the empty state to the "no matches" copy rather than the
   // "no recipes at all" copy.
   const isFiltering = $derived(filtering === true || String(search ?? '').trim() !== '');
+  const clearable = $derived(
+    tags.length > 1 || String(search ?? '').trim() !== '' || tags.some((tag) => tag.kind === 'show')
+  );
   const favouriteSet = $derived(new Set(Array.isArray(favouriteIds) ? favouriteIds : []));
   const shoppingSet = $derived(new Set(Array.isArray(shoppingIds) ? shoppingIds : []));
   // Built when the list changes, so a key press finds its row without scanning the list.
@@ -114,6 +130,13 @@
     return section?.querySelector('.crafting-browser-search input') ?? null;
   }
 
+  // Everything cleared leaves nothing to stay on, so the search takes focus.
+  async function clearEverything() {
+    onClearFilters?.();
+    await tick();
+    searchInput()?.focus();
+  }
+
   // Down from the search enters the list; Up and Down step one row in reading order, and Up from
   // the first row returns to the search.
   function onKeydown(event) {
@@ -160,9 +183,19 @@
       aria-live="polite"
       aria-atomic="true"
       data-crafting-browser-count
+      tabindex="-1"
+      data-chip-remove-fallback
     >
       {countText}
     </p>
+    <ActiveFilterTags
+      {tags}
+      systems={tagSystems}
+      categories={tagCategories}
+      {clearable}
+      onRemove={onRemoveFilter}
+      onClearAll={clearEverything}
+    />
   </header>
 
   {#if hasResults}
@@ -181,6 +214,7 @@
           favouriteLocked={favouritesLocked}
           inShoppingList={shoppingSet.has(recipe.id)}
           {worldClock}
+          {showTime}
           systemImg={systemImages[recipe.systemId] ?? null}
           {onSelect}
           {onAddToShoppingList}
@@ -189,11 +223,18 @@
         />
       {/each}
     </div>
+  {:else if isFiltering}
+    <div class="crafting-browser-none" data-crafting-browser-empty>
+      <FilterNoMatch
+        {suggestions}
+        query={search}
+        onRemove={onRemoveFilter}
+        onClearEverything={clearEverything}
+      />
+    </div>
   {:else}
     <p class="crafting-browser-empty" data-crafting-browser-empty>
-      {isFiltering
-        ? localize('FABRICATE.App.Crafting.Browser.NoMatches')
-        : localize('FABRICATE.App.Crafting.Browser.Empty')}
+      {localize('FABRICATE.App.Crafting.Browser.Empty')}
     </p>
   {/if}
 </section>
@@ -261,6 +302,13 @@
     .crafting-browser-list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+  }
+
+  /* The prototype's no-state card is a centred card, not a page-wide band. */
+  .crafting-browser-none {
+    width: 100%;
+    max-width: 460px;
+    margin-inline: auto;
   }
 
   .crafting-browser-empty {

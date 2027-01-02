@@ -622,7 +622,11 @@ describe('RecipeBrowser mounted behavior', () => {
     const target = await harness.mount({ recipes: [], totalCount: 0, search: 'zzz' });
     const empty = target.querySelector('[data-crafting-browser-empty]');
     assert.ok(empty, 'empty message rendered');
-    assert.match(empty.textContent, /NoMatches/, 'uses the no-matches localization key');
+    assert.ok(
+      empty.querySelector('[data-crafting-filter-none]'),
+      'the no-match state, with a way to clear everything'
+    );
+    assert.ok(empty.querySelector('[data-crafting-clear-everything]'));
   });
 
   it('shows a generic empty message when not searching and there are no recipes', async () => {
