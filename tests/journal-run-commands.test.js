@@ -6,7 +6,6 @@ import { setGatheringEngine } from '../src/bootstrap/gatheringRuntime.js';
 import { IngredientSet } from '../src/models/IngredientSet.js';
 import { Recipe } from '../src/models/Recipe.js';
 import { publicAdvantageOffer } from '../src/systems/checkAdvantage.js';
-import { redactedCheckDescriptor } from '../src/systems/journalPromptRedaction.js';
 import { CraftingRunManager } from '../src/systems/CraftingRunManager.js';
 import { CraftingEngine } from '../src/systems/CraftingEngine.js';
 import { sentRunOrder } from '../src/systems/craftingRunOrder.js';
@@ -15,6 +14,7 @@ import {
   createJournalEffectSequence,
   setJournalWriteProgressSink,
 } from '../src/systems/journalEffectSequence.js';
+import { redactedCheckDescriptor } from '../src/systems/journalPromptRedaction.js';
 import { JOURNAL_RUN_ADAPTER_CODES } from '../src/systems/journalRunAdapterGuard.js';
 import { JOURNAL_RUN_PROGRESS_INTERVAL_MS } from '../src/systems/journalRunReplyWaiter.js';
 import { executePublicGather } from '../src/systems/publicGatheringAttempt.js';
