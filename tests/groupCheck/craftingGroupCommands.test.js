@@ -99,6 +99,7 @@ describe('a contribution', () => {
     const reply = await help(OWN);
     assert.equal(reply.reason, 'already-contributed');
     assert.deepEqual(reply.detail, { total: ROLLED });
+    assert.ok(!reply.rollHandoff && !reply.checkRequired, 'no roll was prepared or handed back');
     assert.equal(world.calls.evaluated, 1);
     assert.equal(world.runs.writes, 1);
   });
@@ -148,11 +149,63 @@ describe('a contribution', () => {
     assert.equal(world.record().contributions.length, 2);
   });
 
+  it('closes the check to the other asked helper once the final roll follows one help', async () => {
+    open({ hostOwner: 'player', record: { settings: groupSettings({ help: { min: 1 } }) } });
+    await help(OWN);
+    const final = await world.group('contribute', HOST, { contributionKey: 'final' });
+    assert.equal(final.detail.complete, true);
+    assert.equal((await help(SECOND)).reason, 'check-complete');
+    assert.equal(world.record().contributions.length, 2);
+  });
+
   it('answers complete once the roll that completes the check is recorded', async () => {
     open({ hostOwner: 'player' });
     const reply = await world.group('contribute', HOST, { contributionKey: 'final' });
     assert.equal(reply.detail.complete, true);
     assert.equal((await help(OWN)).reason, 'check-complete');
+  });
+});
+
+describe('the command’s sender and authority', () => {
+  it('records the GM’s own user id when a GM answers for a character', async () => {
+    open();
+    const reply = await world.groupAsGm('contribute', OWN, { contributionKey: `help:${OWN}` });
+    assert.equal(reply.success, true, reply.reason);
+    assert.equal(world.record().contributions[0].userId, 'gm');
+  });
+
+  it('refuses a sender the GM cannot resolve, writing nothing', async () => {
+    open();
+    const resolve = world.users.get;
+    world.users.get = (id) => (id === 'player' ? null : resolve(id));
+    assert.equal((await help(OWN)).reason, 'unknown-sender');
+    assert.equal(world.runs.writes, 0);
+  });
+
+  it('answers active-gm-missing with no active GM, persisting nothing and leaving the check open', async () => {
+    open();
+    world.users.activeGM = null;
+    assert.equal((await help(OWN)).reason, 'active-gm-missing');
+    assert.equal(world.runs.writes, 0);
+    assert.equal(world.record().status, 'open');
+  });
+
+  it('refuses a synthetic token actor whose id equals its base actor’s', async () => {
+    const token = {
+      uuid: 'Scene.s.Token.t.Actor.b',
+      id: 'b',
+      isToken: true,
+      hasPlayerOwner: true,
+      items: [],
+      getRollData: () => ({}),
+      testUserPermission: (user, level) => level === 'OWNER' && user?.id === 'player',
+    };
+    open({ extraActors: [token], record: { asked: [OWN, SECOND, token.uuid] } });
+    const reply = await world.group('contribute', token.uuid, {
+      contributionKey: `help:${token.uuid}`,
+    });
+    assert.equal(reply.reason, 'token-actor-refused');
+    assert.equal(world.calls.evaluated, 0);
   });
 });
 

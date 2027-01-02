@@ -59,7 +59,8 @@ export function installGlobals(values) {
  * @returns {{traffic: Array, notices: Array, start: Function, send: Function, handled: Function,
  *   restore: Function, actor: object}} `traffic` lists each GM message as `[kind, acceptedByPlayer]`;
  *   `start()` sends the player's `start` command and `send(command, options)` any other, not
- *   interactive unless `options` says so; `handled()`
+ *   interactive unless `options` says so, and `sendAsGm(command)` from the GM's client; `users`
+ *   is the user directory both realms read; `handled()`
  *   resolves once the GM has answered the last one.
  */
 export function bootstrapJournalRealms({
@@ -147,5 +148,13 @@ export function bootstrapJournalRealms({
       { actorUuid: actor.uuid, runType: 'crafting', ...command },
       options
     );
-  return { traffic, notices, start, send, handled: () => handled, restore, actor };
+  /** `command` sent from the GM's own client, as a GM answering for a character does. */
+  const sendAsGm = (command) =>
+    store.run(realms.gm, () =>
+      services.gm.executeJournalRunCommand(
+        { actorUuid: actor.uuid, runType: 'crafting', ...command },
+        { interactive: false }
+      )
+    );
+  return { traffic, notices, start, send, sendAsGm, users, handled: () => handled, restore, actor };
 }

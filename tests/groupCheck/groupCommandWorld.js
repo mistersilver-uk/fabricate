@@ -115,6 +115,15 @@ function checkEngine(check, calls, subject) {
   return { ...methods, recipeManager: engine.recipeManager };
 }
 
+/** A `contribute` or `decline` by `actorUuid`, naming the host run. */
+const groupCommand = (action, actorUuid, payload) => ({
+  actorUuid,
+  runId: HOST_RUN,
+  expectedRevision: 0,
+  action,
+  payload: { host: { actorUuid: HOST }, ...payload },
+});
+
 /** A host run at revision 3 holding the stored `groupCheck`. */
 export function hostRun(groupCheck) {
   return {
@@ -138,7 +147,7 @@ export function hostRun(groupCheck) {
  * `subject` is `{ resolutionMode, modifiers, policy, recipe }`: the system's mode, its modifier
  * library, the check's modifier policy fields and the recipe's own fields; `rollData` maps an
  * actor uuid to that character's roll data, and `actorExtra` to a function answering fields
- * added to that character's actor.
+ * added to that character's actor. `extraActors` are further world actors, resolved by uuid.
  */
 export function groupCommandWorld({
   record = {},
@@ -150,6 +159,7 @@ export function groupCommandWorld({
   subject = {},
   rollData = {},
   actorExtra = {},
+  extraActors = [],
 } = {}) {
   const calls = { described: [], evaluated: 0, formulas: [] };
   const dice = installTermBearingRoll({
@@ -169,7 +179,7 @@ export function groupCommandWorld({
   const host = character(HOST, hostOwner, { ...hostExtra, ...extra(HOST) }, rollData);
   const second = character(SECOND, 'player', extra(SECOND), rollData);
   const outsider = character(OUTSIDER, 'player', extra(OUTSIDER), rollData);
-  const worldActors = [host, second, outsider];
+  const worldActors = [host, second, outsider, ...extraActors];
   const parties = [{ id: 'p', enabled: true, memberActorUuids: [HOST, OWN, SECOND] }];
   const stored = storedCheck({ asked: [OWN, SECOND], ...record });
   runs.seed(HOST, hostRun(stored));
@@ -207,13 +217,10 @@ export function groupCommandWorld({
     record: () => runs.read(HOST, HOST_RUN)?.groupCheck ?? null,
     /** A `contribute` or `decline` by `actorUuid`, naming the host run. */
     group: (action, actorUuid, payload = {}) =>
-      realms.send({
-        actorUuid,
-        runId: HOST_RUN,
-        expectedRevision: 0,
-        action,
-        payload: { host: { actorUuid: HOST }, ...payload },
-      }),
+      realms.send(groupCommand(action, actorUuid, payload)),
+    /** The same command sent by the GM, answering for `actorUuid`. */
+    groupAsGm: (action, actorUuid, payload = {}) =>
+      realms.sendAsGm(groupCommand(action, actorUuid, payload)),
     /**
      * The same command sent interactively, the roll prompt answering `answer(view)`, as the
      * player's modal would; `null` closes the prompt.
