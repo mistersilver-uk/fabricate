@@ -128,6 +128,12 @@ export function groupHelpTotal(check, facts) {
   return { method: settings.help.method, total: capped(settings.help, total) };
 }
 
+/** The help by modifier the starter's final roll takes as a `group` benefit, capped; else 0. */
+export function modifierHelpOnFinal(check) {
+  if (isDamagedGroupCheck(check) || check.settings.help.method !== 'modifier') return 0;
+  return groupHelpTotal(check, {}).total;
+}
+
 const refusal = (reason) => ({ refusal: reason });
 const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
 

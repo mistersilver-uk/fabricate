@@ -1,14 +1,26 @@
 /**
  * The host run's check described for the character making a group roll (`resolution-modes/
  * spec.md` § Group Check Rolls): their own roll data, modifiers, pool and held Tools, graded
- * against the starter's anchor. The stage's modifier subset and any forced disadvantage are
- * read from the Open Group Check record, never from the request.
+ * against the starter's anchor. The stage's modifier subset, any forced disadvantage and the
+ * help by modifier a final roll takes are read from the Open Group Check record, never from the
+ * request.
  */
 import { resolveRunRecipe } from '../runTerms.js';
 import { describeVersionedCheck } from '../versionedCheckDescriptor.js';
 
 import { groupGradingFacts, groupRollPreparation } from './groupRollFacts.js';
 import { forcesGroupDisadvantage } from './openCheckRules.js';
+import { modifierHelpOnFinal } from './openCheckRulesHelp.js';
+
+/** The group help term's flavour label: fixed ASCII, as every check term label is. */
+export const GROUP_HELP_TERM_LABEL = 'Help';
+
+/** The `group` benefit a final roll takes for help by modifier; none for another roll or for 0. */
+function groupHelpContributions(check, { role }) {
+  const value = role === 'final' ? modifierHelpOnFinal(check) : 0;
+  if (value <= 0) return [];
+  return [{ source: 'group', label: GROUP_HELP_TERM_LABEL, form: 'scalar', value }];
+}
 
 /**
  * The engine with the check's target read for `starter`: the roller's evaluation and count pool
@@ -71,6 +83,7 @@ export async function describeGroupRoll(engine, { run, starter, actor, check, pa
     stepIndex,
     selectedSet,
     prepareTools: () => heldTools(engine, { actor, recipe, step, selectedSet }),
+    contributions: groupHelpContributions(check, parsed),
     modifierIdsAllowed: stageModifierIds(check, parsed),
   });
   if (!described?.required) return { required: false, blocked: 'roll-unavailable' };

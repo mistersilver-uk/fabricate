@@ -9,8 +9,8 @@ import { afterEach, describe, it } from 'node:test';
 import { installCountDice } from '../helpers/countEngineDice.js';
 import { countEvaluation } from '../helpers/countFixtures.js';
 
-import { HOST, OWN, ROLLED, SECOND, groupCommandWorld } from './groupCommandWorld.js';
-import { groupSettings } from './openCheckFixtures.js';
+import { HOST, HOST_RUN, OWN, ROLLED, SECOND, groupCommandWorld } from './groupCommandWorld.js';
+import { contribution, groupSettings } from './openCheckFixtures.js';
 
 let world = null;
 afterEach(() => {
@@ -96,5 +96,67 @@ describe('additional dice on a group roll', () => {
     assert.equal(offered?.available, 2, 'the offer reads the roller’s focus');
     assert.equal(world.actor._source.system.resources.focus.value, 1, 'the roller paid');
     assert.equal(world.host._source.system.resources.focus.value, 5, 'the starter paid nothing');
+  });
+});
+
+describe('the starter’s final roll', () => {
+  const final = (answer) =>
+    world.prompted('contribute', HOST, { contributionKey: 'final' }, answer);
+
+  /** While the starter's prompt is open, `entry` lands on the record, as another settle would. */
+  const landing = (entry) => {
+    const views = [];
+    const answer = (view) => {
+      views.push(view);
+      if (views.length === 1) {
+        const record = world.record();
+        world.runs.patch(HOST, HOST_RUN, {
+          groupCheck: { ...record, contributions: [...record.contributions, entry] },
+        });
+      }
+      return { confirmed: true, rollMode: 'publicroll', advantage: 'normal' };
+    };
+    return { views, answer };
+  };
+
+  it('takes the help by modifier recorded, capped, as a group benefit on its roll', async () => {
+    const settings = groupSettings({ help: { method: 'modifier', min: 0, cap: 5 } });
+    world = groupCommandWorld({ hostOwner: 'player', record: { settings } });
+    const helped = contribution('help', OWN, { total: 7, adds: 7, passed: true });
+    world.runs.patch(HOST, HOST_RUN, {
+      groupCheck: { ...world.record(), contributions: [helped] },
+    });
+    const reply = await final(confirm('publicroll'));
+    assert.equal(reply.success, true, reply.reason);
+    const stored = world.record().contributions.find(({ role }) => role === 'final');
+    assert.equal(stored.total, ROLLED + 5);
+  });
+
+  it('is asked again, as changed, when help by modifier lands during its prompt', async () => {
+    const settings = groupSettings({ help: { method: 'modifier', min: 0 } });
+    world = groupCommandWorld({ hostOwner: 'player', record: { settings } });
+    const { views, answer } = landing(
+      contribution('help', OWN, { total: 3, adds: 3, passed: true })
+    );
+    const reply = await final(answer);
+    assert.equal(reply.success, true, reply.reason);
+    assert.equal(views.length, 2, 'the starter was asked again');
+    assert.ok(views[1].notice, 'the reopened prompt says the check changed');
+    const stored = world.record().contributions.find(({ role }) => role === 'final');
+    assert.equal(stored.total, ROLLED + 3);
+  });
+
+  it('stands when a help roll lands during its prompt', async () => {
+    world = groupCommandWorld({
+      hostOwner: 'player',
+      record: { settings: groupSettings({ help: { min: 0 } }) },
+    });
+    const { views, answer } = landing(
+      contribution('help', OWN, { total: 15, adds: 2, passed: true })
+    );
+    const reply = await final(answer);
+    assert.equal(reply.success, true, reply.reason);
+    assert.equal(views.length, 1, 'the answer stood');
+    assert.equal(world.record().contributions.length, 2);
   });
 });

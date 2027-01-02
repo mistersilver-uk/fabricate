@@ -8,6 +8,7 @@ import { validText } from '../journalRunReply.js';
 
 import { contributionKey, normalizeOpenGroupCheck } from './openCheck.js';
 import { forcesGroupDisadvantage } from './openCheckRules.js';
+import { modifierHelpOnFinal } from './openCheckRulesHelp.js';
 
 export const GROUP_COMMAND_ACTIONS = Object.freeze([
   'openGroup',
@@ -66,16 +67,18 @@ export function validGroupRequest(request) {
 
 /**
  * The operation a command's grants and prepare token bind. A contribute binds the host run's check
- * id, its key and whether the record forces disadvantage on it, so a preparation never settles
- * another check or slot, and one made before a forcing roll landed is prepared again.
+ * id, its key, whether the record forces disadvantage on it and, on a final roll, the help by
+ * modifier it takes, so a preparation never settles another check or slot, and one made before a
+ * forcing roll or a modifier help landed is prepared again.
  */
 export function groupBoundOperation(request, run) {
   if (request.action !== 'contribute') return request.action;
   const parsed = parseContributionKey(request.payload?.contributionKey, request.actorUuid);
   const check = normalizeOpenGroupCheck(run?.groupCheck);
   const forced = parsed?.role === 'stage' && forcesGroupDisadvantage(check, request.actorUuid);
+  const help = parsed?.role === 'final' ? modifierHelpOnFinal(check) : 0;
   const bound = `contribute:${run?.groupCheck?.id ?? ''}:${parsed?.key ?? ''}`;
-  return forced ? `${bound}:disadvantage` : bound;
+  return `${bound}${forced ? ':disadvantage' : ''}${help > 0 ? `:help=${help}` : ''}`;
 }
 
 /**
