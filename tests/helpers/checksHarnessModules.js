@@ -142,6 +142,9 @@ export const CHECKS_TREE_RAW_MODULES = Object.freeze([
   'src/systems/countCheck.js',
   'src/systems/countCheckRoll.js',
   'src/systems/countDisplayEvidence.js',
+  // Every check roll passes the group seam, which forces disadvantage through these.
+  'src/systems/groupCheck/settleGroupRoll.js',
+  'src/systems/groupCheck/forcedDisadvantage.js',
   'src/systems/countRoll.js',
   // Additional dice's read, spend and reach, and the acknowledgment the spend reuses.
   'src/systems/additionalDice.js',

@@ -41,7 +41,7 @@ export function resolvedTargetTerms(target, dc) {
  * The Tool bonuses with each of `contributions` after them, each placed as a Tool bonus is: under
  * sum/over its scalar term is appended to the formula, and elsewhere it rides the contributions.
  */
-function withContributions(preparedTools, contributions, evaluation) {
+export function withContributions(preparedTools, contributions, evaluation) {
   if (contributions.length === 0) return preparedTools;
   const { appendTerms } = planModifierPlacement({ evaluation, contributions });
   return {
@@ -54,7 +54,8 @@ function withContributions(preparedTools, contributions, evaluation) {
 /**
  * The check `recipe`'s system rolls for `step`, described for `actor`. `prepareTools()` answers
  * the Tool pairs whose bonuses apply, after the check target is resolved and before any Tool roll;
- * `contributions` are resolved scalar benefits placed after the Tool bonuses.
+ * `contributions` are resolved scalar benefits placed after the Tool bonuses, and an array
+ * `modifierIdsAllowed` narrows the library modifiers to that modifier subset.
  */
 export async function describeVersionedCheck(
   engine,
@@ -67,6 +68,7 @@ export async function describeVersionedCheck(
     selectedSet,
     prepareTools,
     contributions = [],
+    modifierIdsAllowed = null,
   }
 ) {
   const system = engine._getRecipeSystem(recipe);
@@ -81,7 +83,7 @@ export async function describeVersionedCheck(
   );
   const rollFormula = preparedTools.formula;
   const modifierContext = capturePreparedModifierContext(
-    buildCheckModifierContext(system, 'crafting', recipe),
+    buildCheckModifierContext(system, 'crafting', recipe, null, { modifierIdsAllowed }),
     actor
   );
   const modifierChoice = engine._buildInteractiveModifierChoice(

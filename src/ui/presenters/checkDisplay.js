@@ -17,6 +17,7 @@ const TERM_SOURCES = Object.freeze([
   'library',
   'situational',
   'advantage',
+  'group',
 ]);
 const ROLL_MODES = Object.freeze(['publicroll', 'gmroll', 'blindroll', 'selfroll']);
 
