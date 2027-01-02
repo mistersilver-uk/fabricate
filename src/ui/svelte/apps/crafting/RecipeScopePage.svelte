@@ -24,6 +24,7 @@
   Callbacks:
   - `onSearch`, `onReady`, `onSystem`, `onCategory`, `onTimes`, `onSort` — a view change; the page
     then starts over.
+  - `onClear()` — Clear all or Clear everything; without it the page clears through the callbacks above.
   - `onMove(id, step)` — a row's up (`-1`) or down (`1`) button.
   - `onSelect`, `onAddToShoppingList`, `onRemoveFromShoppingList`, `onToggleFavourite` — a row's.
 
@@ -37,9 +38,12 @@
     effectiveView,
     scopeCounts,
     scopeFilterCount,
+    scopeFilters,
     scopeList,
+    scopeSuggestions,
     withKeptRows,
   } from '../../../model/recipeScopeList.js';
+  import { activeFilterTags, withoutFilter } from '../../../model/craftingLibraryFilters.js';
   import Button from '../../components/Button.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import IconButton from '../../components/IconButton.svelte';
@@ -47,7 +51,9 @@
   import RadioCardGroup from '../../components/RadioCardGroup.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import SegmentedControl from '../../components/SegmentedControl.svelte';
+  import ActiveFilterTags from './ActiveFilterTags.svelte';
   import CraftingFilters from './CraftingFilters.svelte';
+  import FilterNoMatch from './FilterNoMatch.svelte';
   import RecipeListRow from './RecipeListRow.svelte';
   import { BATCH_STEP, clampRendered, nearEnd } from './recipeListWindow.js';
 
@@ -79,6 +85,7 @@
     onCategory = null,
     onTimes = null,
     onSort = null,
+    onClear = null,
     onMove = null,
     onAddToShoppingList = null,
     onRemoveFromShoppingList = null,
@@ -105,6 +112,7 @@
   let filtersOpen = $state(false);
   let sortOpen = $state(false);
   let list = $state(null);
+  let root = $state(null);
   let rendered = $state(0);
   // Rows that left the scope, each with the place it held, for as long as the view stays as it was.
   let kept = $state.raw([]);
@@ -117,6 +125,12 @@
   const narrowed = $derived(
     shown.search.trim() !== '' || shown.ready !== 'all' || scopeFilterCount(shown) > 0
   );
+  // The ready tab is a control of its own, so only the filters the panel holds are tagged.
+  const tags = $derived(activeFilterTags(scopeFilters(shown)).filter((tag) => tag.kind !== 'show'));
+  const clearable = $derived(
+    tags.length > 1 || shown.search.trim() !== '' || shown.ready !== 'all'
+  );
+  const showTime = $derived(shown.times.length > 0);
   const favouriteSet = $derived(new Set(favouriteIds));
   const shoppingSet = $derived(new Set(shoppingIds));
   const heldIds = $derived(new Set(held.map((item) => item.id)));
@@ -193,6 +207,31 @@
     (usable(pressed) ?? usable(other))?.focus();
   }
 
+  // A removal goes through the page's own callbacks, so the host's state stays the one source.
+  function removeFilter(tag) {
+    const next = withoutFilter(scopeFilters(shown), tag);
+    if (tag.kind === 'search') onSearch?.('');
+    else if (tag.kind === 'ready' || tag.kind === 'show') onReady?.('all');
+    else if (tag.kind === 'system') onSystem?.(null);
+    else if (tag.kind === 'category') onCategory?.(null);
+    else onTimes?.(next.times);
+  }
+  function clearAll() {
+    if (onClear) onClear();
+    else {
+      onSearch?.('');
+      onReady?.('all');
+      onSystem?.(null);
+      onCategory?.(null);
+      onTimes?.([]);
+    }
+  }
+  async function clearEverything() {
+    clearAll();
+    await tick();
+    root?.querySelector('.crafting-browser-search input')?.focus();
+  }
+
   const place = (id) => listed.findIndex((item) => item.id === id);
   const reorder = (id) =>
     canMove
@@ -205,7 +244,7 @@
       : null;
 </script>
 
-<section class="crafting-scope" data-crafting-scope>
+<section class="crafting-scope" data-crafting-scope bind:this={root}>
   <header class="crafting-scope-header">
     <h2 class="crafting-scope-title">{title}</h2>
     <SearchField
@@ -255,9 +294,24 @@
         />
       </span>
     </div>
-    <p class="crafting-scope-count" aria-live="polite" aria-atomic="true" data-crafting-scope-count>
+    <p
+      class="crafting-scope-count"
+      aria-live="polite"
+      aria-atomic="true"
+      data-crafting-scope-count
+      tabindex="-1"
+      data-chip-remove-fallback
+    >
       {countText}
     </p>
+    <ActiveFilterTags
+      {tags}
+      {systems}
+      {categories}
+      {clearable}
+      onRemove={removeFilter}
+      onClearAll={clearEverything}
+    />
   </header>
   <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-crafting-scope-moved>
     {moved}
@@ -281,6 +335,7 @@
           gone={!heldIds.has(recipe.id)}
           reorder={heldIds.has(recipe.id) ? reorder(recipe.id) : null}
           {worldClock}
+          {showTime}
           {newMark}
           systemImg={systemImages[recipe.systemId] ?? null}
           {onSelect}
@@ -291,9 +346,14 @@
       {/each}
     </div>
   {:else if narrowed}
-    <p class="crafting-scope-none" data-crafting-scope-none>
-      {localize('FABRICATE.App.Crafting.Browser.NoMatches')}
-    </p>
+    <div class="crafting-scope-none" data-crafting-scope-none>
+      <FilterNoMatch
+        suggestions={scopeSuggestions(held, shown)}
+        query={shown.search}
+        onRemove={removeFilter}
+        onClearEverything={clearEverything}
+      />
+    </div>
   {:else}
     <div class="crafting-scope-empty" data-crafting-scope-empty>
       <EmptyState icon={emptyIcon} title={emptyTitle} hint={emptyHint}>
@@ -437,12 +497,11 @@
     }
   }
 
+  /* The prototype's no-state card is a centred card, not a page-wide band. */
   .crafting-scope-none {
-    margin: 0;
-    padding: var(--fab-space-4);
-    text-align: center;
-    font-size: 13px;
-    color: var(--fab-text-muted);
+    width: 100%;
+    max-width: 460px;
+    margin-inline: auto;
   }
 
   /* The prototype's no-state card is a centred card, not a page-wide band. */
