@@ -8,7 +8,8 @@ import { describe, it } from 'node:test';
 
 import { countEvaluation } from '../helpers/countFixtures.js';
 
-import { groupCraftWorld, USERS } from './groupCraftWorld.js';
+import { ANVIL_STATION, groupCraftWorld, USERS } from './groupCraftWorld.js';
+import { once } from './groupFaults.js';
 
 const TIERS = [
   { id: 'fine', name: 'Fine', success: true, breakTools: false, dc: 0 },
@@ -173,6 +174,78 @@ describe('the completing roll', () => {
       if (close === 'finish') assert.equal(world.blades(), 1);
       else assert.deepEqual([world.ore(), world.blades(), reply.refunded], [before, 0, false]);
     }
+  });
+});
+
+describe('a finish sent by another user', () => {
+  it('grades as the user who opened the check, whoever sends it', async () => {
+    const world = groupCraftWorld({ group: { help: { min: 0 } }, skills: { starter: 5 } });
+    await world.start({ asked: [world.ana.uuid] });
+    once(world.engine, 'executeVersionedStage', async () => ({ success: false }));
+    await world.contribute(world.starter, 'final', USERS.p1);
+    const viewers = [];
+    const visible = world.visibility.getVisibleRecipes;
+    world.visibility.getVisibleRecipes = (args) => {
+      viewers.push(args.viewer?.id);
+      return visible(args);
+    };
+    const finished = await world.finish(USERS.gm);
+    assert.equal(finished.detail.finished, true);
+    assert.deepEqual([...new Set(viewers)], [USERS.p1.id]);
+  });
+});
+
+describe('a Tool station', () => {
+  /** A contribute or finish on the host run, carrying `presentTools` when it is given. */
+  const onHost = (world, action, presentTools, extra = {}) =>
+    world.send(USERS.p1, {
+      actorUuid: world.starter.uuid,
+      runId: world.runId,
+      expectedRevision: action === 'finish' ? world.hostRun().runRevision : 0,
+      action,
+      payload: {
+        host: { actorUuid: world.starter.uuid },
+        ...extra,
+        ...(presentTools && { presentTools }),
+      },
+    });
+
+  it('supplies the Tool an open takes its materials under', async () => {
+    const bare = groupCraftWorld({ station: true, group: { help: { min: 0 } } });
+    assert.equal((await bare.start({ asked: [bare.ana.uuid] })).success, false);
+    const world = groupCraftWorld({ station: true, group: { help: { min: 0 } } });
+    const opened = await world.start(
+      { asked: [world.ana.uuid] },
+      { payload: { presentTools: ANVIL_STATION } }
+    );
+    assert.equal(opened.success, true, opened.message);
+    assert.deepEqual(world.ore(), { 'smith-ore': 3 });
+  });
+
+  it('is what the finish crafts under, and what the final roll takes under', async () => {
+    const world = groupCraftWorld({
+      station: true,
+      group: { help: { min: 0 }, setAside: false },
+      skills: { starter: 10 },
+    });
+    await world.start({ asked: [world.ana.uuid] });
+    const bare = await onHost(world, 'contribute', null, { contributionKey: 'final' });
+    assert.equal(bare.reason, 'materials-unavailable');
+    const rolled = await onHost(world, 'contribute', ANVIL_STATION, { contributionKey: 'final' });
+    assert.deepEqual([rolled.detail.finished, world.blades()], [true, 1]);
+  });
+
+  it('lets a finish carry the station the completing roll lacked', async () => {
+    const world = groupCraftWorld({
+      station: true,
+      group: { help: { min: 0 } },
+      skills: { starter: 10 },
+    });
+    await world.start({ asked: [world.ana.uuid] }, { payload: { presentTools: ANVIL_STATION } });
+    const rolled = await onHost(world, 'contribute', null, { contributionKey: 'final' });
+    assert.deepEqual([rolled.detail.finished, world.blades()], [false, 0]);
+    const finished = await onHost(world, 'finish', ANVIL_STATION);
+    assert.deepEqual([finished.detail.finished, world.blades()], [true, 1]);
   });
 });
 

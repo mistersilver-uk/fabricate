@@ -29,6 +29,12 @@ export const USERS = Object.freeze({
   p3: Object.freeze({ id: 'p3', isGM: false }),
 });
 
+/** The Tool a `station` world's recipe needs; only a station supplies it. */
+const ANVIL = Object.freeze({ id: 'anvil', name: 'Anvil' });
+
+/** The `presentTools` of the anvil station. */
+export const ANVIL_STATION = Object.freeze({ systemId: 'forge', toolIds: ['anvil'] });
+
 /** One stack of a component on `actor`; its writes land as Foundry's do. */
 class Stack {
   constructor(actor, id, componentId, quantity) {
@@ -191,6 +197,7 @@ function installGlobals(world) {
  * group settings and `time` the recipe's wait. The starter holds `ore` ore; Ana and Ben belong to
  * the starter's party, and Cal is a world character outside it. `groups` names the result groups,
  * which a routed check routes to by name, and `countFaces` installs count dice rolling those faces.
+ * `station` makes the recipe need an anvil that only a Tool station's `presentTools` supplies.
  */
 export function groupCraftWorld({
   mode = 'simple',
@@ -203,6 +210,7 @@ export function groupCraftWorld({
   skills = {},
   groups = ['Blade'],
   countFaces = null,
+  station = false,
 } = {}) {
   const dice = countFaces ? installCountDice({ faces: countFaces }) : installTermBearingRoll();
   const world = {
@@ -237,7 +245,12 @@ export function groupCraftWorld({
   world.recipeManager = {
     getRecipe: (id) => (id === world.recipe.id ? world.recipe : null),
     canCraft: () => ({ canCraft: true, missing: { ingredients: [], essences: [], tools: [] } }),
-    getToolsForSet: () => [],
+    getToolsForSet: () => (station ? [ANVIL] : []),
+    resolveToolStates: (_recipe, tools, _actors, options = {}) =>
+      tools.map(() => ({
+        available: options.presentTools?.toolIds?.includes(ANVIL.id) === true,
+        virtual: true,
+      })),
     ingredientMatchesItem: (_recipe, ingredient, item) =>
       item?.componentId === ingredient?.match?.componentId,
   };

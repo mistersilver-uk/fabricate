@@ -195,7 +195,8 @@ export function withCraftingGroupOperations(operations, deps) {
       const refused = refusalOf(request.action, context, host, now);
       if (refused || request.action !== 'contribute') return refused ?? true;
       const parsed = parseContributionKey(request.payload?.contributionKey, request.actorUuid);
-      return (await seams.stockRefusal({ ...host, parsed })) ?? true;
+      const presentTools = request.payload?.presentTools;
+      return (await seams.stockRefusal({ ...host, parsed, presentTools })) ?? true;
     },
     describeCheck: async (args) => {
       if (args.action !== 'contribute') return operations.describeCheck(args);
@@ -211,7 +212,7 @@ export function withCraftingGroupOperations(operations, deps) {
       const parsed = parseContributionKey(args.payload?.contributionKey, args.actor?.uuid);
       const check = normalizeOpenGroupCheck(run?.groupCheck, { starterUuid: starter?.uuid });
       if (byModifier(check.settings, parsed)) return { required: false };
-      const described = await describeGroupRoll(deps.engine(), {
+      const described = await describeGroupRoll(deps.engine(args.payload?.presentTools), {
         run,
         starter,
         actor: args.actor,

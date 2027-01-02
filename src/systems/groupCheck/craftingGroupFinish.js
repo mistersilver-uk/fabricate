@@ -1,7 +1,8 @@
 /**
  * The craft a complete crafting group check applies (`data-models/spec.md` § Group Check Open,
- * Finish and Cancel, and `resolution-modes/spec.md` § Combined Group Result): once, on the active GM, in the claimed command that completed it
- * or in a later `finish`, under execution grants made for the host run in that command.
+ * Finish and Cancel, and `resolution-modes/spec.md` § Combined Group Result): once, on the active
+ * GM, in the claimed command that completed it or in a later `finish`, under execution grants made
+ * for the host run in that command.
  */
 import { prePlanRefusal } from '../iterative/iterativeRefusals.js';
 
@@ -51,8 +52,9 @@ function finishingEngine(engine, manager, { staged, now }) {
     _restoreConsumedIngredients: {
       value: async (_actor, systemId, rows) => {
         const system = engine._getRecipeSystem({ craftingSystemId: systemId });
-        const returned = await returnGroupMaterials({ engine, system, rows });
-        const failures = returned.ok ? 0 : Math.max(1, returned.missing.length);
+        const returned = await returnGroupMaterials({ system, rows });
+        if (returned.uncertain) throw new Error('A group check refund may have changed stock');
+        const failures = returned.ok ? 0 : returned.missing.length + (returned.failed ? 1 : 0);
         return { restored: Array.from({ length: returned.returned }), failures };
       },
     },
@@ -101,9 +103,9 @@ async function combinedResult(operations, { described, check, starter, sender })
 async function craftOnce(
   deps,
   operations,
-  { run, starter, requestId, createExecutionGrant, sender }
+  { run, starter, requestId, createExecutionGrant, sender, presentTools }
 ) {
-  const engine = deps.engine();
+  const engine = deps.engine(presentTools);
   const check = normalizeOpenGroupCheck(run?.groupCheck, { starterUuid: starter?.uuid });
   const sources = await deps.sourceActors(run, starter);
   if (!sources) return groupRefusal('source-actor-not-found');
@@ -164,6 +166,7 @@ async function afterCompletingRoll(deps, operations, { command, reply, run, star
     requestId: command.requestId,
     createExecutionGrant: command.createExecutionGrant,
     sender: command.sender,
+    presentTools: command.payload?.presentTools,
   });
   return finishReply(reply, crafted);
 }
@@ -188,6 +191,7 @@ async function finish(deps, operations, command) {
     requestId: command.requestId,
     createExecutionGrant: command.createExecutionGrant,
     sender: command.sender,
+    presentTools: command.payload?.presentTools,
   });
   if (!landed(crafted)) return crafted?.reason ? crafted : groupRefusal('craft-refused');
   const reply = { success: true, runId: run.id, status: crafted.status };

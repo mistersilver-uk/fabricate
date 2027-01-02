@@ -609,7 +609,7 @@ function recipeVisibleTo(fabricate, { sender, actor, componentSourceActors, reci
 function craftingGroupDeps(fabricate, getService) {
   return {
     runManager: () => fabricate.craftingRunManager,
-    engine: () => fabricate.craftingEngine,
+    engine: (presentTools) => engineWithStationPresence(fabricate.craftingEngine, presentTools),
     resolveUuid: (uuid) => globalThis.fromUuid?.(uuid),
     listActors: () => [...(game.actors ?? [])],
     listParties: () => fabricate.gatheringPartyStore?.list?.() ?? [],
