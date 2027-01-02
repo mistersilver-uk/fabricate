@@ -17,6 +17,14 @@ export const recoveryPending = (run) =>
 
 const RESULT_KINDS = new Set(['awardResults', 'awardRewards']);
 const STOCK_KINDS = new Set(['consumeIngredients', 'spendCurrency']);
+const NOTHING_RETURNED = Object.freeze({
+  returning: false,
+  rows: [],
+  spends: [],
+  uncertain: false,
+  partial: false,
+  restored: 0,
+});
 const effectsOf = (journal) => (Array.isArray(journal?.effects) ? journal.effects : []);
 const phaseOf = (journal, kind) => effectsOf(journal).find((e) => e.kind === kind)?.phase ?? null;
 
@@ -94,6 +102,7 @@ function takeSettlement(journal, { returning, prepared }) {
   const rows = stageStarted ? (prepared.consumedSummary ?? []) : takenRows(journal);
   const spends = stageStarted ? (prepared.currencySpends ?? []) : takenSpends(journal);
   return {
+    ...NOTHING_RETURNED,
     status: 'cancelled',
     returning,
     rows: returning ? rows : [],
@@ -104,22 +113,26 @@ function takeSettlement(journal, { returning, prepared }) {
 
 /**
  * What a failed craft still owes under the failure-consumption setting: its own return of the
- * materials, whole while it has not begun, and uncertain once it has unless it all came back.
+ * materials, whole while it has not begun. One that was applying is uncertain, and one that
+ * came up short is partial.
  */
 function owedByFailure(journal) {
   const refund = effectsOf(journal).find((effect) => effect.kind === 'refundStageConsumption');
-  if (refund?.phase === 'planned') {
-    const { items = [], currencySpends = [] } = refund.planned ?? {};
-    return { returning: true, rows: items, spends: currencySpends, uncertain: false };
-  }
-  const { restoreFailures, currencyRefunded } = refund?.receipt ?? {};
-  const whole = refund?.phase === 'applied' && !restoreFailures && currencyRefunded !== false;
-  return { returning: Boolean(refund), rows: [], spends: [], uncertain: Boolean(refund) && !whole };
+  const planned = refund?.phase === 'planned' ? refund.planned : null;
+  const { restoredCount, restoreFailures, currencyRefunded } = refund?.receipt ?? {};
+  return {
+    ...NOTHING_RETURNED,
+    returning: Boolean(refund),
+    rows: planned?.items ?? [],
+    spends: planned?.currencySpends ?? [],
+    partial: restoreFailures > 0 || currencyRefunded === false,
+    restored: restoredCount ?? 0,
+  };
 }
 
 /**
  * The settlement of an interrupted craft: finished when a result was made, with the status its
- * result gives, and cancelled otherwise. It is uncertain while any item or currency write was
+ * result gives, and cancelled otherwise. It is uncertain while any write but the run's own was
  * applying, and returns only what a failed craft still owes.
  */
 function craftSettlement(journal) {
@@ -127,32 +140,35 @@ function craftSettlement(journal) {
   const finalize = effects.find((effect) => effect.kind === 'finalizeCraftingStage');
   const made = effects.some((e) => RESULT_KINDS.has(e.kind) && e.phase === 'applied');
   const cutOff = effects.some((e) => e !== finalize && e.phase === 'applying');
-  const owed = owedByFailure(journal);
-  const settlement = { ...owed, uncertain: owed.uncertain || cutOff };
+  const settlement = { ...owedByFailure(journal), uncertain: cutOff };
   if (!made) return { ...settlement, status: 'cancelled' };
   const status = finalize?.planned?.succeeded === true ? 'succeeded' : 'failed';
   return { ...settlement, status, closeReason: 'finished' };
 }
 
-/** The settlement an interrupted close left: its own intent, and its return unless that began. */
+/** The settlement an interrupted close left: its own intent, and each return that had not begun. */
 function closeSettlement(journal) {
   const intent = journal.intent ?? {};
-  const ret = effectsOf(journal).find((effect) => effect.kind === 'returnGroupMaterials');
-  const pending = !ret || ret.phase === 'planned';
+  const returns = ['returnGroupMaterials', 'refundGroupCurrency'].map((kind) =>
+    effectsOf(journal).find((effect) => effect.kind === kind)
+  );
+  const [items, currency] = returns;
+  const pending = (effect) => (effect?.phase === 'planned' ? effect.planned : null);
   return {
     status: intent.status ?? 'cancelled',
     closeReason: intent.closeReason,
     returning: intent.returning === true,
-    rows: pending ? (ret?.planned?.rows ?? []) : [],
-    spends: pending ? (ret?.planned?.currencySpends ?? []) : [],
-    uncertain: intent.uncertain === true || ret?.phase === 'applying',
-    returned: ret?.phase === 'applied' ? (ret.receipt ?? null) : null,
+    rows: pending(items)?.rows ?? [],
+    spends: pending(currency)?.currencySpends ?? [],
+    uncertain: intent.uncertain === true || returns.some((effect) => effect?.phase === 'applying'),
+    partial: intent.partial === true || returns.some((e) => e?.receipt?.complete === false),
+    restored: items?.receipt?.returned ?? 0,
   };
 }
 
 /**
  * How a GM's close settles the check from the run's recovered journal: `{ status, closeReason?,
- * returning, rows, spends, uncertain, returned? }`. `returning` is the check's own rule: nothing
+ * returning, rows, spends, uncertain, partial, restored }`. `returning` is the check's own rule: nothing
  * comes back once a stage or final roll is recorded.
  */
 export function recoveredSettlement(run, { returning, prepared }) {

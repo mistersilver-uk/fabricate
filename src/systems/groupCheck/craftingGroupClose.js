@@ -43,48 +43,55 @@ function ordinarySettlement(run, returning) {
     rows: returning ? (prepared?.consumedSummary ?? []) : [],
     spends: returning ? (prepared?.currencySpends ?? []) : [],
     uncertain: false,
+    partial: false,
+    restored: 0,
   };
 }
 
-/** The effect that returns `rows` by increment, then refunds `spends`. */
-function returnEffect(engine, { actor, recipe, rows, spends }) {
+/** The effect that returns `rows` by increment. */
+function materialsEffect(engine, { recipe, rows }) {
   const system = engine._getRecipeSystem(recipe);
   return {
     effectId: 'return-group-materials',
     kind: 'returnGroupMaterials',
-    planned: { rows: structuredClone(rows), currencySpends: structuredClone(spends) },
+    planned: { rows: structuredClone(rows) },
     apply: async () => {
-      const returned = await returnGroupMaterials({ system, rows });
-      if (returned.failed && returned.uncertain) {
+      const { ok, returned, missing, failed, uncertain, receipts } = await returnGroupMaterials({
+        system,
+        rows,
+      });
+      if (failed && uncertain) {
         throw new Error('A group check return may have changed stock and needs recovery');
       }
-      if (returned.failed) {
-        throw definiteEffectRefusal('The group check materials were not returned');
-      }
-      const refund =
-        spends.length > 0 ? await engine._refundCraftCurrency(actor, recipe, spends) : null;
-      const currencyRefunded = refund === null ? null : refund.valid === true;
-      return {
-        returned: returned.returned,
-        missing: returned.missing,
-        receipts: returned.receipts,
-        currencyRefunded,
-        complete: returned.ok && currencyRefunded !== false,
-      };
+      if (failed) throw definiteEffectRefusal('The group check materials were not returned');
+      return { returned, missing, receipts, complete: ok };
     },
   };
 }
 
-/** The reply fields of a close, from what its return did. */
-function closeOutcome(settlement, returned) {
-  const complete = returned ? returned.complete === true : true;
-  const refunded = settlement.returning && complete && !settlement.uncertain;
+/** The effect that refunds `spends`, apart from the materials so a retried close can still make it. */
+const currencyEffect = (engine, { actor, recipe, spends }) => ({
+  effectId: 'refund-group-currency',
+  kind: 'refundGroupCurrency',
+  planned: { currencySpends: structuredClone(spends) },
+  apply: async () => {
+    const refund = await engine._refundCraftCurrency(actor, recipe, spends);
+    return { complete: refund?.valid === true };
+  },
+});
+
+/** The reply fields of a close, from its settlement and what its own returns did. */
+function closeOutcome(settlement, receipts) {
+  const items = receipts['return-group-materials'];
+  const currency = receipts['refund-group-currency'];
+  const short = settlement.partial || items?.complete === false || currency?.complete === false;
+  const refunded = settlement.returning && !short && !settlement.uncertain;
   return {
     success: true,
     cancelled: settlement.status === 'cancelled',
     refunded,
     partialRefund: settlement.returning && !refunded,
-    restoredCount: returned?.returned ?? 0,
+    restoredCount: settlement.restored + (items?.returned ?? 0),
     detail: {
       closeReason: settlement.closeReason ?? 'cancelled',
       finished: settlement.status !== 'cancelled',
@@ -103,21 +110,21 @@ async function closeCheck(deps, command, run, settlement) {
   };
   const reason = settlement.closeReason ?? 'cancelled';
   const now = deps.worldTime();
-  const returns = settlement.rows.length > 0 || settlement.spends.length > 0;
   const executor = new CraftingLifecycleExecutor({
     runManager: manager,
     consumeExecutionGrant: () => ({ operationId: requestId }),
   });
-  const { returning, status, uncertain } = settlement;
+  const { rows, spends, returning, status, uncertain, partial } = settlement;
   const execution = await executor.execute({
     actor,
     runId: run.id,
     expectedRevision: run.runRevision,
     requestId,
     operation: {
-      intent: { kind: 'groupCancel', returning, status, closeReason: reason, uncertain },
+      intent: { kind: 'groupCancel', returning, status, closeReason: reason, uncertain, partial },
       effects: [
-        ...(returns ? [returnEffect(engine, { actor, recipe, ...settlement })] : []),
+        ...(rows.length > 0 ? [materialsEffect(engine, { recipe, rows })] : []),
+        ...(spends.length > 0 ? [currencyEffect(engine, { actor, recipe, spends })] : []),
         {
           effectId: 'close-group-check',
           kind: 'closeGroupCheck',
@@ -132,8 +139,7 @@ async function closeCheck(deps, command, run, settlement) {
           },
         },
       ],
-      outcome: ({ receipts }) =>
-        closeOutcome(settlement, receipts['return-group-materials'] ?? settlement.returned),
+      outcome: ({ receipts }) => closeOutcome(settlement, receipts),
     },
   });
   return { ...execution.outcome, runId: run.id, status };

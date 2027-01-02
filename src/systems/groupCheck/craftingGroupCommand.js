@@ -17,7 +17,7 @@ export function craftingGroupCommand(
   const { recipeId, group, contributionKey, presentTools } = options;
   const opening = action === 'open';
   const rolling = ROLLING_ACTIONS.has(action);
-  const tools = presentTools ? { presentTools } : {};
+  const station = presentTools ? { presentTools } : {};
   if (opening) {
     return {
       action: 'start',
@@ -29,7 +29,7 @@ export function craftingGroupCommand(
         recipeId,
         group: group ?? {},
         sourceActorUuids: (sources?.length > 0 ? sources : [actor]).map((source) => source.uuid),
-        ...tools,
+        ...station,
       },
     };
   }
@@ -41,7 +41,7 @@ export function craftingGroupCommand(
     runId,
     expectedRevision: rolling ? 0 : (hostRun?.runRevision ?? 0),
     payload: rolling
-      ? { host: { actorUuid: host.uuid }, contributionKey, sourceActorUuids, ...tools }
-      : { group, sourceActorUuids, ...tools },
+      ? { host: { actorUuid: host.uuid }, contributionKey, sourceActorUuids, ...station }
+      : { group, sourceActorUuids, ...station },
   };
 }

@@ -15,6 +15,12 @@ const drop = (message) => () => {
   throw new Error(message);
 };
 
+const closeFacts = ({ refunded, partialRefund, detail }) => [
+  refunded,
+  partialRefund,
+  detail.uncertain,
+];
+
 /** A staged check with `setAside` off, whose first stage roll was cut after its take and spend. */
 async function cutTake(options = {}) {
   const world = coinWorld({
@@ -72,6 +78,7 @@ describe('a reload between two effects of a take', () => {
       status: 'cancelled',
       closeReason: 'cancelled',
       uncertain: false,
+      partial: false,
     });
   });
 });
@@ -93,6 +100,51 @@ describe('a GM closing an interrupted take', () => {
     );
     assert.deepEqual([world.ore(), world.wallet], [{ 'smith-ore': 5 }, 20], 'returned once');
     assert.equal(world.historyRun().status, 'cancelled');
+  });
+
+  it('refunds the coin on a retry when the return of the materials was not acknowledged', async () => {
+    const world = await cutTake();
+    once(world.starter.items[0], 'update', async function (real, ...args) {
+      await real.apply(world.starter.items[0], args);
+      throw new Error('the answer was lost');
+    });
+    const first = await quiet(() => world.cancel(USERS.gm));
+    assert.equal(first.success, false);
+    assert.deepEqual([world.ore(), world.wallet], [{ 'smith-ore': 5 }, 15]);
+    await world.reconcile();
+    const closed = await world.cancel(USERS.gm);
+    assert.deepEqual(closeFacts(closed), [false, true, true]);
+    assert.deepEqual([world.ore(), world.wallet], [{ 'smith-ore': 5 }, 20]);
+  });
+
+  it('returns the stack an interrupted take confirmed, and says the rest is uncertain', async () => {
+    const world = groupCraftWorld({
+      ore: 1,
+      group: { ...STAGED, setAside: false },
+      skills: { starter: 10, ana: 10 },
+    });
+    const [first] = world.starter.items;
+    await world.starter.createEmbeddedDocuments('Item', [
+      { name: first.name, flags: structuredClone(first.flags), system: { quantity: 1 } },
+    ]);
+    await world.start({});
+    const second = world.starter.items[1];
+    for (const method of ['update', 'delete']) once(second, method, drop('the write was lost'));
+    await quiet(() => world.contribute(world.ana, 'stage:a', USERS.p2));
+    await world.reconcile();
+    const closed = await world.cancel(USERS.gm);
+    assert.deepEqual([closed.restoredCount, ...closeFacts(closed)], [1, false, true, true]);
+    assert.deepEqual(Object.values(world.ore()), [1, 1]);
+  });
+
+  it('leaves no key of an earlier recovered journal when a close is interrupted in turn', async () => {
+    const world = await cutTake();
+    once(world.manager, 'completeRun', drop('the archive was lost'));
+    await quiet(() => world.cancel(USERS.gm));
+    await world.reconcile();
+    const interrupted = structuredClone(world.hostRun().executionJournal);
+    await world.cancel(USERS.gm);
+    assert.deepEqual(world.historyRun().recoveredExecutionJournal, interrupted);
   });
 
   it('re-creates a stack the take emptied, with its component identity', async () => {
@@ -148,7 +200,10 @@ describe('a GM closing an interrupted take', () => {
   });
 });
 
-/** A failing one-roll craft that owes its materials back, and stopped at the write whose journal holds `phase`. */
+/**
+ * A failing one-roll craft that owes its materials back, stopped at the write whose journal
+ * holds `phase`.
+ */
 async function cutFailedCraft(phase, faults = {}) {
   const world = coinWorld(
     { group: { help: { min: 0 } }, skills: { starter: -30 }, consumeOnFail: false },
@@ -162,12 +217,6 @@ async function cutFailedCraft(phase, faults = {}) {
   point.reload();
   return world;
 }
-
-const closeFacts = ({ refunded, partialRefund, detail }) => [
-  refunded,
-  partialRefund,
-  detail.uncertain,
-];
 
 describe('a GM closing a failed craft that owes its materials back', () => {
   it('returns them, and the coin, when the craft had not begun to', async () => {
@@ -187,6 +236,8 @@ describe('a GM closing a failed craft that owes its materials back', () => {
   it('returns nothing more when the craft had returned them', async () => {
     const world = await cutFailedCraft('awardResults:applied');
     const closed = await world.cancel(USERS.gm);
+    const archived = world.historyRun();
+    assert.deepEqual([archived.status, archived.groupCheck.status], ['failed', 'finished']);
     assert.deepEqual(closeFacts(closed), [true, false, false]);
     assert.deepEqual([world.ore(), world.wallet], [{ 'smith-ore': 5 }, 20]);
   });
@@ -194,7 +245,7 @@ describe('a GM closing a failed craft that owes its materials back', () => {
   it('says so when the craft could not refund the coin', async () => {
     const world = await cutFailedCraft('awardResults:applied', { refundFails: true });
     const closed = await world.cancel(USERS.gm);
-    assert.deepEqual(closeFacts(closed), [false, true, true]);
+    assert.deepEqual(closeFacts(closed), [false, true, false]);
     assert.deepEqual([world.ore(), world.wallet], [{ 'smith-ore': 5 }, 15]);
   });
 });
