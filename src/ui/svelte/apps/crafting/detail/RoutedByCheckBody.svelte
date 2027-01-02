@@ -32,7 +32,7 @@
 <div data-recipe-mode="routedByCheck">
   <RecipeBodyShell {recipe} {selectedSetId} {onChoose}>
     {#snippet results()}
-      <OutcomeTierTable tiers={recipe?.outcomeTiers ?? []} {reachedId} />
+      <OutcomeTierTable tiers={recipe?.outcomeTiers} {reachedId} />
       <IoTable {craftability} result={null} {onChooseOption} {...rail} />
     {/snippet}
   </RecipeBodyShell>

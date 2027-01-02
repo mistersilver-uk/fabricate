@@ -903,9 +903,9 @@ describe('RecipeDetail mounted behavior', () => {
       rollResult: null,
     });
 
-    assert.ok(target.querySelector('[data-recipe-teaser]'), 'teaser hint rendered');
-    // A teaser offers no action and states no shortfall.
-    assert.ok(!target.querySelector('[data-recipe-actions]'), 'no action row on a teaser');
+    assert.ok(target.querySelector('[data-recipe-undiscovered-note]'), 'callout rendered');
+    // A teaser offers Favourite only and states no shortfall.
+    assert.ok(!target.querySelector('[data-recipe-add-to-list]'), 'no Add on a teaser');
     assert.ok(!target.querySelector('[data-recipe-duration]'), 'and no time leaks');
     // None of the body detail (results, tools, outcome tiers, craft button) leaks.
     assert.ok(

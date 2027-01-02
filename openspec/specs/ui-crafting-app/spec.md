@@ -881,7 +881,9 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   `teaserState.hiddenFields` (default `['ingredients', 'results', 'description']`).
 - A redacted recipe surfaces only a generic name/image and the `discovery` status;
   no ingredient, result, or check detail is computed or leaked.
-- The details draw the header and every section `hiddenFields` does not name.
+- The details draw the header and the sections the teaser model carries, which are those `hiddenFields` does not name.
+  A teaser's visible ingredients are not drawn, because it carries no reading for them.
+  A section whose model the teaser leaves `null` draws nothing, and a list that is empty says so.
 - Hidden ingredients draw one "Not yet discovered" tile with a question glyph in the Requirements card, and an info callout explains it.
   The tile states no count, name or kind of the hidden requirements, and the details offer no gap notice, set selector or Add to shopping list for it.
 - A GM bypasses redaction and sees the full recipe.
@@ -1067,7 +1069,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   - any other shortfall reads in the muted tone with a cube;
   - in progress reads in the information tone, whatever else the recipe's status is;
   - otherwise, a check that refuses this character keeps the danger tone;
-  - a redacted teaser reads "Check with your GM" in the information tone and shows no controls, New mark or missing item.
+  - a redacted teaser reads "Check with your GM" in the information tone and shows the favourite star and, where the player orders the list, the move buttons, with no shopping-list button, New mark or missing item.
 - Rows are dense, about 48px tall, with a 30px picture, so more recipes are in view at once.
   The New chip sits beside the recipe's name, and the row's button names it after the status.
 - A row's cart button is pressed, and reads "Remove from shopping list", while the recipe is on the list, and pressing it takes the recipe off through the shopping page's removal, with the same Undo that restores its quantity.
@@ -1238,8 +1240,8 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
     - a counter the viewer may not see states nothing, and an unreadable run states no counters or session but is still continued, never restarted;
     - the recipe's browser row states "In progress" in the information tone, with no danger ground, pip or scrim, and its accessible name includes it.
   - An iterative recipe shows no run summary or roll result in either face; its outcome is the Journal's.
-  - A redacted teaser shows its header only, in both faces.
-- A redacted teaser offers no action row and states no shortfall, and its status reads "Check with your GM".
+  - A redacted teaser draws its header and the sections its model carries, in both faces, and its stages are never reordered.
+- A redacted teaser offers Favourite and no Add to shopping list, Craft or shortfall, and its status reads "Check with your GM".
 - The name, chips and Craft stay in view while the recipe's details scroll; the description, the action row and the blocking callout scroll with them.
 - Before crafting begins, the detail header visibly shows a fully revealed timed
   implicit recipe as a clock chip holding the time alone, which assistive technology hears as "Duration".

@@ -178,7 +178,7 @@
         {onChoose}
         {onChooseOption}
         {progressiveStages}
-        {canReorderStages}
+        canReorderStages={canReorderStages && !redacted}
         {stageAnnouncement}
         {onReorderStage}
         {onReorderStageSettled}

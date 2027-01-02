@@ -37,6 +37,7 @@
     ...rest
   } = $props();
 
+  const uid = $props.id();
   const tierIds = (tier) => (Array.isArray(tier.ids) && tier.ids.length > 0 ? tier.ids : [tier.id]);
   const reachedIndex = $derived(
     reachedId == null ? -1 : tiers.findIndex((tier) => tierIds(tier).includes(reachedId))
@@ -80,6 +81,7 @@
         class:is-reached={isReached}
         data-outcome-tier={tier.id || index}
         data-outcome-rolled={isReached ? 'true' : undefined}
+        aria-labelledby="{uid}-tier-{index}"
       >
         <header class="fab-outcome-tier-heading">
           <i
@@ -90,7 +92,7 @@
             aria-hidden="true"
           ></i>
           {#if status}<span class="visually-hidden" data-outcome-status>{status}</span>{/if}
-          <span class="fab-outcome-tier-name">{tier.name}</span>
+          <span class="fab-outcome-tier-name" id="{uid}-tier-{index}">{tier.name}</span>
           {#if isReached}
             <!-- ratchet-exempt(design-system): per-item props carry the caller's data-* hook onto the pill -->
             <Chip
@@ -111,7 +113,7 @@
           {/if}
         </header>
         {#if !tier.bare || (tier.yields?.length ?? 0) > 0}
-          <div
+          <ul
             class="fab-outcome-yields"
             class:is-rows={Boolean(yieldRow)}
             class:is-stacked={Boolean(yieldRow) && stacked}
@@ -119,35 +121,38 @@
             {#each tier.yields ?? [] as item, itemIndex (item.id || `${item.name}-${itemIndex}`)}
               {@const mark = markOf(item)}
               {#if yieldRow}
-                {@render yieldRow(item)}
+                <li class="fab-outcome-yield-item">{@render yieldRow(item)}</li>
               {:else}
-                <span
-                  {...item.props}
-                  class="fab-outcome-yield"
-                  class:is-group={Boolean(item.detail)}
-                  data-outcome-yield
-                >
-                  {#if onYield && item.openLabel}
-                    <DetailsButton
-                      stretch
-                      label={item.openLabel}
-                      onclick={(event) => onYield(item, event)}
-                      data-details-key={item.openKey || undefined}
-                    >
+                <li class="fab-outcome-yield-item">
+                  <span
+                    {...item.props}
+                    class="fab-outcome-yield"
+                    class:is-group={Boolean(item.detail)}
+                    data-outcome-yield
+                  >
+                    {#if onYield && item.openLabel}
+                      <DetailsButton
+                        stretch
+                        label={item.openLabel}
+                        onclick={(event) => onYield(item, event)}
+                        data-details-key={item.openKey || undefined}
+                      >
+                        {@render yieldFace(item, mark)}
+                      </DetailsButton>
+                    {:else}
                       {@render yieldFace(item, mark)}
-                    </DetailsButton>
-                  {:else}
-                    {@render yieldFace(item, mark)}
-                  {/if}
-                  {#if item.detail}<span class="fab-outcome-yield-detail">{item.detail}</span>{/if}
-                </span>
+                    {/if}
+                    {#if item.detail}<span class="fab-outcome-yield-detail">{item.detail}</span
+                      >{/if}
+                  </span>
+                </li>
               {/if}
             {:else}
-              <span class="fab-outcome-empty" data-outcome-empty
-                >{tier.emptyText || emptyTierText}</span
-              >
+              <li class="fab-outcome-empty" data-outcome-empty>
+                {tier.emptyText || emptyTierText}
+              </li>
             {/each}
-          </div>
+          </ul>
         {/if}
       </article>
     {/each}
@@ -174,7 +179,7 @@
   }
 
   .fab-outcome-empty {
-    color: var(--fab-text-muted);
+    color: var(--fab-text-secondary);
     font-size: 10px;
   }
 
@@ -236,6 +241,8 @@
   }
 
   .fab-outcome-yields {
+    margin: 0;
+    list-style: none;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
@@ -257,6 +264,11 @@
     flex-wrap: nowrap;
     align-items: stretch;
     gap: var(--fab-space-2);
+  }
+
+  .fab-outcome-yield-item {
+    min-width: 0;
+    max-width: 100%;
   }
 
   /* A group's members wrap at whitespace, so the chip grows rather than hiding an offered reward; an

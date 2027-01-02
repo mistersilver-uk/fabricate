@@ -6,15 +6,17 @@
   it.
   A choice group is a labelled `Well` over a row per alternative, and an all-of alternative is one
   nested `AllOfGroup` of its parts, and no deeper.
-  A group that is the only result has its question asked by the heading, so it draws its
-  alternatives alone, under a small heading inside a tier.
+  A group the player chooses from, when it is the only result, draws its alternatives alone: the
+  section heading asks the question, or, inside a tier, a small heading does.
+  A group the roll decides keeps its `Well` and its caption.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `item` | a result row | required | `kind` `group` carries `members`, `allOf` carries `parts`. |
   | `tier` | localized tier name | `''` | Names the outcome the row comes from, for its details. |
-  | `solo` | boolean | `false` | True when a group is the only result. |
+  | `solo` | boolean | `false` | True when a group the player chooses from is the only result. |
+  | `titled` | boolean | `false` | True where the section's own heading does not ask the question, so a sole group draws its name as a small heading. |
 -->
 <script>
   import Kicker from '../../../components/Kicker.svelte';
@@ -24,7 +26,7 @@
   import { detailsOpener, getItemDetailsHost, resultSource } from '../itemDetailsContext.js';
   import AllOfGroup from './AllOfGroup.svelte';
 
-  let { item, tier = '', solo = false } = $props();
+  let { item, tier = '', solo = false, titled = false } = $props();
 
   const host = getItemDetailsHost();
   const isAllOf = (entry) => entry.kind === 'allOf';
@@ -60,30 +62,32 @@
 
 {#snippet allOf(entry, choice)}
   <AllOfGroup label={entry.name} data-award-kind="allOf" data-io-output="allOf">
-    <div class="crafting-result-rows">
+    <ul class="crafting-result-rows">
       {#each entry.parts as part, index (part.detailsKey || `${part.name}-${index}`)}
-        {@render row(part, choice)}
+        <li>{@render row(part, choice)}</li>
       {/each}
-    </div>
+    </ul>
   </AllOfGroup>
 {/snippet}
 
 {#snippet members()}
-  <div class="crafting-result-rows is-grid" class:is-one={item.members.some(isAllOf)}>
+  <ul class="crafting-result-rows is-grid" class:is-one={item.members.some(isAllOf)}>
     {#each item.members as member, index (member.detailsKey || `${member.name}-${index}`)}
-      {#if isAllOf(member)}
-        {@render allOf(member, true)}
-      {:else}
-        {@render row(member, true)}
-      {/if}
+      <li>
+        {#if isAllOf(member)}
+          {@render allOf(member, true)}
+        {:else}
+          {@render row(member, true)}
+        {/if}
+      </li>
     {/each}
-  </div>
+  </ul>
 {/snippet}
 
 {#if item.kind === 'group'}
   <div class="crafting-result-group" data-award-kind="group" data-io-output="group">
     {#if solo}
-      {#if tier}<Kicker data-result-heading="">{item.name}</Kicker>{/if}
+      {#if titled}<Kicker data-result-heading="">{item.name}</Kicker>{/if}
       {@render members()}
     {:else}
       <Well label={item.name}>
@@ -99,6 +103,9 @@
 
 <style>
   .crafting-result-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-2);

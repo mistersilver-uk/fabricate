@@ -5,8 +5,8 @@
   (where the recipe is filed, its time and its status). The rest scrolls with the body: the flavor text, the Favourite and Add to shopping list actions, and the blocking-reasons callout
   (when the recipe is not craftable), which names a shortfall and offers Add to shopping list in
   place of the action row's.
-  For a redaction teaser it shows the generic identity, a discovery hint, and a callout when its
-  ingredients are hidden, never an action or a shortfall; the body beneath draws the sections the teaser shows.
+  For a redaction teaser it shows the generic identity, the Favourite action, and a callout when its
+  ingredients are hidden, or the discovery hint when they are not, never another action or a shortfall; the body beneath draws the sections the teaser shows.
 
   Props: `recipe`, `authorityRefusal` (the localized refusal, or `''`), `canCraft` (the live
   craftability: `true`, `false`, or `null` when nothing evaluated it), `craftability` (the live
@@ -283,7 +283,7 @@
       {/if}
     {/snippet}
   </PlayerDetailHeader>
-  {#if redacted}
+  {#if redacted && !ingredientsHidden}
     <p class="crafting-detail-teaser" data-recipe-teaser>
       <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
       {localize('FABRICATE.App.Crafting.Blocking.Discovery')}
@@ -296,6 +296,33 @@
     <p class="crafting-detail-flavor">{flavor}</p>
   {/if}
 
+  <div class="crafting-detail-actions" data-recipe-actions>
+    <Button
+      size="28"
+      icon="fas fa-star"
+      pressed={favourite}
+      unavailable={favouriteLocked}
+      description={favouriteLocked
+        ? localize('FABRICATE.App.Crafting.Browser.FavouriteNotOwner')
+        : ''}
+      data-recipe-favourite=""
+      onclick={() => onToggleFavourite?.(id)}
+    >
+      {localize('FABRICATE.App.Crafting.Detail.Favourite')}
+    </Button>
+    {#if !redacted && !shortfall && onAddToShoppingList}
+      <Button
+        size="28"
+        icon={shop.icon}
+        data-recipe-add-to-list=""
+        data-recipe-on-list={String(inShoppingList)}
+        onclick={shop.onClick}
+      >
+        {shop.label}
+      </Button>
+    {/if}
+  </div>
+
   {#if redacted}
     {#if ingredientsHidden}
       <Callout
@@ -306,33 +333,6 @@
       />
     {/if}
   {:else}
-    <div class="crafting-detail-actions" data-recipe-actions>
-      <Button
-        size="28"
-        icon="fas fa-star"
-        pressed={favourite}
-        unavailable={favouriteLocked}
-        description={favouriteLocked
-          ? localize('FABRICATE.App.Crafting.Browser.FavouriteNotOwner')
-          : ''}
-        data-recipe-favourite=""
-        onclick={() => onToggleFavourite?.(id)}
-      >
-        {localize('FABRICATE.App.Crafting.Detail.Favourite')}
-      </Button>
-      {#if !shortfall && onAddToShoppingList}
-        <Button
-          size="28"
-          icon={shop.icon}
-          data-recipe-add-to-list=""
-          data-recipe-on-list={String(inShoppingList)}
-          onclick={shop.onClick}
-        >
-          {shop.label}
-        </Button>
-      {/if}
-    </div>
-
     {#if calloutReasons.length > 0}
       <!-- The shared `Notice`, non-blocking. This well is a `role="status"` region, and `Notice`
            is the only primitive that can carry it: `Callout` emits `role="note"` or nothing and

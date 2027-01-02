@@ -6,6 +6,7 @@
   The builder collapses tiers that award the same, so a row's `ids` may hold several, and
   `reachedId`, a successful roll's recorded outcome, marks the row it was merged into.
   Crafting tiers carry no band.
+  A list that is `null` draws nothing, the caller having none to show; an empty list says so.
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
@@ -50,27 +51,30 @@
   <ResultItem
     item={item.result}
     tier={item.tier}
-    solo={item.only && item.result?.kind === 'group'}
+    solo={item.only && item.result?.kind === 'group' && item.result?.chooser === 'playerChooses'}
+    titled
   />
 {/snippet}
 
-<IoSection
-  label={localize('FABRICATE.App.Crafting.Detail.OutcomesTitle')}
-  hint={localize('FABRICATE.App.Crafting.Detail.OutcomesHint')}
-  section="outcome-tiers"
->
-  {#if rows.length > 0}
-    <OutcomeLadder
-      tiers={rows}
-      emptyTierText={localize('FABRICATE.App.Crafting.Detail.TierNoAward')}
-      {reachedId}
-      {yieldRow}
-      stacked
-      reachedLabel={localize('FABRICATE.App.Crafting.Detail.YourRoll')}
-      successLabel={localize('FABRICATE.Check.Evidence.Success')}
-      failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
-    />
-  {:else}
-    <EmptyState note hint={localize('FABRICATE.App.Crafting.Detail.NoOutcomes')} />
-  {/if}
-</IoSection>
+{#if tiers !== null}
+  <IoSection
+    label={localize('FABRICATE.App.Crafting.Detail.OutcomesTitle')}
+    hint={localize('FABRICATE.App.Crafting.Detail.OutcomesHint')}
+    section="outcome-tiers"
+  >
+    {#if rows.length > 0}
+      <OutcomeLadder
+        tiers={rows}
+        emptyTierText={localize('FABRICATE.App.Crafting.Detail.TierNoAward')}
+        {reachedId}
+        {yieldRow}
+        stacked
+        reachedLabel={localize('FABRICATE.App.Crafting.Detail.YourRoll')}
+        successLabel={localize('FABRICATE.Check.Evidence.Success')}
+        failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
+      />
+    {:else}
+      <EmptyState note hint={localize('FABRICATE.App.Crafting.Detail.NoOutcomes')} />
+    {/if}
+  </IoSection>
+{/if}

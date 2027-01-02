@@ -41,7 +41,6 @@ test("a cleared row's quantity inks secondary, because muted falls short on its 
 });
 
 for (const [label, file, selector] of [
-  ['the ladder’s empty-tier text', LADDER, '.fab-outcome-empty'],
   ['the ladder’s hint', LADDER, '.fab-outcome-hint'],
   ['the scale’s cut note', SCALE, '.fab-yield-cut-note'],
   ['the scale’s hint', SCALE, '.fab-yield-hint'],
@@ -52,6 +51,12 @@ for (const [label, file, selector] of [
     for (const ground of PANE_GROUNDS) assert.deepEqual(shortfalls(themes, ink, [ground]), []);
   });
 }
+
+test('the ladder’s empty-tier text inks secondary and clears 4.5:1 on each ground a pane sits on', () => {
+  const ink = token(LADDER, '.fab-outcome-empty', 'color');
+  assert.equal(ink, '--fab-text-secondary');
+  for (const ground of PANE_GROUNDS) assert.deepEqual(shortfalls(themes, ink, [ground]), []);
+});
 
 test("the ladder's empty-tier text clears 4.5:1 on the tier it is drawn on", () => {
   const tier = token(LADDER, '.fab-outcome-tier', 'background');

@@ -115,7 +115,7 @@ describe('The outcomes card', () => {
     const target = await mountTiers([item('Sword')]);
     const card = target.querySelector('[data-recipe-section="outcome-tiers"]');
 
-    assert.ok(Boolean(card.closest('.fab-inspector-card, section')));
+    assert.ok(card.classList.contains('fabricate-card'), 'the card itself');
     assert.equal(card.querySelectorAll('[data-outcome-tier]').length, 2);
     assert.ok(target.querySelector('[data-recipe-section="check"][data-check-mandatory="true"]'));
     const order = [...target.querySelectorAll('[data-recipe-section]')].map((node) =>
