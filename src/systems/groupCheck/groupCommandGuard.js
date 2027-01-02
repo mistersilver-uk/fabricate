@@ -49,7 +49,7 @@ export const releaseScope = (command) =>
     ? { host: command.payload?.host, contributionKey: command.payload?.contributionKey }
     : {};
 
-export const holdsGroupCheck = (run) => run != null && run.groupCheck != null;
+export const holdsGroupCheck = (run) => run?.groupCheck != null;
 
 /**
  * A `contributionKey` as `{ key, role, stageId }`, or null. A help key always names the rolling
@@ -81,15 +81,18 @@ export function validGroupRequest(request) {
  * forced disadvantage and final-roll modifier help, so a moved record prepares again.
  */
 export function groupBoundOperation(request, run) {
-  if (releasesGroupRoll(request))
+  if (releasesGroupRoll(request)) {
     return groupBoundOperation({ ...request, action: 'contribute' }, run);
+  }
   if (request.action !== 'contribute') return request.action;
   const parsed = parseContributionKey(request.payload?.contributionKey, request.actorUuid);
   const check = normalizeOpenGroupCheck(run?.groupCheck);
   const forced = parsed?.role === 'stage' && forcesGroupDisadvantage(check, request.actorUuid);
   const help = parsed?.role === 'final' ? modifierHelpOnFinal(check) : 0;
-  const bound = `contribute:${run?.groupCheck?.id ?? ''}:${parsed?.key ?? ''}`;
-  return `${bound}${forced ? ':disadvantage' : ''}${help > 0 ? `:help=${help}` : ''}`;
+  const parts = ['contribute', run?.groupCheck?.id ?? '', parsed?.key ?? ''];
+  if (forced) parts.push('disadvantage');
+  if (help > 0) parts.push(`help=${help}`);
+  return parts.join(':');
 }
 
 /**

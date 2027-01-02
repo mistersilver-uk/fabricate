@@ -143,10 +143,10 @@ export function bootstrapJournalRealms({
       },
       { interactive: false }
     );
-  const send = (command, options = { interactive: false }) =>
+  const send = (command, { interactive = false } = {}) =>
     services.player.executeJournalRunCommand(
       { actorUuid: actor.uuid, runType: 'crafting', ...command },
-      options
+      { interactive }
     );
   /** `command` sent from the GM's own client, as a GM answering for a character does. */
   const sendAsGm = (command) =>

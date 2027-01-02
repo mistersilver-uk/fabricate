@@ -14,7 +14,7 @@ const passing = (tiers) => (Array.isArray(tiers) ? tiers : []).filter((t) => t?.
 /** A relative tier's threshold before any benefit: `anchor ± dc`, or the multiplied anchor. */
 function tierThreshold(tier, anchor, { direction, multiply }) {
   if (multiply) {
-    return tier.adjustment == null ? NaN : multiplyTierThreshold(anchor, Number(tier.adjustment));
+    return tier.adjustment == null ? null : multiplyTierThreshold(anchor, Number(tier.adjustment));
   }
   const step = Number(tier.dc);
   return direction === 'under' ? anchor - step : anchor + step;
@@ -38,7 +38,10 @@ function lowestPassingBand(policy, direction) {
   const minimum = bands.find((tier) => tier.id === policy.minOutcomeId);
   const reachable = passing(bands).filter((tier) => !minimum || harder(tier.start, minimum.start));
   if (reachable.length === 0) return null;
-  const least = reachable.reduce((best, tier) => (harder(best.start, tier.start) ? tier : best));
+  const least = reachable.reduce(
+    (best, tier) => (harder(best.start, tier.start) ? tier : best),
+    reachable[0]
+  );
   return { start: least.start, end: least.end };
 }
 
@@ -48,8 +51,10 @@ function countFacts(kind, policy) {
   let needed = required;
   if (kind === 'routed') {
     const fixed = policy.type === 'fixed';
+    // A relative tier with no required count has no mark, and is left out.
+    const relativeMark = (tier) => (required === null ? null : required + Number(tier.dc));
     const marks = passing(fixed ? policy.fixedOutcomes : policy.relativeOutcomes)
-      .map((tier) => (fixed ? Number(tier.start) : (required ?? NaN) + Number(tier.dc)))
+      .map((tier) => (fixed ? Number(tier.start) : relativeMark(tier)))
       .filter(Number.isFinite);
     needed = marks.length > 0 ? Math.min(...marks) : null;
   }

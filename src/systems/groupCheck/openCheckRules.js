@@ -37,12 +37,8 @@ export const GROUP_RULE_REFUSALS = Object.freeze([
   'too-few-characters',
 ]);
 
-/**
- * The characters other than the starter who may take part, derived on every call and never
- * stored. `actors` is the world actor collection (`{ uuid, hasPlayerOwner }`) and `parties` the
- * Gathering Parties; a party entry naming no existing actor is left out.
- */
-export function eligibleCharacters({ settings, starterUuid, actors, parties }) {
+/** The world actors other than the starter and any synthetic token actor, by uuid. */
+function otherWorldActors(actors, starterUuid) {
   const existing = new Map();
   for (const actor of Array.isArray(actors) ? actors : []) {
     const uuid = actor?.uuid;
@@ -50,6 +46,16 @@ export function eligibleCharacters({ settings, starterUuid, actors, parties }) {
       existing.set(uuid, actor);
     }
   }
+  return existing;
+}
+
+/**
+ * The characters other than the starter who may take part, derived on every call and never
+ * stored. `actors` is the world actor collection (`{ uuid, hasPlayerOwner }`) and `parties` the
+ * Gathering Parties; a party entry naming no existing actor is left out.
+ */
+export function eligibleCharacters({ settings, starterUuid, actors, parties }) {
+  const existing = otherWorldActors(actors, starterUuid);
   if (settings?.who === 'anyCharacter') {
     return [...existing.values()]
       .filter((actor) => actor.hasPlayerOwner === true)

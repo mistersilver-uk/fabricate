@@ -11,9 +11,9 @@ export const OPEN_GROUP_CHECK_VERSION = 1;
 /** A stage assigned to no one in particular: any eligible character may roll it. */
 export const ANY_CHARACTER = 'any';
 
-const KINDS = ['crafting', 'salvage'];
-const STATUSES = ['open', 'finished', 'cancelled', 'expired'];
-const CLOSE_REASONS = ['finished', 'cancelled', 'expired'];
+const KINDS = new Set(['crafting', 'salvage']);
+const STATUSES = new Set(['open', 'finished', 'cancelled', 'expired']);
+const CLOSE_REASONS = new Set(['finished', 'cancelled', 'expired']);
 const ROLES_BY_SHAPE = { oneRoll: ['help', 'final'], stages: ['stage'] };
 
 const isNonEmptyString = (value) => typeof value === 'string' && value.trim() !== '';
@@ -24,15 +24,15 @@ const nullOr = (test) => (value) => value == null || test(value);
 /** The record's scalar fields; an absent nullable field reads null. */
 const RECORD_FIELDS = [
   ['id', isNonEmptyString],
-  ['kind', (value) => KINDS.includes(value)],
-  ['status', (value) => STATUSES.includes(value)],
+  ['kind', (value) => KINDS.has(value)],
+  ['status', (value) => STATUSES.has(value)],
   ['openedAt', isFiniteNumber],
   ['openedByUserId', isNonEmptyString],
   ['expiresAt', nullOr(isFiniteNumber)],
   ['starterOnly', isBoolean],
   ['materialsTaken', isBoolean],
   ['closedAt', nullOr(isFiniteNumber)],
-  ['closeReason', nullOr((value) => CLOSE_REASONS.includes(value))],
+  ['closeReason', nullOr((value) => CLOSE_REASONS.has(value))],
 ];
 const CONTRIBUTION_FIELDS = [
   ['actorUuid', isNonEmptyString],
@@ -203,7 +203,7 @@ export function normalizeOpenGroupCheck(raw, { starterUuid = null } = {}) {
     damaged: true,
     reason: rebuilt.reason,
     id: isNonEmptyString(raw?.id) ? raw.id : null,
-    kind: KINDS.includes(raw?.kind) ? raw.kind : null,
+    kind: KINDS.has(raw?.kind) ? raw.kind : null,
     source: raw,
   };
 }
