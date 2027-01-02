@@ -17,7 +17,6 @@
 <script>
   import Chip from '../../../components/Chip.svelte';
   import ListRow from '../../../components/ListRow.svelte';
-  import Kicker from '../../../components/Kicker.svelte';
   import Well from '../../../components/Well.svelte';
   import { ALL_OF_GLYPH, joinAllOfNames } from '../../../../presenters/allOfJoin.js';
   import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
@@ -114,7 +113,7 @@
   >
     <div class="crafting-io-pair-head">
       <i class={ALL_OF_GLYPH} aria-hidden="true"></i>
-      <Kicker as="span">{localize(TOOL_ALL_OF_KEY)}</Kicker>
+      <span>{localize(TOOL_ALL_OF_KEY)}</span>
       <span class="crafting-io-pair-state">{@render heldChip(option)}</span>
     </div>
     <ul class="crafting-io-tool-list">
@@ -200,6 +199,12 @@
     align-items: center;
     gap: var(--fab-space-2);
     margin-bottom: var(--fab-space-2);
+    font-size: 11px;
+    color: var(--fab-text-secondary);
+  }
+
+  .crafting-io-pair-head > i {
+    font-size: 10px;
   }
 
   .crafting-io-pair-state {
