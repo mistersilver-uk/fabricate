@@ -162,7 +162,7 @@ describe('The workshop on the mounted crafting view', () => {
       craftable('new1', { learnedAtWorld: NOW - DAY }),
     ];
     const { target } = await mountWorkshop(summaries);
-    assert.deepEqual(shelves(target), ['newly', 'systems', 'craftable', 'almost']);
+    assert.deepEqual(shelves(target), ['newly', 'collections', 'systems', 'craftable', 'almost']);
   });
 
   it('adds the favourites and shopping shelves when there are favourites and a shopping list', async () => {
@@ -171,7 +171,13 @@ describe('The workshop on the mounted crafting view', () => {
     });
     store.addToShoppingList?.('a');
     await settle();
-    assert.deepEqual(shelves(target), ['shopping', 'systems', 'favourites', 'craftable']);
+    assert.deepEqual(shelves(target), [
+      'shopping',
+      'collections',
+      'systems',
+      'favourites',
+      'craftable',
+    ]);
     assert.deepEqual(cards(target, 'favourites'), ['b']);
   });
 
@@ -201,7 +207,7 @@ describe('The workshop on the mounted crafting view', () => {
       redaction: { redacted: true, hiddenFields: ['description'] },
     });
     const { target } = await mountWorkshop([teaser, craftable('a')]);
-    assert.deepEqual(shelves(target), ['systems', 'craftable']);
+    assert.deepEqual(shelves(target), ['collections', 'systems', 'craftable']);
     const word = target.querySelector(
       ':scope [data-system-id="alchemy"] [data-workshop-system-counts]'
     );

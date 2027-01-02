@@ -1211,6 +1211,31 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A user who may not edit the character sees the collections and their pages but no New collection button, pencil, Add recipes, move or remove buttons.
 - A collection's page whose collection is deleted, here or elsewhere, gives way to the workshop.
 - At a content width of 960px or less, My collections is in the drawer with the rest of the column, and the dialog stays within the window.
+- The details pane's action row offers **Add to collection** after Favourite.
+  Its label is the collection's name when one collection holds the recipe, "In N collections" when more do, and "Add to collection" when none does.
+  It is not offered on a redacted teaser.
+- Add to collection opens "Save to a collection", headed by the recipe's name.
+  It lists a tick box per collection, with the collection's mark, its name and how many recipes the listing holds in it.
+  A tick adds the recipe to that collection, and an untick takes it out, each in one write announced by the undo notice as "Saved to {name}" or "Removed from {name}".
+  That notice's Undo puts the collection back as it was, the recipe in its old place.
+- Beneath the ticks, a "New collection" field and **Create** make a collection holding the recipes, in one write, with the next colour and a bookmark.
+  A blank name sends nothing and keeps focus in the field.
+  A taken name, or a write that is refused or fails, is stated under the field, and nothing is saved.
+  Created, the panel closes with focus on the button that opened it, and the undo notice says "Saved to {name}" with **Open collection** and an Undo that deletes the new collection.
+- While a search or filter narrows the Recipe library, its count line offers **Save all N** ("Save it" for one), which opens the same panel for every recipe listed, headed "Save N recipes".
+- The By component page offers Save all N in the same place while a component is ticked or a search or filter narrows it.
+- Save all counts and saves only the recipes listed as matching, so a row kept under "No longer matches" is left out.
+  A scope page offers it where its host asks.
+  A collection holding some of those recipes is part-ticked, and its tick adds the rest.
+  N counts, and the save stores, only the listed recipes the player can name, so a redacted teaser is never counted or saved.
+- A notice of these saves stands while the collections and their recipes are as the save left them.
+  A write that settles after the character changed opens, announces and undoes nothing.
+- A user who may not edit the character sees no Add to collection, Save all or New collection on the workshop.
+
+##### Scenario: A player saves a recipe to a new collection
+
+- **WHEN** the player types a name in Add to collection's New collection field and presses Create
+- **THEN** one collection holding the recipe is saved, the panel closes with focus on Add to collection, and the notice offers Open collection and Undo
 
 ##### Scenario: A player creates a collection with a taken name
 
@@ -1228,8 +1253,12 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A search field, "Find any recipe", sits beside the heading.
 - The workshop is one column of shelves, each a titled row that scrolls sideways (the shared `Shelf`).
   A shelf is drawn only when it holds items, draws at most 12, and says how many it has in **View all (N)**.
-  In order, they are **Newly learned**, **Working towards** (the shopping list), **Crafting systems**, **Favourites** (in the order the player set), **Craftable now**, **Almost craftable** ("One component away") and **Recently crafted**.
-  A shelf of collections is drawn by the slice that owns that list.
+  In order, they are **Newly learned**, **Working towards** (the shopping list), **My collections** ("Yours to name, fill and arrange"), **Crafting systems**, **Favourites** (in the order the player set), **Craftable now**, **Almost craftable** ("One component away") and **Recently crafted**.
+- My collections has one card per collection and no View all.
+  A card shows the collection's mark and name, the pictures of its first five listed recipes, and how many of them are craftable, or "No recipes yet".
+  Opening it opens the collection's page.
+  The shelf ends in an "Add another collection" card with **New collection**, for a user who may edit the character.
+- With no collections, the workshop draws My collections as "No collections yet" with a hint and a primary **New collection**, and draws nothing there for a user who may not edit the character.
 - A recipe card shows the recipe's art on the left with its name and a two-line effect beside it, and under a divider its status as an outlined chip and its time with a clock.
   A shelf card carries no New mark.
   The effect and the time of a redacted recipe are withheld, and a redacted recipe is never new and never counted as craftable.

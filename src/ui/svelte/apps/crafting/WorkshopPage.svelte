@@ -11,6 +11,8 @@
   | `name` | the character's name; the title uses its first word, the whole name when that word is "The", or reads "Your workshop" with none |
   | `shelves` | `workshopShelves`' answer: `systems`, `shopping`, `favourites`, `craftable`, `almost`, `crafted` and `newly` |
   | `selectedRecipeId` | the open recipe |
+  | `collections` | `collectionTiles`' answer, drawn as My collections after Working towards |
+  | `canAddCollection` | whether the viewer may add a collection: the shelf ends in an "Add another collection" card, and with none a user who may not add one sees no My collections at all |
   | `browse` | the snippet that draws the Browse button, shown only where the column is a drawer; it sits right of the search field |
 
   Callbacks:
@@ -20,11 +22,15 @@
     `craftable`, `almost` or `crafted`.
   - `onOpenSystem(id)` — a system card.
   - `onSelect(id)` — a recipe card.
+  - `onOpenCollection(id)` — a collection card; `onNewCollection()` — New collection.
 -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
+  import Button from '../../components/Button.svelte';
+  import EmptyState from '../../components/EmptyState.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import Shelf from '../../components/Shelf.svelte';
+  import CollectionCard from './CollectionCard.svelte';
   import RecipeCard from './RecipeCard.svelte';
   import SystemCard from './SystemCard.svelte';
 
@@ -32,14 +38,25 @@
     name = '',
     shelves,
     selectedRecipeId = null,
+    collections = [],
+    canAddCollection = false,
     browse = null,
     onSearch = null,
     onViewAll = null,
     onOpenSystem = null,
     onSelect = null,
+    onOpenCollection = null,
+    onNewCollection = null,
   } = $props();
 
+  const COLLECTION_WIDTH = 210;
+  // The card that ends My collections, an item of the shelf so it scrolls with the tiles.
+  const ADD = '\u{0}add';
+  const collectionItems = $derived(canAddCollection ? [...collections, { id: ADD }] : collections);
+  const c = (key) => localize(`FABRICATE.App.Crafting.Collections.${key}`);
+
   const SYSTEM_WIDTH = 300;
+  const uid = $props.id();
   // The first word names a character, unless it is only an article: "The Warden" is not "The's".
   const first = $derived.by(() => {
     const full = String(name ?? '').trim();
@@ -95,6 +112,7 @@
   </header>
 
   {#each KINDS as kind (kind)}
+    {#if kind === 'systems'}{@render mine()}{/if}
     {#if (shelves?.[kind]?.length ?? 0) > 0}
       <Shelf
         title={localize(TITLES[kind])}
@@ -116,7 +134,82 @@
   {/each}
 </div>
 
+{#snippet newButton(role)}
+  <Button
+    size="28"
+    {role}
+    icon="fas fa-plus"
+    data-workshop-new-collection=""
+    onclick={() => onNewCollection?.()}
+  >
+    {c('NewTitle')}
+  </Button>
+{/snippet}
+
+{#snippet mine()}
+  {#if collections.length > 0}
+    <Shelf
+      title={c('Heading')}
+      hint={localize('FABRICATE.App.Crafting.Workshop.Collections.Hint')}
+      items={collectionItems}
+      itemWidth={COLLECTION_WIDTH}
+      data-workshop-shelf="collections"
+    >
+      {#snippet item(entry)}
+        {#if entry.id === ADD}
+          <div class="workshop-add-collection" data-workshop-add-collection>
+            <EmptyState
+              compact
+              fill
+              icon="fas fa-bookmark"
+              title={localize('FABRICATE.App.Crafting.Workshop.Collections.AddAnother')}
+            >
+              {@render newButton('neutral')}
+            </EmptyState>
+          </div>
+        {:else}
+          <CollectionCard collection={entry} onOpen={onOpenCollection} />
+        {/if}
+      {/snippet}
+    </Shelf>
+  {:else if canAddCollection}
+    <section
+      class="workshop-collections-none"
+      aria-labelledby="{uid}-collections"
+      data-workshop-shelf="collections"
+    >
+      <h2 class="workshop-collections-title" id="{uid}-collections">{c('Heading')}</h2>
+      <EmptyState
+        icon="fas fa-bookmark"
+        title={localize('FABRICATE.App.Crafting.Workshop.Collections.NoneTitle')}
+        hint={localize('FABRICATE.App.Crafting.Workshop.Collections.NoneHint')}
+      >
+        {@render newButton('primary')}
+      </EmptyState>
+    </section>
+  {/if}
+{/snippet}
+
 <style>
+  .workshop-add-collection {
+    height: 100%;
+  }
+
+  .workshop-collections-none {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fab-space-2);
+  }
+
+  /* The shelf title's type, for the one section drawn without a shelf. */
+  .workshop-collections-title {
+    margin: 0;
+    border: 0;
+    font-family: var(--fab-font-serif);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
   /* One column of shelves that scrolls on its own, inside the page. */
   .workshop {
     display: flex;

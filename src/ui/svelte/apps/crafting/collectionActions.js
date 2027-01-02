@@ -1,15 +1,18 @@
 // What the collection dialog's verbs do beyond the write: where a new collection opens, where a
 // deleted one's page goes, and the Undo that puts it back. The crafting store's collections stay
-// the one owner of the list; the notice store only holds the message.
+// the one owner of the list; the notice store only holds the message. What a save to a collection
+// announces is `collectionSaves.js`'s.
 
 import { collectionIdOf } from '../../../model/craftingScreens.js';
+
+import { createCollectionSaves } from './collectionSaves.js';
 
 /** The collections as one comparable value, so a notice stands while the list is as it left it. */
 export const collectionKey = (list) =>
   (Array.isArray(list) ? list : []).map((entry) => entry.id).join('\u{0}');
 
 /**
- * `read.screen()` is the open page; `openCollection(id)` opens a collection's page, `leave()` the
+ * `read.screen()` is the open page and `read.nameOf(id)` a recipe's listed name; `openCollection(id)` opens a collection's page, `leave()` the
  * page a deleted collection's page gives way to, and `focusAfter(options)` puts focus on the page
  * a notice's button leaves the player on.
  */
@@ -68,5 +71,14 @@ export function createCollectionActions({
     return outcome;
   }
 
-  return { save, remove };
+  const saves = createCollectionSaves({
+    collections,
+    notice,
+    localize,
+    read,
+    openCollection,
+    focusAfter,
+  });
+
+  return { save, remove, ...saves };
 }

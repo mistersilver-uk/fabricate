@@ -192,6 +192,14 @@ export const CASES = Object.freeze([
   }),
   playerCase({
     ...SHARED,
+    id: 'player-crafting-by-component-save-all',
+    label: 'Player app — Crafting By component Save all, open over one ticked component',
+    steps: [...openComponents, tickComponent(0), { selector: '[data-crafting-save-all]' }],
+    expectSelector: '[data-crafting-save] [data-crafting-save-name]',
+    sourceMatches: COMPONENT_SOURCES,
+  }),
+  playerCase({
+    ...SHARED,
     id: 'player-crafting-by-component-two',
     label: 'Player app — Crafting By component page with two components ticked',
     steps: [...openComponents, tickComponent(0), tickComponent(1)],

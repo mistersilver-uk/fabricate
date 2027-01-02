@@ -22,7 +22,12 @@
   import CollectionPage from './CollectionPage.svelte';
   import CollectionDialog from './CollectionDialog.svelte';
   import { collectionKey, createCollectionActions } from './collectionActions.js';
-  import { collectionRows, nextCollectionColour } from '../../../model/recipeCollectionView.js';
+  import {
+    collectionContentKey,
+    collectionRows,
+    collectionTiles,
+    nextCollectionColour,
+  } from '../../../model/recipeCollectionView.js';
   import NewlyLearnedPage from './NewlyLearnedPage.svelte';
   import RecentlyCraftedPage from './RecentlyCraftedPage.svelte';
   import ByComponentPage from './ByComponentPage.svelte';
@@ -296,6 +301,7 @@
   const noticeTokens = {
     favourites: () => favouriteKey(store?.favouriteIds),
     collections: () => collectionKey(store?.collections?.list),
+    collectionRecipes: () => collectionContentKey(store?.collections?.list),
   };
   $effect(() =>
     undoNotice.keepWhile(noticeTokens[undoNotice.current?.list]?.() ?? store?.shoppingEntries)
@@ -331,7 +337,10 @@
           store,
           notice: undoNotice,
           localize,
-          read: { screen: () => store.screen },
+          read: {
+            screen: () => store.screen,
+            nameOf: (id) => summaries.find((item) => item?.id === id)?.name ?? '',
+          },
           // The page opens with focus on Add recipes, the next thing a new collection needs.
           openCollection: (id) => {
             store.openScreen(collectionScreen(id));
@@ -351,6 +360,17 @@
           },
           focusAfter: () => focusOpenedPage(container),
         })
+      : null
+  );
+  // "Save to a collection" for every page's controls, offered only to a user who may edit them.
+  const collectionSaver = $derived(
+    store && store.collections?.canEdit !== false
+      ? {
+          list: collectionList,
+          summaries,
+          tick: (id, ids) => collectionActions?.tick(id, ids),
+          create: (name, ids) => collectionActions?.quickCreate(name, ids),
+        }
       : null
   );
   // A collection's page that no longer has its collection, deleted here or elsewhere, gives way.
@@ -609,6 +629,13 @@
             name={actorBar?.selectedActor?.name ?? ''}
             {shelves}
             selectedRecipeId={selectedSummary?.id ?? null}
+            collections={collectionTiles(collectionList, summaries)}
+            canAddCollection={store?.collections?.canEdit !== false}
+            onOpenCollection={(id) => {
+              store?.openScreen(collectionScreen(id));
+              void tick().then(() => focusOpenedPage(container));
+            }}
+            onNewCollection={() => (collectionDialog = { id: null })}
             {browse}
             onSearch={onFindRecipe}
             {onViewAll}
@@ -685,6 +712,7 @@
           <ByComponentPage
             {store}
             {summaries}
+            saver={collectionSaver}
             selectedRecipeId={selectedSummary?.id ?? null}
             {worldClock}
             {systemImages}
@@ -731,6 +759,7 @@
             {shoppingIds}
             {worldClock}
             {systemImages}
+            saver={collectionSaver}
             {onSelect}
             onSearch={(value) => store?.setSearch(value)}
             onAddToShoppingList={(id) => shoppingUndo?.add(id)}
@@ -807,6 +836,7 @@
               onToggleFavourite={(id) => favouriteUndo?.toggle(id)}
               onAddToShoppingList={(id) => shoppingUndo?.add(id)}
               onOpenShoppingList={() => shoppingUndo?.showList()}
+              saver={collectionSaver}
               onOpenJournalHistory={() => services?.navigateToJournalHistory?.(selectedRecipe.name)}
             />
           {/if}

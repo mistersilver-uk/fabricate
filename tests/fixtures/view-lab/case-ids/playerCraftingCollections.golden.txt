@@ -4,3 +4,6 @@ player-crafting-collection-name-error
 player-crafting-collection-add-recipes
 player-crafting-collection-page
 player-crafting-collection-dialog-700
+player-crafting-save-to-collection
+player-crafting-save-all
+player-crafting-workshop-collections

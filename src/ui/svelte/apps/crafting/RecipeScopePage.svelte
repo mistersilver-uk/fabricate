@@ -24,6 +24,7 @@
   | `newMark` | whether a row carries the New mark; a page of only newly learned recipes draws none |
   | `emptyTitle`, `emptyHint`, `emptyIcon` | what an empty scope says; the page's `children` snippet draws the way out beneath |
   | `header` | a snippet drawn in place of the title, for a scope that heads itself, such as a collection |
+  | `saver`, `saveAll` | `SaveToCollection`'s, or null, and whether the count line offers "Save all N" for the recipes listed while a search, a filter or a scope's own tag narrows them |
   | `removeLabel` | given with `onRemove`, `(recipe) => string`: the name of that row's button that takes it out of the scope, from the row's own name, which a redacted teaser's summary already holds in place of the real one |
   | `total` | the count a narrowed list is read against, `held`'s length by default |
   | `scopeTags` | `{ tags, onRemove(tag), onClear() }`, tags of the scope's own, each with its `label`, drawn before the filters' and cleared with them |
@@ -70,6 +71,8 @@
   import RecipeArrangePanel from './RecipeArrangePanel.svelte';
   import RecipeGroupList from './RecipeGroupList.svelte';
   import RecipeListRow from './RecipeListRow.svelte';
+  import RecipeCountTools from './RecipeCountTools.svelte';
+  import { savableIds } from '../../../model/recipeCollectionView.js';
 
   let {
     title = '',
@@ -110,6 +113,8 @@
     onToggleFavourite = null,
     onRemove = null,
     removeLabel = () => '',
+    saver = null,
+    saveAll = false,
     header = null,
     total = null,
     scopeTags = null,
@@ -190,6 +195,10 @@
         : localize('FABRICATE.App.Crafting.Browser.Count', { count: listed.length })
   );
   const filterCount = $derived(scopeFilterCount(shown));
+  // Only the recipes listed as matching: a row kept after it stopped matching is not saved.
+  const saveIds = $derived(
+    saveAll && (narrowed || (scopeTags?.tags?.length ?? 0) > 0) ? savableIds(listed) : []
+  );
   const readyOptions = $derived(
     Object.entries(READY_LABELS).map(([value, key]) => ({ value, label: localize(key) }))
   );
@@ -371,17 +380,20 @@
       onRemove={removeFilter}
       onClearAll={clearEverything}
     />
-    <p
-      class="crafting-scope-count"
-      aria-live="polite"
-      aria-atomic="true"
-      data-crafting-scope-count
-      tabindex="-1"
-      data-keyboard-focus="true"
-      data-chip-remove-fallback
-    >
-      {countText}
-    </p>
+    <div class="crafting-scope-countline">
+      <p
+        class="crafting-scope-count"
+        aria-live="polite"
+        aria-atomic="true"
+        data-crafting-scope-count
+        tabindex="-1"
+        data-keyboard-focus="true"
+        data-chip-remove-fallback
+      >
+        {countText}
+      </p>
+      <RecipeCountTools {saver} {saveIds} />
+    </div>
   </header>
   <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-crafting-scope-moved>
     {moved}
@@ -539,6 +551,14 @@
     display: inline-flex;
     align-items: center;
     gap: var(--fab-space-2);
+  }
+
+  .crafting-scope-countline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--fab-space-2);
+    min-height: 28px;
   }
 
   .crafting-scope-count {

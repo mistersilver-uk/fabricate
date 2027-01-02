@@ -57,6 +57,8 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/crafting/ScopeScreen.svelte': { '<script': 1 },
   'src/ui/svelte/apps/crafting/RecipeGroupList.svelte': { '<script': 1 },
   'src/ui/svelte/apps/crafting/RecipeArrangePanel.svelte': { '<script': 1 },
+  'src/ui/svelte/apps/crafting/RecipeCountTools.svelte': { '<script': 1 },
+  'src/ui/svelte/apps/crafting/SaveToCollection.svelte': { '<script': 1, '<Button': 1 },
   'src/ui/svelte/apps/crafting/detail/AllOfGroup.svelte': {
     '<script': 1,
     '<Well': 1,
