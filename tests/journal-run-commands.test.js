@@ -2917,9 +2917,7 @@ describe('journal run pause lifecycle at the real command boundary', () => {
     const end = source.indexOf('export function createJournalCommandsForFabricate(', start);
     assert.ok(start >= 0 && end > start, 'the production operation factory must be present');
     return compileFunction(`${source.slice(start, end)}\nreturn createCraftingJournalOperations;`, [
-      'resolveAlchemySubmissions',
-      'resolvedComponentsFor',
-      'createManagerMutation',
+      'resolveAlchemySubmissions', 'resolvedComponentsFor', 'createManagerMutation',
       'publicAdvantageOffer', 'resolveRunRecipe', 'sentRunOrder', 'redactedCheckDescriptor',
     ])(resolveAlchemySubmissions, resolvedComponentsFor, createManagerMutation, publicAdvantageOffer, resolveRunRecipe, sentRunOrder, redactedCheckDescriptor);
   }

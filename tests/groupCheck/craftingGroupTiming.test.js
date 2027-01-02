@@ -62,7 +62,7 @@ describe('the world time of a group roll', () => {
   });
 
   it('that cannot be read refuses the roll before it is made', async () => {
-    open({ worldTime: Number.NaN });
+    open({ worldTime: NaN });
     const reply = await help(OWN);
     assert.equal(reply.reason, 'world-time-unknown');
     assert.deepEqual(untouched(), [0, 0]);

@@ -18,7 +18,7 @@ afterEach(() => {
 const answer =
   (fields = {}) =>
   () => ({ confirmed: true, rollMode: 'publicroll', advantage: 'normal', ...fields });
-const rollAs = (actorUuid, key, fields, payload = {}) =>
+const rollAs = (actorUuid, key, fields = {}, payload = {}) =>
   world.prompted('contribute', actorUuid, { contributionKey: key, ...payload }, answer(fields));
 const stored = (key) => world.record().contributions.find((entry) => entry.key === key);
 
