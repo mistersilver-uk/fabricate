@@ -82,7 +82,7 @@ function entryOf(run, { listed, now, outcomeIds, tierNames }) {
   const entry = {
     runId: String(run.id ?? ''),
     outcome: finished ? (terminal ? status : 'unknown') : 'underWay',
-    made: madeOf(run),
+    made: run.historyEntitled === true ? madeOf(run) : [],
     startedAt,
     finishedAt: finished ? finiteOrNull(run.finishedAt) : null,
   };
@@ -91,7 +91,6 @@ function entryOf(run, { listed, now, outcomeIds, tierNames }) {
   if (run.historyEntitled !== true) {
     return {
       ...entry,
-      made: [],
       withheld: true,
       ...(run.awardChoicePending === true && { rewardPending: true }),
     };

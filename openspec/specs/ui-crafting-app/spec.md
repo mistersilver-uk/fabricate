@@ -128,7 +128,7 @@ and the browse half is the one that scales with the corpus.
   The card says the recipe has not been crafted when it has no entries, and draws no card for a teaser or an unreadable history.
   "Full history in the Journal" shows whenever there are entries.
   It shows every run kind and every active status in the Journal, sets the Journal's search to the recipe's name through `setSearch`, switches to the Journal tab and puts focus in the Journal's search field.
-  Back returns to the same recipe, with focus in its details.
+  Back returns to the same recipe, with focus on its details' close button, so Enter held on Back never starts a craft.
 - **A hydrated model does not outlive its read pass.**
   It carries exact craftability derived from live actor inventory, so it MUST be discarded
   whenever the listing is refetched — which the app does on mount, on an actor change, after

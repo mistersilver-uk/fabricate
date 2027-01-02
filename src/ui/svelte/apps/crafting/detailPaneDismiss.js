@@ -103,18 +103,21 @@ export function pageIsCovered(root) {
   return root?.querySelector?.('[data-crafting-page]')?.hasAttribute('inert') === true;
 }
 
+export function focusPaneClose(root) {
+  const close = root?.querySelector?.(':scope [data-crafting-detail-close]');
+  close?.focus?.();
+  return Boolean(close);
+}
+
 // A dismissed summary leaves the pane open on its recipe: the header's primary is the next stop,
 // or the close button while that primary is disabled.
 export function focusPaneControl(root) {
   const primary = root?.querySelector?.(
     ':scope [data-recipe-header] [data-crafting-craft], :scope [data-recipe-header] [data-crafting-continue]'
   );
-  const target =
-    primary && !primary.disabled
-      ? primary
-      : root?.querySelector?.(':scope [data-crafting-detail-close]');
-  target?.focus?.();
-  return Boolean(target);
+  if (!primary || primary.disabled) return focusPaneClose(root);
+  primary.focus();
+  return true;
 }
 
 // Where focus goes once the undo notice is answered: into the details while they cover the page.

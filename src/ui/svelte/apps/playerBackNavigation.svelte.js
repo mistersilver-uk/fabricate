@@ -36,9 +36,11 @@ function refocusIfLost(root) {
   return lost;
 }
 
-// The tab's own place to land first (a recipe's details), else the shell when focus was lost.
-function land(host, entry) {
-  return host.returnFocus?.(entry.tab, host.shell) === true || refocusIfLost(host.shell);
+// From another tab, the returned tab's own place to land (a recipe's details); else the shell when
+// focus was lost.
+function land(host, entry, sameTab) {
+  const returned = !sameTab && host.returnFocus?.(entry.tab, host.shell) === true;
+  return returned || refocusIfLost(host.shell);
 }
 
 /**
@@ -130,7 +132,7 @@ export function createPlayerBackNavigation(host) {
     await tick();
     changedByBack = null;
     if (press !== presses) return;
-    announceAfterFocusMove(land.bind(null, host(), entry), () => (shown = textOf(entry)));
+    announceAfterFocusMove(land.bind(null, host(), entry, sameTab), () => (shown = textOf(entry)));
     await restoreScrollPositions(entry.snapshot?.scrollers ?? []);
   }
 

@@ -1,6 +1,6 @@
 import { localize } from '../../util/foundryBridge.js';
 
-import { focusPaneControl } from './detailPaneDismiss.js';
+import { focusPaneClose } from './detailPaneDismiss.js';
 
 const SCREEN_LABELS = Object.freeze({
   workshop: 'FABRICATE.App.Crafting.Column.Workshop',
@@ -31,8 +31,8 @@ export function craftingBackScreens(store, activeTab) {
       tab === CRAFTING_TAB && Object.hasOwn(SCREEN_LABELS, screen)
         ? localize(SCREEN_LABELS[screen])
         : '',
-    // A recipe whose details are open takes focus back, as it does after its summary closes.
+    // Open details take focus back, on their close button: Enter held on Back must not craft.
     returnFocus: (tab, shell) =>
-      tab === CRAFTING_TAB && Boolean(store?.selectedRecipeId) && focusPaneControl(shell),
+      tab === CRAFTING_TAB && Boolean(store?.selectedRecipeId) && focusPaneClose(shell),
   };
 }
