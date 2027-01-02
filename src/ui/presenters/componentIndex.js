@@ -7,12 +7,14 @@
  * - A recipe summary carries `usesComponentIds` and `makesComponentIds`, across every step and
  *   alternative, and a redacted summary carries neither key. A result hidden from the viewer is
  *   left out of `makesComponentIds`, read through the same veil the detail model applies.
- * - A component asking for a tag or an essence is not named by it: a tag or an essence matches
- *   whatever the character holds, so it is a requirement on items and not a use of a component.
+ * - A tag or essence requirement is met by the components carrying it, by the rule crafting
+ *   itself uses. Only a component the character holds, or one a shown recipe names outright, is
+ *   answered: a player is never told of another that happens to carry the tag.
  * - `build()` lists only components a shown recipe uses or makes, so a component reached only
  *   through a redacted recipe is never named. Recipe counts are left to the screen, which
  *   recounts them under its own filters.
  */
+import { getMatchHandler } from '../../models/match/matchTypes.js';
 import { resolvedComponentsFor } from '../../systems/scopedEntityReads.js';
 import { resultLeaves } from '../../utils/choiceGroupShape.js';
 import {
@@ -58,22 +60,36 @@ function groupsOf(set) {
   return arrayOrEmpty(set?.ingredients).map((option) => ({ options: [option] }));
 }
 
+/** Whether `system` lets `match` be met by any component carrying its tag or essence. */
+function isOpenMatch(match, system) {
+  if (match?.type === 'tags') return true;
+  return match?.type === 'essence' && system?.features?.essences === true;
+}
+
 const addId = (into, id) => {
   if (id != null && String(id).trim()) into.add(String(id));
 };
 
 /**
- * The component ids `recipe` uses and can make, each once, in the order first met.
- * `veiled` is the result veil: a result it names is not read.
+ * The component ids `recipe` names as used and can make, each once, in the order first met, and
+ * the `matches` of its tag and essence rows. `veiled` is the result veil: a result it names is
+ * not read.
  */
 export function recipeComponentIds(recipe, veiled) {
   const uses = new Set();
   const makes = new Set();
+  const matches = [];
   for (const section of sectionsOf(recipe)) {
     for (const set of arrayOrEmpty(section?.ingredientSets)) {
+      for (const [essenceId, amount] of Object.entries(set?.essences ?? {})) {
+        matches.push({ type: 'essence', essenceId, amount });
+      }
       for (const group of groupsOf(set)) {
         for (const option of arrayOrEmpty(group?.options)) {
-          for (const row of optionLeaves(option)) addId(uses, ingredientComponentId(row));
+          for (const row of optionLeaves(option)) {
+            addId(uses, ingredientComponentId(row));
+            if (row?.match) matches.push(row.match);
+          }
         }
       }
     }
@@ -85,10 +101,44 @@ export function recipeComponentIds(recipe, veiled) {
       }
     }
   }
-  return { uses: [...uses], makes: [...makes] };
+  return { uses: [...uses], makes: [...makes], matches };
 }
 
 const bySystemId = (a, b) => (String(a.system.id) < String(b.system.id) ? -1 : 1);
+
+/** `(system) => components`: those of `named` and of the held stock that the system defines. */
+function candidateReader(named, snapshot) {
+  return (system) => {
+    const library = getDefinitionIndex(resolvedComponentsFor(system));
+    const held = snapshot?.componentTallies?.(system)?.quantityByComponentId?.keys() ?? [];
+    return [...new Set([...named, ...held])].map((id) => findById(library, id)).filter(Boolean);
+  };
+}
+
+/** Adds the candidates meeting each tag and essence row to the recipes that hold one. */
+function completeOpenMatches(open, candidatesOf, note) {
+  /** @type {Map<string, {components: object[], idsBySignature: Map<string, string[]>}>} */
+  const bySystem = new Map();
+  for (const { summary, system, matches } of open) {
+    const key = String(system.id);
+    if (!bySystem.has(key)) {
+      bySystem.set(key, { components: candidatesOf(system), idsBySignature: new Map() });
+    }
+    const { components, idsBySignature } = bySystem.get(key);
+    const ids = new Set(summary.usesComponentIds);
+    for (const match of matches) {
+      const handler = getMatchHandler(match);
+      const signature = handler.signature(match);
+      if (!signature) continue;
+      if (!idsBySignature.has(signature)) {
+        const met = handler.expandToComponentIds(match, components);
+        idsBySignature.set(signature, note(system, [...met]));
+      }
+      for (const id of idsBySignature.get(signature)) ids.add(id);
+    }
+    summary.usesComponentIds = [...ids];
+  }
+}
 
 // ratchet-exempt(benchmark): craftingListing.buildListing.bookResidue, craftingListing.buildListing.corpusAxis@100, craftingListing.buildListing.corpusAxis@25, craftingListing.buildListing.corpusAxis@50, craftingListing.buildListing.library@1000, craftingListing.buildListing.library@10000, craftingListing.buildListing.library@5000, craftingListing.buildListing@100, craftingListing.buildListing@1000 and craftingListing.buildListing@500: the listing now names the components its recipes use and make, which is one indexed lookup per distinct component and no second walk of a library.
 /**
@@ -105,6 +155,8 @@ export function createComponentIndex({ snapshot = null, identity = null, localiz
   const placement = createCategoryPlacement(COMPONENT_CATEGORY_FIELDS);
   /** @type {Map<string, Map<string, {system: object, component: object}>>} by component id. */
   const systemsById = new Map();
+  /** The shown recipes with tag or essence rows, which `build` completes. */
+  const open = [];
 
   const note = (system, ids) => {
     const systemId = String(system.id);
@@ -128,15 +180,22 @@ export function createComponentIndex({ snapshot = null, identity = null, localiz
     });
 
   return {
-    /** `summary` with its component ids, or unchanged when it is redacted. */
+    /**
+     * `summary` with its component ids, or unchanged when it is redacted. What its tag and
+     * essence rows match is added by `build`, once every named component is known.
+     */
     annotate(summary, recipe, system) {
       if (summary?.redaction?.redacted !== false || !system) return summary;
-      const { uses, makes } = recipeComponentIds(recipe, resultVeil(identity, recipe, system));
-      return {
+      const veil = resultVeil(identity, recipe, system);
+      const { uses, makes, matches } = recipeComponentIds(recipe, veil);
+      const annotated = {
         ...summary,
         usesComponentIds: note(system, uses),
         makesComponentIds: note(system, makes),
       };
+      const openMatches = matches.filter((match) => isOpenMatch(match, system));
+      if (openMatches.length > 0) open.push({ summary: annotated, system, matches: openMatches });
+      return annotated;
     },
 
     /**
@@ -147,6 +206,7 @@ export function createComponentIndex({ snapshot = null, identity = null, localiz
      * resolved against the one shared component in each, so summing would count them twice.
      */
     build() {
+      completeOpenMatches(open, candidateReader([...systemsById.keys()], snapshot), note);
       const all = [...systemsById].map(([id, readings]) => [id, placementsOf(readings)]);
       const parents = new Map();
       for (const [, placed] of all) {

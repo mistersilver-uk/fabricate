@@ -151,26 +151,6 @@ describe('component index: what a shown recipe uses and makes', () => {
     assert.deepEqual([...choiceRow.makesComponentIds].toSorted(byCode), ['c-b', 'c-h', 'c-i']);
   });
 
-  it('names no component for a tag, essence or currency requirement', () => {
-    const tagged = recipe('tagged', 's1', {
-      ingredientSets: [
-        {
-          id: 'x',
-          essences: { fire: 1 },
-          ingredientGroups: [
-            group({ quantity: 1, match: { type: 'tags', tags: ['runic'], tagMatch: 'any' } }),
-            group({ quantity: 1, match: { type: 'essence', essenceId: 'fire', amount: 2 } }),
-          ],
-        },
-      ],
-      resultGroups: outputs(made('c-a')),
-    });
-    const tagLibrary = system('s1', [comp('c-a'), comp('c-rune', { tags: ['runic'] })]);
-    const listing = world({ systems: [tagLibrary], entries: [entry(tagged)] })();
-    assert.deepEqual(summaryOf(listing, 'tagged').usesComponentIds, []);
-    assert.deepEqual(ids(listing), ['c-a']);
-  });
-
   it('leaves out a result hidden from the player until the character has made it', () => {
     const hidden = recipe('hidden', 's1', {
       ingredientSets: [set('a', group(need('c-a')))],
@@ -208,6 +188,80 @@ describe('component index: what a shown recipe uses and makes', () => {
     });
     const listing = world({ systems: [s1], entries: [entry(dangling)] })();
     assert.deepEqual(summaryOf(listing, 'dangling').usesComponentIds, ['c-a']);
+  });
+});
+
+describe('component index: what a tag or essence requirement is met by', () => {
+  const tags = (tagMatch, ...names) => ({
+    quantity: 1,
+    match: { type: 'tags', tags: names, tagMatch },
+  });
+  const essence = { quantity: 1, match: { type: 'essence', essenceId: 'fire', amount: 2 } };
+  const features = { multiStepRecipes: true, essences: true };
+  const library = [
+    comp('c-out'),
+    comp('c-rune', { tags: ['runic'] }),
+    comp('c-both', { tags: ['runic', 'holy'] }),
+    comp('c-ember', { essences: { fire: 1 } }),
+    comp('c-plain'),
+  ];
+  const s1 = system('s1', library, { features });
+  const carrier = { id: 'a1', items: library.map(({ id }) => held(id, 1)) };
+  const asking = (option, id = 'asks') =>
+    recipe(id, 's1', {
+      ingredientSets: [set('a', group(option))],
+      resultGroups: outputs(made('c-out')),
+    });
+  const read = (recipes, { actors = [carrier], systems = [s1], access = SHOWN } = {}) =>
+    world({ systems, entries: recipes.map((entry_) => entry(entry_, access)), actors })();
+  const usesOf = (listing, id = 'asks') =>
+    [...summaryOf(listing, id).usesComponentIds].toSorted(byCode);
+
+  it('answers each held component carrying any of the tags', () => {
+    const listing = read([asking(tags('any', 'runic', 'holy'))]);
+    assert.deepEqual(usesOf(listing), ['c-both', 'c-rune']);
+    assert.ok(ids(listing).includes('c-rune'), 'so it can be ticked');
+  });
+
+  it('answers only a component carrying every tag when all are asked for', () => {
+    assert.deepEqual(usesOf(read([asking(tags('all', 'runic', 'holy'))])), ['c-both']);
+  });
+
+  it('answers a held component carrying the essence, only while the system uses essences', () => {
+    assert.deepEqual(usesOf(read([asking(essence)])), ['c-ember']);
+    const without = system('s1', library, { features: { multiStepRecipes: true } });
+    assert.deepEqual(usesOf(read([asking(essence)], { systems: [without] })), []);
+  });
+
+  it('answers an essence the whole ingredient set asks for', () => {
+    const whole = recipe('asks', 's1', {
+      ingredientSets: [{ ...set('a', group(need('c-plain'))), essences: { fire: 1 } }],
+      resultGroups: outputs(made('c-out')),
+    });
+    assert.deepEqual(usesOf(read([whole])), ['c-ember', 'c-plain']);
+  });
+
+  it('never tells a player of a tagged component they neither hold nor see named', () => {
+    const listing = read([asking(tags('any', 'runic'))], { actors: [] });
+    assert.deepEqual(usesOf(listing), []);
+    assert.ok(!JSON.stringify(listing.components).includes('c-rune'));
+  });
+
+  it('answers an unheld component another shown recipe names, in either order', () => {
+    const naming = asking(need('c-rune'), 'names');
+    const open = asking(tags('any', 'runic'));
+    for (const recipes of [
+      [open, naming],
+      [naming, open],
+    ]) {
+      assert.deepEqual(usesOf(read(recipes, { actors: [] })), ['c-rune']);
+    }
+  });
+
+  it('gives an undiscovered recipe no match', () => {
+    const listing = read([asking(tags('any', 'runic'))], { access: TEASER });
+    assert.ok(!Object.hasOwn(summaryOf(listing, 'asks'), 'usesComponentIds'));
+    assert.deepEqual(listing.components, []);
   });
 });
 
