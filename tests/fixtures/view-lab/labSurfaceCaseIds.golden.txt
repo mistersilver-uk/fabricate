@@ -149,7 +149,7 @@ published-standalone-log-action-focus
 published-standalone-log-open-focus
 published-standalone-in-window
 player-gathering-environments
-fabricate-app-shell
+player-actor-picker
 player-inventory
 player-alchemy-workbench
 fabricate-journal

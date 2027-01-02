@@ -220,8 +220,8 @@
     onClearAll: () => store?.clearFilters(),
   });
 
-  // The library's removable tags: the system is named by the column's own rows, so it has no tag.
-  const filterTags = $derived(activeFilterTags(store?.libraryFilters, { withSystem: false }));
+  // The library's removable tags, one per active filter value.
+  const filterTags = $derived(activeFilterTags(store?.libraryFilters));
   const filterCount = $derived(store?.filterCount ?? 0);
   const browseLabel = $derived(
     screen !== 'library'

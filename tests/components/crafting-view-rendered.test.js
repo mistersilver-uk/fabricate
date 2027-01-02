@@ -214,7 +214,7 @@ describe('crafting view, rendered: the drawer', () => {
         const hits = await page.evaluate(
           ({ left, top, right, bottom, hostRight }) => {
             const at = (x, y) => document.elementFromPoint(x, y);
-            const row = document.querySelector('[data-crafting-page-link="shopping"]');
+            const row = document.querySelector('[data-crafting-page-link="workshop"]');
             const box = row.getBoundingClientRect();
             return {
               row: row.contains(at(box.left + box.width / 2, box.top + box.height / 2)),

@@ -152,26 +152,38 @@ describe('Crafting layout (mounted)', () => {
   });
 
   describe('pages', () => {
-    it('switches between the library and the shopping list from the column', async () => {
-      const { store, calls } = makeStore();
+    it('draws only Workshop and the filters on the library, marking no row', async () => {
+      const { store } = makeStore();
       const target = await start(store);
-      assert.equal(link(target, 'library').getAttribute('aria-current'), 'page');
       assert.ok(target.querySelector('[data-crafting-browser]'), 'the library is the first page');
-      assert.ok(!target.querySelector('[data-crafting-shopping]'));
+      const region = target.querySelector(':scope [data-crafting-column] [role="region"]');
+      assert.ok(region?.getAttribute('aria-label'), 'a region named for the recipe filters');
+      assert.ok(region.querySelector('[data-crafting-filters]'));
+      assert.deepEqual(
+        [...region.querySelectorAll('[data-crafting-page-link]')].map(
+          (row) => row.dataset.craftingPageLink
+        ),
+        ['workshop']
+      );
+      assert.equal(region.querySelectorAll('[aria-current]').length, 0, 'no row is current');
+      assert.ok(!target.querySelector('[data-crafting-library-heading]'));
+    });
 
-      await click(link(target, 'shopping'));
-      assert.deepEqual(calls.setScreen, ['shopping']);
-      assert.ok(target.querySelector('[data-crafting-shopping]'), 'the shopping list is the page');
+    it('switches between the library and the shopping list from the column', async () => {
+      const { store, calls } = makeStore({ screen: 'shopping' });
+      const target = await start(store);
       assert.ok(!target.querySelector('[data-crafting-browser]'));
+      assert.ok(target.querySelector('[data-crafting-shopping]'));
       assert.equal(link(target, 'shopping').getAttribute('aria-current'), 'page');
-      assert.ok(!link(target, 'library').hasAttribute('aria-current'));
-
       await click(link(target, 'library'));
-      assert.ok(target.querySelector('[data-crafting-browser]'), 'and back');
+      assert.ok(target.querySelector('[data-crafting-browser]'), 'the library opens');
+      assert.ok(!link(target, 'shopping'), 'the library column has no shopping row');
+      await click(link(target, 'workshop'));
+      assert.equal(calls.setScreen.at(-1), 'workshop', 'the library leaves through Workshop');
     });
 
     it('draws the craftable and total counts on the library row', async () => {
-      const { store } = makeStore();
+      const { store } = makeStore({ screen: 'shopping' });
       const target = await start(store);
       assert.ok(link(target, 'library').querySelector('.manager-nav-count') !== null);
     });
@@ -193,6 +205,7 @@ describe('Crafting layout (mounted)', () => {
 
     it('counts the queued recipes on the shopping row', async () => {
       const { store } = makeStore({
+        screen: 'shopping',
         shoppingEntries: [
           { recipeId: 'recipe-1', quantity: 2 },
           { recipeId: 'recipe-2', quantity: 1 },
@@ -397,8 +410,8 @@ describe('Crafting layout (mounted)', () => {
       const { target } = await open(store);
       await click(target.querySelector('[data-crafting-filters-clear]'));
       assert.ok(target.querySelector('[data-crafting-scrim]'), 'filters keep it open');
-      await click(link(target, 'shopping'));
-      assert.deepEqual(calls.setScreen, ['shopping']);
+      await click(link(target, 'workshop'));
+      assert.deepEqual(calls.setScreen, ['workshop']);
       assert.ok(!target.querySelector('[data-crafting-scrim]'), 'a page closes it');
     });
 

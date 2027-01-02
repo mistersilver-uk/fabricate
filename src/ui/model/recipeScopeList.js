@@ -4,6 +4,7 @@
  * carry an order of its own that the sort `manual` keeps.
  */
 import {
+  activeFilterTags,
   filterLibrary,
   countFilterOptions,
   filterSuggestions,
@@ -102,4 +103,4 @@ export const scopeCounts = (held, view) => countFilterOptions(held, filtersOf(vi
 
 /** How many of the Filters panel's groups narrow the list, for the button's count. */
 export const scopeFilterCount = (view) =>
-  [view.systemId, view.category, view.times.length > 0].filter(Boolean).length;
+  activeFilterTags(filtersOf(view)).filter((tag) => tag.kind !== 'show').length;

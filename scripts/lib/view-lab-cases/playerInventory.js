@@ -1,3 +1,4 @@
+// ratchet-exempt(file-size): the shell case reaches the shopping page through Workshop, since the library's column holds only its filters
 /**
  * The player window: the shell, the inventory grid, salvage and every bulk-selection state.
  */
@@ -128,7 +129,10 @@ export const CASES = Object.freeze([
     smokeLabels: ['fabricate-app-shell'],
     reaches: 'exact',
     query: { tab: 'crafting' },
-    steps: [{ selector: '[data-crafting-page-link="shopping"]' }],
+    steps: [
+      { selector: '[data-crafting-page-link="workshop"]' },
+      { selector: '[data-crafting-page-link="shopping"]' },
+    ],
     // The shopping list's hero panel pads the specimen's 16 on every side.
     expectLayout: {
       controls: [

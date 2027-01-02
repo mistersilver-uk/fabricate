@@ -162,14 +162,17 @@ const TOOL_STATE = (state) =>
 const STATION_CHIP = (text) =>
   `:has(.actor-bar-tool-chip .actor-bar-condition-label:text-is("${text}"))`;
 
-/** A left-column page, opened by its row. */
-const OPEN_PAGE = (id) => ({ selector: `[data-crafting-page-link="${id}"]` });
+/** A left-column page, opened by its row. The library's column holds only filters, so the way out is Workshop. */
+const OPEN_PAGE = (id) => [
+  { selector: '[data-crafting-page-link="workshop"]' },
+  { selector: `[data-crafting-page-link="${id}"]` },
+];
 /** Bend Horseshoe opened and queued on the shopping list, the list opened, and its quantity raised to `times`. */
 const QUEUE_CURRENCY_HORSESHOE = (times = 1) => [
   { selector: '.crafting-browser-search input', fill: 'Bend Horseshoe' },
   { selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"]' },
   { selector: '.crafting-recipe-row[data-recipe-id="sm-r-horseshoe"] .crafting-recipe-row-add' },
-  OPEN_PAGE('shopping'),
+  ...OPEN_PAGE('shopping'),
   ...Array.from({ length: times - 1 }, () => ({
     selector: '.crafting-shopping-recipe [data-stepper-increment]',
   })),
@@ -1745,7 +1748,7 @@ export const CASES = Object.freeze([
       {
         selector: '.crafting-recipe-row[data-recipe-id="sm-r-chainmail"] .crafting-recipe-row-add',
       },
-      OPEN_PAGE('shopping'),
+      ...OPEN_PAGE('shopping'),
     ],
     kinds: ['player', 'crafting'],
     sourceMatches: [CRAFTING_SHARED, CRAFTING_SIMPLE, /^src\/ui\/svelte\/stores\/craftingStore/],
@@ -1757,7 +1760,7 @@ export const CASES = Object.freeze([
     smokeLabels: [],
     reaches: 'beyond',
     query: { tab: 'crafting' },
-    steps: [OPEN_PAGE('shopping')],
+    steps: OPEN_PAGE('shopping'),
     position: { width: 1280, height: 860 },
     expectTab: 'crafting',
     expectSelector: '[data-crafting-page] [data-crafting-shopping-empty] [data-shopping-browse]',
@@ -1780,7 +1783,7 @@ export const CASES = Object.freeze([
       {
         selector: '.crafting-recipe-row[data-recipe-id="sm-r-emberbrand"] .crafting-recipe-row-add',
       },
-      OPEN_PAGE('shopping'),
+      ...OPEN_PAGE('shopping'),
     ],
     position: { width: 1280, height: 860 },
     expectTab: 'crafting',

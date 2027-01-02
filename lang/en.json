@@ -1164,6 +1164,7 @@
         },
         "Column": {
           "Label": "Crafting pages",
+          "FiltersLabel": "Recipe filters",
           "Workshop": "Workshop",
           "Newly": "Newly learned",
           "Library": "Recipe library",

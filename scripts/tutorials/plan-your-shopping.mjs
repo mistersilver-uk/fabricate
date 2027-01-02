@@ -59,6 +59,7 @@ export default {
     await take.click(QUEUE('Honey Cake'), { ms: 2000 });
     take.say('twice');
     await take.click(CLOSE_PANE, { ms: 600 });
+    await take.click(PAGE('workshop'), { ms: 400 });
     await take.click(PAGE('shopping'), { ms: 900 });
     take.frame(LIST);
     await take.click(ONE_MORE('Boar Pie'), { ms: 1800 });
@@ -80,6 +81,7 @@ export default {
     await take.click('[data-crafting-run-dismiss]', { ms: 500 });
     take.frame();
     await take.click(CLOSE_PANE, { ms: 600 });
+    await take.click(PAGE('workshop'), { ms: 400 });
     await take.click(PAGE('shopping'), { ms: 900 });
     take.frame(LIST);
     take.hold(2900);
@@ -97,6 +99,7 @@ export default {
     await take.click('[data-crafting-run-dismiss]', { ms: 600 });
     take.frame();
     await take.click(CLOSE_PANE, { ms: 600 });
+    await take.click(PAGE('workshop'), { ms: 400 });
     await take.click(PAGE('shopping'), { ms: 900 });
     take.frame(LIST);
     await take.click('.crafting-shopping-remove', { ms: 1200 });

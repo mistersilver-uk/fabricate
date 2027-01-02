@@ -183,16 +183,15 @@ export function timeBandRuns(ids) {
 
 /**
  * One removable tag per active filter value, as tokens and never text: each Show tick, the system,
- * the category, and one tag per run of neighbouring time bands. `withSystem: false` leaves the
- * system out, for a page whose own column already names it.
+ * the category, and one tag per run of neighbouring time bands.
  *
  * @returns {{ kind: 'show'|'system'|'category'|'time', id: string, ids?: string[] }[]}
  */
-export function activeFilterTags(filters, { withSystem = true } = {}) {
+export function activeFilterTags(filters) {
   const all = { ...NO_LIBRARY_FILTERS, ...filters };
   return [
     ...normalizeShow(all.show).map((id) => ({ kind: 'show', id })),
-    ...(withSystem && all.systemId ? [{ kind: 'system', id: all.systemId }] : []),
+    ...(all.systemId ? [{ kind: 'system', id: all.systemId }] : []),
     ...(all.category ? [{ kind: 'category', id: all.category }] : []),
     ...timeBandRuns(all.times).map((run) => ({
       kind: 'time',
@@ -242,13 +241,17 @@ const SUGGESTION_LIMIT = 4;
  *
  * @returns {{ tag: object, count: number }[]} At most four, in the order the filters read.
  */
-export function filterSuggestions(summaries, filters, favourites = [], options = {}) {
+export function filterSuggestions(summaries, filters, favourites = []) {
   const all = { ...NO_LIBRARY_FILTERS, ...filters };
   const drops = [
     ...(String(all.search ?? '').trim() ? [{ kind: 'search' }] : []),
     ...(all.show.some((id) => id !== 'favourites') ? [{ kind: 'ready' }] : []),
     ...(all.show.includes('favourites') ? [{ kind: 'show', id: 'favourites' }] : []),
-    ...activeFilterTags(all, options).filter((tag) => tag.kind !== 'show'),
+    ...activeFilterTags(all).filter((tag) => tag.kind !== 'show' && tag.kind !== 'time'),
+    // Every ticked band goes at once: two separate runs are one narrowing, not two.
+    ...(all.times.length > 0
+      ? [{ kind: 'time', id: 'all', ids: normalizeTimeBands(all.times) }]
+      : []),
   ];
   return drops
     .map((tag) => ({
@@ -259,13 +262,5 @@ export function filterSuggestions(summaries, filters, favourites = [], options =
     .slice(0, SUGGESTION_LIMIT);
 }
 
-/** How many things narrow the list, for the narrow layout's "Filters � N": the search is not one. */
-export function libraryFilterCount(filters) {
-  const all = { ...NO_LIBRARY_FILTERS, ...filters };
-  return (
-    Number(Boolean(all.systemId)) +
-    Number(Boolean(all.category)) +
-    all.show.length +
-    Number(all.times.length > 0)
-  );
-}
+/** How many tags the filters draw, for the narrow layout's "Filters · N": the search is not one. */
+export const libraryFilterCount = (filters) => activeFilterTags(filters).length;

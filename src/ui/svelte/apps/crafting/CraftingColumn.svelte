@@ -1,14 +1,16 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  CraftingColumn is the crafting view's left column: the pages a player can open, a Recipe library
-  section (All recipes and one row per crafting system, each with how many of its recipes are
-  craftable out of all), then the recipe filters while the library is open. The pages are the
-  shared `NavSidebar`'s labelled rows.
+  CraftingColumn is the crafting view's left column. On every page but the library it holds the
+  pages a player can open and a Recipe library section (All recipes and one row per crafting
+  system, each with how many of its recipes are craftable out of all). On the library it is a
+  region named for the recipe filters: the Workshop row, a rule, then the filters, with no row
+  marked current; the crafting system is then a filter, whose options keep their counts. The pages
+  are the shared `NavSidebar`'s labelled rows.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `screen` | `'workshop'` \| `'library'` \| `'favourites'` \| `'shopping'` \| `'newly'` \| `'search'` | `'workshop'` | the open page, marked as the current row; Search results has no row of its own, so it marks Workshop |
+  | `screen` | `'workshop'` \| `'library'` \| `'favourites'` \| `'shopping'` \| `'newly'` \| `'search'` | `'workshop'` | the open page, marked as the current row; Search results has no row of its own, so it marks Workshop; the library marks none |
   | `library` | `{ craftable, total, systems: { id, name, img, craftable, total }[] }` | `null` | the Recipe library section's counts; the system rows draw only with more than one system |
   | `favouriteCount` | number | `0` | the favourites the character can see, drawn on their row |
   | `newlyCount` | number | `0` | the recipes learned in the last 14 days of world time, drawn on their row |
@@ -115,13 +117,28 @@
       onSelect: () => onScreen?.(id),
     }))
   );
+
+  // The library's column is the way back and the filters, so it marks no row.
+  const workshopOnly = $derived(
+    entries
+      .filter((entry) => entry.id === 'workshop')
+      .map((entry) => ({ ...entry, active: false, current: undefined }))
+  );
 </script>
 
-<div class="crafting-column">
+<div
+  class="crafting-column"
+  role={inLibrary ? 'region' : undefined}
+  aria-label={inLibrary ? localize('FABRICATE.App.Crafting.Column.FiltersLabel') : undefined}
+>
   <NavSidebar label={localize('FABRICATE.App.Crafting.Column.Label')}>
     {#snippet content(rows)}
-      {@render rows(entries)}
-      {#if library}
+      {#if inLibrary}
+        {@render rows(workshopOnly)}
+      {:else}
+        {@render rows(entries)}
+      {/if}
+      {#if library && !inLibrary}
         <div class="crafting-column-heading" data-crafting-library-heading>
           <span>{localize('FABRICATE.App.Crafting.Column.Library')}</span>
           <span>{localize('FABRICATE.App.Crafting.Column.LibraryCounts')}</span>
@@ -134,7 +151,7 @@
     {/snippet}
   </NavSidebar>
 
-  {#if screen === 'library'}
+  {#if inLibrary}
     <div class="crafting-column-filters">
       <CraftingFilters {...filters} />
     </div>
