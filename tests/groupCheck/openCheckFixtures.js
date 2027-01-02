@@ -35,7 +35,7 @@ export function contribution(role, actorUuid, { stageId = null, total = 10, ...r
     total,
     private: false,
     disadvantage: false,
-    at: 100,
+    recordedAt: 100,
     ...rest,
   };
 }
@@ -62,6 +62,10 @@ export function storedCheck(overrides = {}) {
     ...overrides,
   };
 }
+
+/** The close fields a stored `status` needs: none while open, else closed for that reason. */
+export const closedAs = (status) =>
+  status === 'open' ? { status } : { status, closedAt: 200, closeReason: status };
 
 /** A stored record normalized as the rules read it. */
 export const openCheck = (overrides = {}) =>

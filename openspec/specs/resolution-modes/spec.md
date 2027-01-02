@@ -457,14 +457,16 @@ A helper's pass mark is the check's target, graded against the starter's anchor:
 Under `exceed` the pass mark is one past the target, and a fractional total past the target still passes, adding nothing under `margin` when it beats the target by less than one.
 Fixed ranges and count checks have no comparison, so `exceed` does not move their pass mark.
 A help roll passes when its total reaches the pass mark, even beyond the best fixed range; triggers are ignored, and a zero pool never passes.
+Rolling under a fixed range, a fractional total floors as the range match does, so a total below its `end` plus one still passes, adding nothing under `margin`.
 Rolling under, the helper's own benefits move the pass mark.
 How far a helper beat the pass mark is measured from the pass mark, never from a higher tier the roll reached, and a fraction is kept.
 
 - A failed help roll adds nothing.
 - A passing help roll adds `help.amount` under `fixed`, and how far it beat the pass mark, at least 0, under `margin`.
 - Help by modifier adds the helper's scalar library contribution, floored and at least 0.
+  A help-by-modifier contribution records that value as its `total` and `adds`, with no dice.
 - `help.cap` bounds the help total under both methods.
-- A public help roll's stored `adds` stands; a private one's is derived from its total, and rolling under from its own `target` less the starter's anchor.
+- A public help roll's stored `adds` stands; a private one's is derived again from its total, and, rolling under, with its pass mark moved by its own `target` less the starter's anchor.
 
 ### Combined Group Result
 
@@ -479,10 +481,10 @@ The combined result is graded by the existing pass/fail, routed and progressive 
 
 A complete group check combines its record into one combined result, or answers a stable refusal code:
 
-- A staged result is the sum, or under `average` the unrounded mean, of the stage totals, with no dice; a summed roll-under check always takes the mean.
+- A staged result is the sum, or under `average` the unrounded mean, of the stage totals, with no dice; a summed roll-under check always takes the mean, as its effective settings already say.
   - On a count check each stage total is its net, and a zero-pool stage counts 0.
   - Rolling under, the target is the mean of the recorded stage targets, and a stage without one refuses the combine.
-- A one-roll result is the starter's recorded final total plus the roll help, with the final roll's dice when it was public.
+- A one-roll result is the starter's recorded final roll with the roll help added, and the final roll's dice when it was public:
   - Rolling under, the help raises the recorded final target, never the total.
   - On a count check the help adds to the net, and a zero-pool final roll stays a zero pool only when no help was added.
   - Help by modifier adds nothing here, because the final roll already placed it.

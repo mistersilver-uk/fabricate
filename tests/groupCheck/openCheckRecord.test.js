@@ -25,6 +25,7 @@ const {
   BEN,
   CAL,
   STARTER,
+  closedAs,
   contribution,
   groupSettings,
   openCheck,
@@ -96,12 +97,34 @@ describe('each field', () => {
     assert.equal(normalize(storedCheck({ settings })).settings.rollShape, 'oneRoll');
   });
 
-  it('de-duplicates asked and declined, and asked never holds the starter', () => {
-    const check = normalize(
-      storedCheck({ asked: [ANA, ANA, STARTER, 4, BEN], declined: [BEN, BEN] })
-    );
+  it('de-duplicates asked and declined, and drops the starter from asked quietly', () => {
+    const check = normalize(storedCheck({ asked: [ANA, ANA, STARTER, BEN], declined: [BEN, BEN] }));
+    assert.equal(isDamagedGroupCheck(check), false);
     assert.deepEqual(check.asked, [ANA, BEN]);
     assert.deepEqual(check.declined, [BEN]);
+  });
+
+  it('damages the record when asked, declined or assignments is absent or of the wrong type', () => {
+    const wrong = {
+      asked: [undefined, null, ANA, {}],
+      declined: [undefined, null, BEN],
+      assignments: [undefined, null, [], 'any'],
+    };
+    for (const [field, values] of Object.entries(wrong)) {
+      for (const value of values) {
+        const stored = storedCheck({ settings: stagedSettings(), asked: [], [field]: value });
+        if (value === undefined) delete stored[field];
+        assert.equal(normalize(stored).reason, field, `${field}: ${JSON.stringify(value)}`);
+      }
+    }
+  });
+
+  it('damages the record when an entry of asked, declined or assignments is invalid', () => {
+    assert.equal(reasonOf({ asked: [ANA, 4] }), 'asked');
+    assert.equal(reasonOf({ declined: [ANA, ''] }), 'declined');
+    const assignments = { a: ANA, b: '' };
+    const staged = storedCheck({ settings: stagedSettings(), asked: [], assignments });
+    assert.equal(normalize(staged).reason, 'assignments');
   });
 
   it('keeps declined a subset of asked on a one-roll check, but not on a staged one', () => {
@@ -113,12 +136,21 @@ describe('each field', () => {
   it('assigns every stage, dropping unknown stage ids and reading missing ones as any', () => {
     const stored = storedCheck({
       settings: stagedSettings(['a', 'b', 'c']),
-      assignments: { a: ANA, b: '', zzz: BEN },
+      assignments: { a: ANA, zzz: BEN },
     });
     assert.deepEqual(normalize(stored).assignments, {
       a: ANA,
       b: ANY_CHARACTER,
       c: ANY_CHARACTER,
+    });
+  });
+
+  it('reads a stage whose id is an object key as any', () => {
+    const settings = stagedSettings(['constructor', 'toString']);
+    const stored = storedCheck({ settings, assignments: {} });
+    assert.deepEqual(normalize(stored).assignments, {
+      constructor: ANY_CHARACTER,
+      toString: ANY_CHARACTER,
     });
   });
 
@@ -154,6 +186,12 @@ describe('contributions', () => {
     assert.equal(withOne(entry, { settings: stagedSettings() }).reason, 'contribution.stageId');
   });
 
+  it('damages the record when a help or final contribution names a stage', () => {
+    for (const entry of [contribution('help', ANA), contribution('final', STARTER)]) {
+      assert.equal(withOne({ ...entry, stageId: 'a' }).reason, 'contribution.stageId', entry.role);
+    }
+  });
+
   it('damages the record when a required contribution field is invalid', () => {
     const invalid = {
       actorUuid: '',
@@ -161,7 +199,7 @@ describe('contributions', () => {
       total: NaN,
       private: 'no',
       disadvantage: undefined,
-      at: '100',
+      recordedAt: '100',
     };
     for (const [field, value] of Object.entries(invalid)) {
       const entry = { ...contribution('final', STARTER), [field]: value };
@@ -171,10 +209,18 @@ describe('contributions', () => {
   });
 
   it('damages the record when an optional field is present and invalid', () => {
-    const invalid = { passed: 1, adds: -1, target: 'x', zeroPool: 'yes', dice: {} };
-    for (const [field, value] of Object.entries(invalid)) {
-      const entry = { ...contribution('final', STARTER), [field]: value };
-      assert.equal(withOne(entry).reason, `contribution.${field}`, field);
+    const invalid = {
+      passed: [1],
+      adds: [-1],
+      target: ['x'],
+      zeroPool: ['yes'],
+      diceGroups: [{}, [null], [{ faces: 20 }, 3], [[]]],
+    };
+    for (const [field, values] of Object.entries(invalid)) {
+      for (const value of values) {
+        const entry = { ...contribution('final', STARTER), [field]: value };
+        assert.equal(withOne(entry).reason, `contribution.${field}`, JSON.stringify(value));
+      }
     }
   });
 
@@ -187,24 +233,29 @@ describe('contributions', () => {
     );
   });
 
-  it('never keeps passed, adds or dice on a private contribution', () => {
+  it('never keeps passed, adds or diceGroups on a private contribution, but keeps its target and zeroPool', () => {
     const entry = contribution('final', STARTER, {
       private: true,
       passed: true,
       adds: 2,
       target: 12,
-      dice: [{ faces: 20 }],
+      zeroPool: true,
+      diceGroups: [{ faces: 20 }],
     });
     const [kept] = withOne(entry).contributions;
     assert.equal(kept.target, 12);
-    for (const field of ['passed', 'adds', 'dice']) assert.equal(Object.hasOwn(kept, field), false);
+    assert.equal(kept.zeroPool, true);
+    for (const field of ['passed', 'adds', 'diceGroups']) {
+      assert.equal(Object.hasOwn(kept, field), false, field);
+    }
   });
 
-  it('keeps dice only on a public final contribution', () => {
-    const dice = [{ faces: 20, results: [12] }];
-    assert.deepEqual(withOne(contribution('final', STARTER, { dice })).contributions[0].dice, dice);
-    const help = withOne(contribution('help', ANA, { dice })).contributions[0];
-    assert.equal(Object.hasOwn(help, 'dice'), false);
+  it('keeps diceGroups only on a public final contribution', () => {
+    const diceGroups = [{ faces: 20, results: [12] }];
+    const [final] = withOne(contribution('final', STARTER, { diceGroups })).contributions;
+    assert.deepEqual(final.diceGroups, diceGroups);
+    const help = withOne(contribution('help', ANA, { diceGroups })).contributions[0];
+    assert.equal(Object.hasOwn(help, 'diceGroups'), false);
   });
 
   it('damages a record whose contributions are not a list', () => {
@@ -255,15 +306,34 @@ describe('a damaged record', () => {
   });
 });
 
+describe('the close fields', () => {
+  it('damage an open check that has a close time or a close reason', () => {
+    assert.equal(reasonOf({ closedAt: 200 }), 'closeReason');
+    assert.equal(reasonOf({ closeReason: 'finished' }), 'closeReason');
+  });
+
+  it('damage a closed check whose close reason is not its status', () => {
+    assert.equal(
+      reasonOf({ status: 'cancelled', closedAt: 200, closeReason: 'expired' }),
+      'closeReason'
+    );
+    assert.equal(reasonOf({ status: 'finished', closedAt: 200 }), 'closeReason');
+    for (const status of ['finished', 'cancelled', 'expired']) {
+      assert.equal(isDamagedGroupCheck(openCheck(closedAs(status))), false, status);
+    }
+  });
+});
+
 describe('the derived status', () => {
   it('reads the stored status while the run is active', () => {
     for (const status of ['open', 'finished', 'cancelled', 'expired']) {
-      assert.equal(openGroupCheckStatus(openCheck({ status }), { runActive: true }), status);
+      assert.equal(openGroupCheckStatus(openCheck(closedAs(status)), { runActive: true }), status);
     }
   });
 
   it('reads finished once the run is no longer active, unless cancelled or expired', () => {
-    const read = (status) => openGroupCheckStatus(openCheck({ status }), { runActive: false });
+    const read = (status) =>
+      openGroupCheckStatus(openCheck(closedAs(status)), { runActive: false });
     assert.equal(read('open'), 'finished');
     assert.equal(read('finished'), 'finished');
     assert.equal(read('cancelled'), 'cancelled');
@@ -290,11 +360,28 @@ describe('one open check per kind, system and subject', () => {
     const entries = [
       entry({}, openCheck({ kind: 'salvage' })),
       entry({ systemId: 's2' }),
-      entry({}, openCheck({ status: 'cancelled' })),
+      entry({}, openCheck(closedAs('cancelled'))),
       entry({ runActive: false }),
     ];
     assert.equal(findHeldGroupCheck(entries, at), null);
     assert.equal(findHeldGroupCheck(undefined, at), null);
+  });
+
+  it('skips a run that carries no check, and finds the check beside it', () => {
+    const held = entry();
+    const ordinary = [entry({ check: undefined }), entry({ check: null })];
+    for (const plain of ordinary) assert.equal(findHeldGroupCheck([plain], at), null);
+    assert.equal(findHeldGroupCheck([...ordinary, held], at), held);
+    assert.equal(findHeldGroupCheck([ordinary[0]], { ...at, kind: 'salvage' }), null);
+  });
+
+  it('holds nothing for a damaged check on a run that is no longer active', () => {
+    const damaged = normalize(storedCheck({ version: 9 }));
+    assert.equal(findHeldGroupCheck([entry({ runActive: false }, damaged)], at), null);
+    const unknownKind = normalize({ version: 9 });
+    const active = entry({}, unknownKind);
+    assert.equal(findHeldGroupCheck([active], { ...at, kind: 'salvage' }), active);
+    assert.equal(findHeldGroupCheck([entry({ runActive: false }, unknownKind)], at), null);
   });
 
   it('counts the check a roll left complete as still held', () => {

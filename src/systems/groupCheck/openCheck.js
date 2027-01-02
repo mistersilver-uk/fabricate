@@ -3,7 +3,7 @@
  * Group Check Record). `normalizeOpenGroupCheck` rebuilds it from an allowlist and never throws:
  * a record it cannot rebuild answers as damaged, holding its source untouched.
  */
-import { isPlainObject, stringOnlyIdList } from '../../utils/scalars.js';
+import { isPlainObject } from '../../utils/scalars.js';
 
 import { effectiveGroupSettings, normalizeGroupSettings } from './groupSettings.js';
 
@@ -40,7 +40,7 @@ const CONTRIBUTION_FIELDS = [
   ['total', isFiniteNumber],
   ['private', isBoolean],
   ['disadvantage', isBoolean],
-  ['at', isFiniteNumber],
+  ['recordedAt', isFiniteNumber],
 ];
 /** Optional contribution fields: absent is kept absent, and a present invalid value damages. */
 const OPTIONAL_FIELDS = [
@@ -48,10 +48,10 @@ const OPTIONAL_FIELDS = [
   ['adds', (value) => isFiniteNumber(value) && value >= 0],
   ['target', isFiniteNumber],
   ['zeroPool', isBoolean],
-  ['dice', Array.isArray],
+  ['diceGroups', (value) => Array.isArray(value) && value.every(isPlainObject)],
 ];
-/** What a private contribution never stores (§ Group Contribution Privacy). */
-const PUBLIC_ONLY = new Set(['passed', 'adds', 'dice']);
+/** What a private contribution never stores; it may keep `target` and `zeroPool`. */
+const PUBLIC_ONLY = new Set(['passed', 'adds', 'diceGroups']);
 
 /** The `contributionKey` of a roll: `final`, `stage:<stageId>` or `help:<actorUuid>`. */
 export function contributionKey(role, { stageId = null, actorUuid = null } = {}) {
@@ -85,7 +85,7 @@ function optionalFieldsOf(raw, role) {
     if (raw[field] === undefined) continue;
     if (!valid(raw[field])) return new Damage(`contribution.${field}`);
     const publicOnly = PUBLIC_ONLY.has(field) && raw.private === true;
-    if (publicOnly || (field === 'dice' && role !== 'final')) continue;
+    if (publicOnly || (field === 'diceGroups' && role !== 'final')) continue;
     out[field] = raw[field];
   }
   return out;
@@ -99,9 +99,8 @@ function normalizeContribution(raw, settings) {
   if (fields instanceof Damage) return fields;
   const staged = raw.role === 'stage';
   const stageId = staged ? raw.stageId : null;
-  if (staged && settings.stages.every((stage) => stage.id !== stageId)) {
-    return new Damage('contribution.stageId');
-  }
+  const stageKnown = settings.stages.some((stage) => stage.id === stageId);
+  if (staged ? !stageKnown : raw.stageId != null) return new Damage('contribution.stageId');
   const key = contributionKey(raw.role, { stageId, actorUuid: fields.actorUuid });
   if (raw.key !== key) return new Damage('contribution.key');
   const optional = optionalFieldsOf(raw, raw.role);
@@ -121,16 +120,53 @@ function normalizeContributions(raw, settings) {
   return [...byKey.values()];
 }
 
-/** Every Group Stage's assignment: a stored character, else `any`; unknown stage ids drop. */
+/** A de-duplicated list of non-empty strings, or damage when it is not one. */
+function uuidListOf(raw, field) {
+  const list = raw[field];
+  if (!Array.isArray(list) || !list.every(isNonEmptyString)) return new Damage(field);
+  return [...new Set(list.map((uuid) => uuid.trim()))];
+}
+
+/**
+ * Every stage's assignment: a stored character, else `any`. An entry for an unknown stage is
+ * dropped, and a one-roll check keeps none.
+ */
 function normalizeAssignments(raw, settings) {
+  if (!isPlainObject(raw)) return new Damage('assignments');
   if (settings.rollShape !== 'stages') return {};
-  const stored = isPlainObject(raw) ? raw : {};
-  return Object.fromEntries(
-    settings.stages.map(({ id }) => [
-      id,
-      isNonEmptyString(stored[id]) ? stored[id].trim() : ANY_CHARACTER,
-    ])
-  );
+  const out = {};
+  for (const { id } of settings.stages) {
+    const named = Object.hasOwn(raw, id) ? raw[id] : ANY_CHARACTER;
+    if (!isNonEmptyString(named)) return new Damage('assignments');
+    out[id] = named.trim();
+  }
+  return out;
+}
+
+/** An open check has no close; a closed one is closed for the reason its status names. */
+function closeDamage({ status, closedAt, closeReason }) {
+  if (status === 'open') return closedAt === null && closeReason === null ? null : 'closeReason';
+  return closeReason === status ? null : 'closeReason';
+}
+
+/**
+ * `asked`, `declined` and `assignments`. The starter in `asked`, and a decline by someone not
+ * asked on a one-roll check, are dropped quietly, because party changes and edits can cause them.
+ */
+function participantsOf(raw, settings, starterUuid) {
+  const asked = uuidListOf(raw, 'asked');
+  if (asked instanceof Damage) return asked;
+  const declined = uuidListOf(raw, 'declined');
+  if (declined instanceof Damage) return declined;
+  const assignments = normalizeAssignments(raw.assignments, settings);
+  if (assignments instanceof Damage) return assignments;
+  const others = asked.filter((uuid) => uuid !== starterUuid);
+  const oneRoll = settings.rollShape === 'oneRoll';
+  return {
+    asked: others,
+    declined: declined.filter((uuid) => !oneRoll || others.includes(uuid)),
+    assignments,
+  };
 }
 
 function rebuild(raw, starterUuid) {
@@ -138,21 +174,19 @@ function rebuild(raw, starterUuid) {
   if (raw.version !== OPEN_GROUP_CHECK_VERSION) return new Damage('version');
   const fields = fieldsOf(raw, RECORD_FIELDS, '');
   if (fields instanceof Damage) return fields;
+  const closed = closeDamage(fields);
+  if (closed) return new Damage(closed);
   const settings = snapshotSettings(raw.settings);
   if (!settings) return new Damage('settings');
+  const participants = participantsOf(raw, settings, starterUuid);
+  if (participants instanceof Damage) return participants;
   const contributions = normalizeContributions(raw.contributions, settings);
   if (contributions instanceof Damage) return contributions;
-  const asked = stringOnlyIdList(raw.asked).filter((uuid) => uuid !== starterUuid);
-  const declined = stringOnlyIdList(raw.declined).filter(
-    (uuid) => settings.rollShape !== 'oneRoll' || asked.includes(uuid)
-  );
   return {
     version: OPEN_GROUP_CHECK_VERSION,
     ...fields,
     settings,
-    asked,
-    declined,
-    assignments: normalizeAssignments(raw.assignments, settings),
+    ...participants,
     contributions,
   };
 }
@@ -178,7 +212,7 @@ export const isDamagedGroupCheck = (check) => !isPlainObject(check) || check.dam
 
 /**
  * The check's status as read now: `damaged` for a damaged record, and `finished` once its run is
- * no longer active, unless it was closed as `cancelled` or `expired`.
+ * no longer active, unless its stored status is `cancelled` or `expired`.
  */
 export function openGroupCheckStatus(check, { runActive = true } = {}) {
   if (isDamagedGroupCheck(check)) return 'damaged';
@@ -188,16 +222,18 @@ export function openGroupCheckStatus(check, { runActive = true } = {}) {
 
 /**
  * The check a starter already holds for this kind, crafting system and subject, or null: one
- * that reads `open`, or a damaged one, which holds its place until a GM closes it. `entries`
- * are `{ systemId, subjectId, runActive, check }`, one per run of the starter's, `check` as
- * normalized; a damaged check whose kind cannot be read holds both kinds.
+ * that reads `open`, or a damaged one on a run that is still active, which holds its place until
+ * a GM closes it. `entries` are `{ systemId, subjectId, runActive, check }`, one per run that
+ * carries `groupCheck`, `check` as normalized; a run with no check holds nothing, and a damaged
+ * check whose kind cannot be read holds both kinds.
  */
 export function findHeldGroupCheck(entries, { kind, systemId, subjectId }) {
   for (const entry of Array.isArray(entries) ? entries : []) {
-    if (entry?.systemId !== systemId || entry?.subjectId !== subjectId) continue;
+    if (entry?.check == null) continue;
+    if (entry.systemId !== systemId || entry.subjectId !== subjectId) continue;
     const status = openGroupCheckStatus(entry.check, { runActive: entry.runActive });
-    const damaged = status === 'damaged';
-    const sameKind = entry.check?.kind === kind || (damaged && entry.check?.kind == null);
+    const damaged = status === 'damaged' && entry.runActive === true;
+    const sameKind = entry.check.kind === kind || (damaged && entry.check.kind == null);
     if (sameKind && (damaged || status === 'open')) return entry;
   }
   return null;

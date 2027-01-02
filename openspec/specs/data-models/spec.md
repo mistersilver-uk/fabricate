@@ -3766,7 +3766,7 @@ GroupSettings = {
    `modifierIds` is null (every check modifier) unless an array is stored; an array keeps its strings de-duplicated, pruned to the catalogue only when the valid-id basis is known, as `defaultModifierIds` is.
    At most 6 stages are kept, in order.
 6. `subjectsOff` keeps the trimmed, non-empty, de-duplicated strings of a stored array.
-7. The effective settings are derived each time they are needed and are never stored:
+7. The effective settings are derived each time they are needed and are never stored on the check; an Open Group Check keeps a snapshot of them (§ Open Group Check Record):
    - `help.method` reads `modifier` on a progressive check.
    - `combine` reads `average` on a summed check that rolls under its target.
    - `stageModifiers` reads `shared` under the `bySubject` modifier policy, and under `shared` every stage's `modifierIds` reads null.
@@ -3862,7 +3862,7 @@ Refuse to craft or salvage a group subject with a single character when its effe
 ### Purpose
 
 An Open Group Check is a group check in progress: it is `groupCheck` on the run of its starter, the character who began the craft or salvage.
-It records who was asked and every roll made toward it, so each later roll and the finish are judged from the record alone.
+It records who was asked and every roll made toward it, so each later roll and the finish are judged from the record and the characters eligible at that moment.
 
 ### Properties
 
@@ -3872,7 +3872,7 @@ OpenGroupCheck = {
   id: string,                                // non-empty
   kind: "crafting" | "salvage",
   status: "open" | "finished" | "cancelled" | "expired",
-  settings: GroupSettings,                   // the effective settings when it opened
+  settings: GroupSettings,                   // the effective settings when it opened, with durationSeconds
   openedAt: number,                          // world seconds
   openedByUserId: string,                    // non-empty
   expiresAt: number | null,                  // world seconds
@@ -3895,12 +3895,12 @@ Contribution = {
   total: number,                             // finite; the net on a count check
   private: boolean,
   disadvantage: boolean,
-  at: number,                                // world seconds
+  recordedAt: number,                        // world seconds
   passed?: boolean,
   adds?: number,                             // finite, at least 0
   target?: number,                           // finite
   zeroPool?: boolean,
-  dice?: DiceGroup[],
+  diceGroups?: DiceGroup[],                  // plain objects
 }
 ```
 
@@ -3909,25 +3909,29 @@ Contribution = {
 1. The normalizer rebuilds the record from an allowlist, drops every unknown key, and never throws.
 2. A record it cannot rebuild reads as damaged, with the reason and the stored value kept untouched, and the id and kind when they can be read.
    It is damaged when it is not an object, when `version` is not 1, when a field above is missing or of the wrong type, when its settings do not normalize or read `off`, or when `contributions` is not a list.
+   `asked` and `declined` must be lists of non-empty strings, and `assignments` an object whose every entry for a stage of the check is a non-empty string; anything else damages the record.
    An absent `expiresAt`, `closedAt` or `closeReason` reads null.
-3. A damaged check takes no roll, no decline and no combine, and it holds its subject until a GM closes it.
-4. `settings` is kept as the effective settings of § Group Check Settings, so a later edit to the check does not change it.
-5. `asked` and `declined` keep their de-duplicated strings, and `asked` never holds the starter.
-   On a one-roll check `declined` keeps only characters in `asked`.
+   A check stored `open` with a `closedAt` or `closeReason` is damaged, and so is a closed check whose `closeReason` is not its `status`.
+3. A damaged check takes no roll, no decline and no combine, and it holds its subject (requirement 11).
+4. `settings` holds the effective settings when the check opened, with `durationSeconds`; reading the record normalizes them again but never derives them again from the check, so a later edit to the check does not change it.
+5. `asked` and `declined` are de-duplicated.
+   Two entries are dropped quietly rather than damaging the record, because party changes and edits can cause them: the starter in `asked`, and, on a one-roll check, a `declined` character who is not in `asked`.
 6. A staged check assigns every stage: a stored character, else `any`.
    An assignment naming an unknown stage is dropped, and a one-roll check keeps no assignments.
 7. A contribution's `role` must fit the roll shape: `help` and `final` on a one-roll check, `stage` on a staged one.
-   A stage contribution names a stage of the check's settings, and every other contribution has a null `stageId`.
+   A stage contribution names a stage of the check's settings, and a `help` or `final` contribution that names a stage damages the record.
    Its `key` must be the one its role, stage and character give.
    Any contribution that breaks these rules, or whose required or present optional field is invalid, damages the record.
 8. Two contributions with one key keep the first.
-9. A private contribution never keeps `passed`, `adds` or `dice`, and only a `final` contribution keeps `dice`.
+9. A private contribution never keeps `passed`, `adds` or `diceGroups`, and only a `final` contribution keeps `diceGroups`.
+   It keeps `target` and `zeroPool`, which says only that its total is 0.
 10. The status is derived when read:
     - a damaged record reads `damaged`;
-    - a check closed as `cancelled` or `expired` reads that;
+    - a check whose stored `status` is `cancelled` or `expired` reads that status;
     - any other check on a run that is no longer active reads `finished`;
     - otherwise it reads its stored status.
-11. A starter holds at most one check per kind, crafting system and subject: one that reads `open`, or a damaged one.
+11. A starter holds at most one check per kind, crafting system and subject: one that reads `open`, or a damaged one on a run that is still active, until a GM closes it.
+    A run that carries no `groupCheck` holds nothing, and neither does a damaged check on a run that is no longer active.
     A damaged check whose kind cannot be read holds the subject for both kinds.
 
 #### Scenario: A damaged record keeps its source
@@ -3945,7 +3949,7 @@ Contribution = {
 ### Requirements
 
 1. The eligible characters are derived on every call, from the actor collection, the Gathering Parties and the settings, and are never stored:
-   - under `party`, they are the other members of every enabled Gathering Party holding the starter, and a member naming no existing actor is left out;
+   - under `party`, they are the other members of every enabled Gathering Party holding the starter, and a member naming no existing actor is left out; a disabled party gives none;
    - under `anyCharacter`, they are every other world actor with a non-GM owner.
 
    A synthetic token actor is never eligible.
@@ -3953,9 +3957,11 @@ Contribution = {
 3. At open:
    - a one-roll check asks between max(1, `help.min`) and `help.max` eligible characters, and may not be opened `starterOnly`;
    - on a staged check, an assignment names the starter, an eligible character or `any`, and an assignment naming one character for every stage is refused;
+   - every staged check that is not `starterOnly` needs at least one eligible character besides the starter, at every level;
    - a required staged check may not be opened `starterOnly`;
    - under `sameCharacter: refused`, assignments naming one character twice are refused, and so is `starterOnly`, and the check needs at least as many characters, the starter included, as it has stages.
 4. Every roll is refused once the check is damaged, closed, on a run that is no longer active, complete, or at or past `expiresAt` in world time.
+   A check with an `expiresAt` reads as expired when world time is not known.
    A roll whose key is already filled answers `already-contributed` when the same character filled it, and `slot-taken` otherwise.
 5. Only an asked character who has not declined, and is still eligible, may help, once, while fewer than `help.max` have helped.
    The starter never helps, and a staged check has no helpers.
@@ -3968,7 +3974,10 @@ Contribution = {
    On a required check, the last stage is refused to a character who rolled every other stage.
 9. A check is complete once its final roll, or every stage, is recorded.
 10. Any eligible character who has not taken part may decline, once; on a one-roll check only an asked character may.
-11. Each refusal answers its own stable code.
+    On a staged check a decline is recorded only, and does not stop that character rolling a stage assigned to `any`.
+    A decline is never refused for leaving too few people to finish.
+    When too few can still take part, because people declined or the party shrank, the check waits, and the starter cancels it and asks someone else.
+11. Each refusal answers a stable code.
 
 #### Scenario: A failed help still counts
 

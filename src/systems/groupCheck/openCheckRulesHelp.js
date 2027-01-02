@@ -1,6 +1,6 @@
 /**
- * Help and the combined result of an Open Group Check (`resolution-modes/spec.md` § Group Check
- * Rolls and § Combined Group Result). Pure. A check's grading facts are `{ family, anchor,
+ * Help and the combined result of an Open Group Check (`resolution-modes/spec.md` § Group Help
+ * and § Combined Group Result). Pure. A check's grading facts are `{ family, anchor,
  * passTarget, band, exceed }`: `family` is `over`, `under`, `count` or `progressive`; `anchor`
  * is the starter's anchor (the successes needed on a count check); `passTarget` is the lowest
  * successful tier's threshold on a relative routed check, else the anchor; `band` is the lowest
@@ -145,7 +145,7 @@ function stagedResult(check, facts) {
 function oneRollResult(check, facts) {
   const final = check.contributions.find((entry) => entry.role === 'final');
   const rollHelp = check.settings.help.method === 'roll' ? groupHelpTotal(check, facts).total : 0;
-  const diceGroups = !final.private && Array.isArray(final.dice) ? final.dice : [];
+  const diceGroups = !final.private && Array.isArray(final.diceGroups) ? final.diceGroups : [];
   if (facts.family === 'under') {
     const target = finiteOrNull(final.target);
     if (target === null) return refusal('target-missing');

@@ -12,7 +12,7 @@ installFoundryEnv();
 
 const rules = await import('../../src/systems/groupCheck/openCheckRules.js');
 const { ANY_CHARACTER } = await import('../../src/systems/groupCheck/openCheck.js');
-const { ANA, BEN, CAL, STARTER, contribution, groupSettings, openCheck, stagedSettings } =
+const { ANA, BEN, CAL, STARTER, closedAs, contribution, groupSettings, openCheck, stagedSettings } =
   await import('./openCheckFixtures.js');
 
 const {
@@ -147,6 +147,14 @@ describe('opening a staged check', () => {
     assert.equal(open({ a: STARTER, b: STARTER, c: STARTER }), 'one-character-every-stage');
   });
 
+  it('reads a stage whose id is an object key as any, not as an inherited value', () => {
+    const settings = stagedSettings(['constructor', 'toString']);
+    assert.equal(
+      openRefusal({ settings, starterUuid: STARTER, eligible: [ANA], assignments: {} }),
+      null
+    );
+  });
+
   it('refuses an assignment naming a character who is not eligible', () => {
     assert.equal(open({ a: 'Actor.stranger' }), 'not-eligible');
   });
@@ -162,6 +170,17 @@ describe('opening a staged check', () => {
     const refused = { sameCharacter: 'refused' };
     assert.equal(open({}, refused, { eligible: [ANA] }), 'too-few-characters');
     assert.equal(open({}, refused, { eligible: [ANA, BEN] }), null);
+  });
+
+  it('needs one eligible character besides the starter at every level, unless starterOnly', () => {
+    for (const level of ['optional', 'required']) {
+      for (const sameCharacter of ['allowed', 'disadvantage']) {
+        const settings = { level, sameCharacter };
+        assert.equal(open({}, settings, { eligible: [] }), 'too-few-characters', level);
+        assert.equal(open({}, settings, { eligible: [ANA] }), null, level);
+      }
+    }
+    assert.equal(open({}, {}, { eligible: [], starterOnly: true }), null);
   });
 
   it('refuses starterOnly under required, and allows it otherwise', () => {
@@ -182,7 +201,7 @@ describe('helping', () => {
 
   it('refuses a character who was not asked, declined or is no longer eligible', () => {
     assert.equal(helpRefusal(at(check(), CAL)), 'not-asked');
-    assert.equal(helpRefusal(at(check({ declined: [ANA] }), ANA)), 'declined');
+    assert.equal(helpRefusal(at(check({ declined: [ANA] }), ANA)), 'helper-declined');
     assert.equal(helpRefusal(at(check(), ANA, { eligible: [BEN] })), 'not-eligible');
   });
 
@@ -205,7 +224,7 @@ describe('helping', () => {
   });
 
   it('is refused on a staged check', () => {
-    assert.equal(helpRefusal(at(staged(['a', 'b'], { asked: [ANA] }), ANA)), 'no-helpers');
+    assert.equal(helpRefusal(at(staged(['a', 'b'], { asked: [ANA] }), ANA)), 'staged-no-help');
   });
 });
 
@@ -229,22 +248,46 @@ describe('the final roll', () => {
     assert.equal(finalRollRefusal(at(rolled, ANA)), 'slot-taken');
   });
 
+  it('needs no helper when help.min is 0', () => {
+    assert.equal(finalRollRefusal(at(check([], 0), STARTER)), null);
+  });
+
   it('is refused on a staged check', () => {
-    assert.equal(finalRollRefusal(at(staged(['a', 'b']), STARTER)), 'no-final-roll');
+    assert.equal(finalRollRefusal(at(staged(['a', 'b']), STARTER)), 'staged-no-final');
   });
 });
 
 describe('the state every roll is guarded by', () => {
   it('refuses a closed check and a finished run', () => {
-    const cancelled = openCheck({ status: 'cancelled' });
+    const cancelled = openCheck(closedAs('cancelled'));
     assert.equal(helpRefusal(at(cancelled, ANA)), 'check-closed');
     assert.equal(helpRefusal(at(openCheck(), ANA, { runActive: false })), 'check-closed');
   });
 
-  it('refuses once world time reaches expiresAt', () => {
+  it('refuses every kind of roll once world time reaches expiresAt', () => {
+    const oneRoll = openCheck({
+      expiresAt: 500,
+      settings: groupSettings({ help: { min: 0, max: 2 } }),
+    });
+    const stages = staged(['a', 'b'], { expiresAt: 500 });
+    const rolls = [
+      (now) => helpRefusal(at(oneRoll, ANA, { now })),
+      (now) => finalRollRefusal(at(oneRoll, STARTER, { now })),
+      (now) => stageRollRefusal(at(stages, ANA, { now }), 'a'),
+      (now) => declineRefusal(at(oneRoll, ANA, { now })),
+    ];
+    for (const roll of rolls) {
+      assert.equal(roll(499), null);
+      assert.equal(roll(500), 'check-expired');
+    }
+  });
+
+  it('reads a check with an expiry as expired when world time is not known', () => {
     const expiring = openCheck({ expiresAt: 500 });
-    assert.equal(helpRefusal(at(expiring, ANA, { now: 499 })), null);
-    assert.equal(helpRefusal(at(expiring, ANA, { now: 500 })), 'check-expired');
+    for (const now of [undefined, null, NaN, '499']) {
+      assert.equal(helpRefusal(at(expiring, ANA, { now })), 'check-expired', String(now));
+    }
+    assert.equal(helpRefusal(at(openCheck(), ANA, { now: undefined })), null);
   });
 
   it('answers a filled key before the check closes to others', () => {
@@ -252,15 +295,93 @@ describe('the state every roll is guarded by', () => {
     const done = { ...rolled, contributions: [contribution('final', STARTER)] };
     assert.equal(finalRollRefusal(at(done, STARTER, { now: 10_000 })), 'already-contributed');
   });
+});
 
-  it('names every refusal it answers in GROUP_RULE_REFUSALS', () => {
-    const answered = [
-      helpRefusal(at(openCheck({ status: 'expired' }), ANA)),
-      stageRollRefusal(at(staged(['a', 'b']), 'Actor.stranger'), 'a'),
-      declineRefusal(at(openCheck(), STARTER)),
-    ];
-    for (const code of answered) assert.ok(GROUP_RULE_REFUSALS.includes(code), code);
-    assert.equal(new Set(GROUP_RULE_REFUSALS).size, GROUP_RULE_REFUSALS.length);
+describe('the refusal list', () => {
+  const oneRoll = (overrides = {}, help = { min: 1, max: 1 }) =>
+    openCheck({ settings: groupSettings({ help }), ...overrides });
+  const refused = { sameCharacter: 'refused' };
+  const openStaged = (settings, rest = {}) =>
+    openRefusal({
+      settings: stagedSettings(['a', 'b', 'c'], settings),
+      starterUuid: STARTER,
+      eligible: [ANA, BEN],
+      ...rest,
+    });
+  const openOne = (asked, rest = {}) =>
+    openRefusal({
+      settings: groupSettings({ help: { min: 1, max: 1 } }),
+      starterUuid: STARTER,
+      eligible: ELIGIBLE,
+      asked,
+      ...rest,
+    });
+  const twoByAna = [stageRoll(ANA, 'a'), stageRoll(ANA, 'b')];
+  /** One case per code a rule can answer, each the rule's own answer. */
+  const CASES = [
+    ['check-damaged', () => helpRefusal(at(openCheck({ version: 2 }), ANA))],
+    ['check-closed', () => helpRefusal(at(oneRoll(closedAs('expired')), ANA))],
+    [
+      'check-complete',
+      () => helpRefusal(at(oneRoll({ contributions: [contribution('final', STARTER)] }), BEN)),
+    ],
+    ['check-expired', () => helpRefusal(at(oneRoll({ expiresAt: 1 }), ANA))],
+    [
+      'already-contributed',
+      () => helpRefusal(at(oneRoll({ contributions: [contribution('help', ANA)] }), ANA)),
+    ],
+    [
+      'slot-taken',
+      () => finalRollRefusal(at(oneRoll({ contributions: [contribution('final', STARTER)] }), ANA)),
+    ],
+    ['not-eligible', () => helpRefusal(at(oneRoll(), ANA, { eligible: [] }))],
+    ['not-asked', () => helpRefusal(at(oneRoll(), CAL))],
+    ['helper-declined', () => helpRefusal(at(oneRoll({ declined: [ANA] }), ANA))],
+    ['already-declined', () => declineRefusal(at(oneRoll({ declined: [ANA] }), ANA))],
+    [
+      'help-full',
+      () => helpRefusal(at(oneRoll({ contributions: [contribution('help', ANA)] }), BEN)),
+    ],
+    ['helpers-needed', () => finalRollRefusal(at(oneRoll(), STARTER))],
+    ['staged-no-help', () => helpRefusal(at(staged(['a', 'b']), ANA))],
+    ['staged-no-final', () => finalRollRefusal(at(staged(['a', 'b']), STARTER))],
+    ['one-roll-no-stages', () => stageRollRefusal(at(oneRoll(), ANA), 'a')],
+    ['stage-unknown', () => stageRollRefusal(at(staged(['a', 'b']), ANA), 'z')],
+    [
+      'stage-assigned',
+      () => stageRollRefusal(at(staged(['a', 'b'], { assignments: { a: ANA } }), BEN), 'a'),
+    ],
+    ['not-starter', () => finalRollRefusal(at(oneRoll({}, { min: 0, max: 1 }), ANA))],
+    ['starter-cannot-help', () => helpRefusal(at(oneRoll(), STARTER))],
+    ['starter-cannot-decline', () => declineRefusal(at(oneRoll(), STARTER))],
+    [
+      'starter-only',
+      () => stageRollRefusal(at(staged(['a', 'b'], { starterOnly: true }), ANA), 'a'),
+    ],
+    ['starter-only-one-roll', () => openOne([ANA], { starterOnly: true })],
+    ['starter-only-required', () => openStaged({ level: 'required' }, { starterOnly: true })],
+    ['same-character-refused', () => openStaged(refused, { assignments: { a: ANA, b: ANA } })],
+    [
+      'last-stage-same-character',
+      () =>
+        stageRollRefusal(
+          at(staged(['a', 'b', 'c'], { contributions: twoByAna }, { level: 'required' }), ANA),
+          'c'
+        ),
+    ],
+    [
+      'one-character-every-stage',
+      () => openStaged({}, { assignments: { a: ANA, b: ANA, c: ANA } }),
+    ],
+    ['too-few-asked', () => openOne([])],
+    ['too-many-asked', () => openOne([ANA, BEN])],
+    ['too-few-characters', () => openStaged({}, { eligible: [] })],
+  ];
+
+  it('holds every code a rule can answer, and no other', () => {
+    for (const [code, answer] of CASES) assert.equal(answer(), code, code);
+    assert.equal(GROUP_RULE_REFUSALS.length, CASES.length);
+    assert.deepEqual(new Set(GROUP_RULE_REFUSALS), new Set(CASES.map(([code]) => code)));
   });
 });
 
@@ -293,6 +414,11 @@ describe('rolling a stage', () => {
     assert.equal(stageRollRefusal(at(check, BEN), 'zzz'), 'stage-unknown');
   });
 
+  it('refuses the starter a stage assigned to someone else', () => {
+    const check = staged(['a', 'b'], { assignments: { a: ANA } });
+    assert.equal(stageRollRefusal(at(check, STARTER), 'a'), 'stage-assigned');
+  });
+
   it('keeps a starterOnly check to the starter', () => {
     const check = staged(['a', 'b'], { starterOnly: true });
     assert.equal(stageRollRefusal(at(check, ANA), 'a'), 'starter-only');
@@ -321,7 +447,7 @@ describe('rolling a stage', () => {
   });
 
   it('is refused on a one-roll check', () => {
-    assert.equal(stageRollRefusal(at(openCheck(), ANA), 'a'), 'no-stages');
+    assert.equal(stageRollRefusal(at(openCheck(), ANA), 'a'), 'one-roll-no-stages');
   });
 });
 
@@ -336,6 +462,18 @@ describe('declining', () => {
   it('on a one-roll check, only an asked character declines', () => {
     assert.equal(declineRefusal(at(openCheck(), CAL)), 'not-asked');
     assert.equal(declineRefusal(at(staged(['a', 'b']), CAL)), null);
+  });
+
+  it('is never refused for leaving too few helpers; the check then waits for the starter to cancel', () => {
+    const check = openCheck({
+      settings: groupSettings({ help: { min: 2, max: 2 } }),
+      declined: [ANA],
+    });
+    assert.equal(declineRefusal(at(check, BEN)), null);
+    const bothDeclined = openCheck({ ...check, declined: [ANA, BEN] });
+    assert.equal(finalRollRefusal(at(bothDeclined, STARTER)), 'helpers-needed');
+    assert.equal(helpRefusal(at(bothDeclined, ANA)), 'helper-declined');
+    assert.equal(isCheckComplete(bothDeclined), false);
   });
 
   it('refuses the starter and a character no longer eligible', () => {
@@ -359,6 +497,22 @@ describe('completion', () => {
     const both = staged(['a', 'b'], { contributions: [stageRoll(ANA, 'a'), stageRoll(BEN, 'b')] });
     assert.equal(isCheckComplete(both), true);
     assert.equal(stageRollRefusal(at(both, CAL), 'a'), 'slot-taken');
+  });
+});
+
+describe('a party that shrinks after a staged check opens', () => {
+  it('leaves the check waiting for the starter to cancel, as a decline does', () => {
+    const check = staged(
+      ['a', 'b'],
+      { contributions: [stageRoll(STARTER, 'a')] },
+      { level: 'required' }
+    );
+    assert.equal(
+      stageRollRefusal(at(check, STARTER, { eligible: [] }), 'b'),
+      'last-stage-same-character'
+    );
+    assert.equal(stageRollRefusal(at(check, ANA, { eligible: [] }), 'b'), 'not-eligible');
+    assert.equal(isCheckComplete(check), false);
   });
 });
 

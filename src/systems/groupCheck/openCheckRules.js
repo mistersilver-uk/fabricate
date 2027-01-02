@@ -1,7 +1,7 @@
 /**
  * Who may take part in an Open Group Check, and when it is complete (`data-models/spec.md`
  * § Group Check Participation). Pure: callers pass the actors, parties, settings and record, and
- * nothing here reads a Foundry global. Each rule answers null, or one stable refusal code.
+ * nothing here reads a Foundry global. Each rule answers null, or a stable refusal code.
  */
 import { ANY_CHARACTER, contributionKey, isDamagedGroupCheck } from './openCheck.js';
 
@@ -14,13 +14,13 @@ export const GROUP_RULE_REFUSALS = Object.freeze([
   'slot-taken',
   'not-eligible',
   'not-asked',
-  'declined',
+  'helper-declined',
   'already-declined',
   'help-full',
   'helpers-needed',
-  'no-helpers',
-  'no-final-roll',
-  'no-stages',
+  'staged-no-help',
+  'staged-no-final',
+  'one-roll-no-stages',
   'stage-unknown',
   'stage-assigned',
   'not-starter',
@@ -69,7 +69,7 @@ const helpersOf = (check) => check.contributions.filter((entry) => entry.role ==
 const stagesRolledBy = (check, actorUuid) =>
   check.contributions.filter((entry) => entry.role === 'stage' && entry.actorUuid === actorUuid);
 
-/** Whether the check is complete: its final roll, or every Group Stage, is recorded. */
+/** Whether the check is complete: its final roll, or every stage, is recorded. */
 export function isCheckComplete(check) {
   if (isDamagedGroupCheck(check)) return false;
   if (check.settings.rollShape !== 'stages') return Boolean(contributionAt(check, 'final'));
@@ -81,7 +81,10 @@ export function isCheckComplete(check) {
 /** The helpers recorded so far; a helper counts whether or not their help passed. */
 export const helperCount = (check) => (isDamagedGroupCheck(check) ? 0 : helpersOf(check).length);
 
-/** A damaged, closed or expired check, or one whose key is filled or that is already complete. */
+/**
+ * A damaged, closed or expired check, or one whose key is filled or that is already complete. A
+ * check with an `expiresAt` reads as expired when `now` is not a finite world time.
+ */
 function rollStateRefusal({ check, now, runActive = true }, key, actorUuid) {
   if (isDamagedGroupCheck(check)) return 'check-damaged';
   if (check.status !== 'open' || runActive !== true) return 'check-closed';
@@ -89,12 +92,12 @@ function rollStateRefusal({ check, now, runActive = true }, key, actorUuid) {
   if (filled) return filled.actorUuid === actorUuid ? 'already-contributed' : 'slot-taken';
   if (isCheckComplete(check)) return 'check-complete';
   const expired =
-    Number.isFinite(check.expiresAt) && Number.isFinite(now) && now >= check.expiresAt;
+    Number.isFinite(check.expiresAt) && !(Number.isFinite(now) && now < check.expiresAt);
   return expired ? 'check-expired' : null;
 }
 
 /**
- * A Group Stage's assignment as read now: a named character who is no longer eligible reads
+ * A stage's assignment as read now: a named character who is no longer eligible reads
  * `any`; the starter always stays. `eligible` is `eligibleCharacters`' answer.
  */
 export function stageAssignment({ check, stageId, starterUuid, eligible }) {
@@ -111,10 +114,10 @@ export function helpRefusal(context) {
   const { check, actorUuid, starterUuid, eligible } = context;
   const state = rollStateRefusal(context, contributionKey('help', { actorUuid }), actorUuid);
   if (state) return state;
-  if (check.settings.rollShape !== 'oneRoll') return 'no-helpers';
+  if (check.settings.rollShape !== 'oneRoll') return 'staged-no-help';
   if (actorUuid === starterUuid) return 'starter-cannot-help';
   if (!check.asked.includes(actorUuid)) return 'not-asked';
-  if (check.declined.includes(actorUuid)) return 'declined';
+  if (check.declined.includes(actorUuid)) return 'helper-declined';
   if (!eligible.includes(actorUuid)) return 'not-eligible';
   return helpersOf(check).length >= check.settings.help.max ? 'help-full' : null;
 }
@@ -124,7 +127,7 @@ export function finalRollRefusal(context) {
   const { check, actorUuid, starterUuid } = context;
   const state = rollStateRefusal(context, 'final', actorUuid);
   if (state) return state;
-  if (check.settings.rollShape !== 'oneRoll') return 'no-final-roll';
+  if (check.settings.rollShape !== 'oneRoll') return 'staged-no-final';
   if (actorUuid !== starterUuid) return 'not-starter';
   return helpersOf(check).length < check.settings.help.min ? 'helpers-needed' : null;
 }
@@ -136,13 +139,13 @@ function sameCharacterRefusal(check, actorUuid) {
   return last && check.settings.level === 'required' ? 'last-stage-same-character' : null;
 }
 
-/** Whether `actorUuid` may roll the Group Stage `stageId` now. */
+/** Whether `actorUuid` may roll the stage `stageId` now. */
 export function stageRollRefusal(context, stageId) {
   const { check, actorUuid, starterUuid, eligible } = context;
   const key = contributionKey('stage', { stageId });
   const state = rollStateRefusal(context, key, actorUuid);
   if (state) return state;
-  if (check.settings.rollShape !== 'stages') return 'no-stages';
+  if (check.settings.rollShape !== 'stages') return 'one-roll-no-stages';
   if (check.settings.stages.every(({ id }) => id !== stageId)) return 'stage-unknown';
   const starter = actorUuid === starterUuid;
   if (!starter && !eligible.includes(actorUuid)) return 'not-eligible';
@@ -168,7 +171,7 @@ export function declineRefusal(context) {
 }
 
 /**
- * Whether a Group Stage roll by `actorUuid` takes forced disadvantage: under `sameCharacter:
+ * Whether a stage roll by `actorUuid` takes forced disadvantage: under `sameCharacter:
  * disadvantage`, when the character has already rolled in the check or it is `starterOnly`.
  */
 export function forcesGroupDisadvantage(check, actorUuid) {
@@ -187,7 +190,10 @@ function oneRollOpenRefusal({ settings, starterUuid, eligible, asked, starterOnl
 }
 
 function assignmentRefusal({ settings, starterUuid, eligible, assignments }) {
-  const named = settings.stages.map(({ id }) => assignments?.[id] ?? ANY_CHARACTER);
+  const stored = assignments ?? {};
+  const named = settings.stages.map(({ id }) =>
+    Object.hasOwn(stored, id) ? stored[id] : ANY_CHARACTER
+  );
   const people = named.filter((uuid) => uuid !== ANY_CHARACTER);
   if (people.some((uuid) => uuid !== starterUuid && !eligible.includes(uuid))) {
     return 'not-eligible';
@@ -204,7 +210,8 @@ function stagedOpenRefusal(input) {
   const refused = settings.sameCharacter === 'refused';
   if (starterOnly && settings.level === 'required') return 'starter-only-required';
   if (starterOnly) return refused ? 'same-character-refused' : null;
-  if (refused && eligible.length + 1 < settings.stages.length) return 'too-few-characters';
+  const needed = refused ? settings.stages.length - 1 : 1;
+  if (eligible.length < needed) return 'too-few-characters';
   return assignmentRefusal(input);
 }
 

@@ -1,7 +1,7 @@
 /**
  * Help and the combined result: the helper's pass mark for each family, the margin less one
  * under `exceed`, the cap under both methods, and the combine for stages and for one roll
- * (`resolution-modes/spec.md` § Group Check Rolls and § Combined Group Result).
+ * (`resolution-modes/spec.md` § Group Help and § Combined Group Result).
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -121,9 +121,9 @@ describe('one help roll', () => {
           `under ${total} ${comparison}`
         );
       }
-      const inReach = total >= band.start;
       const passed = helperOutcome({ family: 'under', band }, { total }).passed;
-      if (inReach) assert.equal(passed, fixedRangeHolds(band, total), `band ${total}`);
+      const expected = total < band.start || fixedRangeHolds(band, total);
+      assert.equal(passed, expected, `band ${total}`);
     }
   });
 
@@ -193,6 +193,33 @@ describe('the help total', () => {
       cap: null,
     });
     assert.equal(groupHelpTotal(check, UNDER).total, 3);
+  });
+
+  it('derives a private help roll on a count check from its net against the successes needed', () => {
+    const check = oneRoll([help(ANA, { private: true, total: 5 })], { adds: 'margin', cap: null });
+    assert.equal(groupHelpTotal(check, COUNT).total, 2);
+    const zero = oneRoll([help(ANA, { private: true, total: 5, zeroPool: true })], {
+      adds: 'margin',
+      cap: null,
+    });
+    assert.equal(groupHelpTotal(zero, COUNT).total, 0);
+  });
+
+  it('derives a private help roll on a fixed band from the band start', () => {
+    const band = { family: 'over', band: { start: 11, end: 15 } };
+    const check = oneRoll([help(ANA, { private: true, total: 13.5 })], {
+      adds: 'margin',
+      cap: null,
+    });
+    assert.equal(groupHelpTotal(check, band).total, 2.5);
+  });
+
+  it('by modifier, takes the stored adds, and the total when private', () => {
+    const settings = { method: 'modifier', cap: null };
+    const stored = oneRoll([help(ANA, { total: 3, adds: 5 })], settings);
+    assert.equal(groupHelpTotal(stored, OVER).total, 5);
+    const hidden = oneRoll([help(ANA, { private: true, total: 3, adds: 5 })], settings);
+    assert.equal(groupHelpTotal(hidden, OVER).total, 3);
   });
 
   it('bounds help by modifier by the cap too', () => {
@@ -268,9 +295,17 @@ describe('a staged result', () => {
     assert.equal(replaced(stagedCheck(counted), COUNT).zeroPool, false);
   });
 
+  it('takes a private stage by its total', () => {
+    const hidden = [
+      stageRoll(ANA, 'a', { total: 13, private: true }),
+      stageRoll(BEN, 'b', { total: 14 }),
+    ];
+    assert.equal(replaced(stagedCheck(hidden, { combine: 'sum' }), OVER).total, 27);
+  });
+
   it('passes no dice', () => {
     const withDice = [
-      stageRoll(ANA, 'a', { total: 13, dice: [{ faces: 20 }] }),
+      stageRoll(ANA, 'a', { total: 13, diceGroups: [{ faces: 20 }] }),
       stageRoll(BEN, 'b', { total: 14 }),
     ];
     assert.deepEqual(replaced(stagedCheck(withDice), OVER).diceGroups, []);
@@ -283,25 +318,33 @@ describe('a staged result', () => {
 });
 
 describe('a one-roll result', () => {
-  const dice = [{ faces: 20, results: [11] }];
+  const diceGroups = [{ faces: 20, results: [11] }];
 
   it('is the final total plus the roll help, with the final dice', () => {
     const check = oneRoll([
       help(ANA, { adds: 2 }),
       help(BEN, { adds: 2 }),
-      final({ total: 11, dice }),
+      final({ total: 11, diceGroups }),
     ]);
     assert.deepEqual(replaced(check, OVER), {
       total: 15,
-      diceGroups: dice,
+      diceGroups,
       targetDelta: 0,
       zeroPool: false,
     });
   });
 
-  it('carries no dice from a private final roll', () => {
-    const check = oneRoll([final({ total: 11, private: true, dice })]);
-    assert.deepEqual(replaced(check, OVER).diceGroups, []);
+  it('takes a private final roll by its total, with no dice', () => {
+    const check = oneRoll([
+      help(ANA, { adds: 2 }),
+      final({ total: 11, private: true, diceGroups }),
+    ]);
+    assert.deepEqual(replaced(check, OVER), {
+      total: 13,
+      diceGroups: [],
+      targetDelta: 0,
+      zeroPool: false,
+    });
   });
 
   it('rolling under, raises the final target by the help and keeps the total', async () => {
@@ -349,9 +392,25 @@ describe('a one-roll result', () => {
     assert.deepEqual(answer, { refusal: 'anchor-unresolved' });
   });
 
-  it('names every refusal it answers in GROUP_COMBINE_REFUSALS', () => {
-    for (const code of ['target-missing', 'anchor-unresolved', 'check-incomplete']) {
-      assert.ok(GROUP_COMBINE_REFUSALS.includes(code), code);
-    }
+  it('names every refusal it can answer in GROUP_COMBINE_REFUSALS, and no other', () => {
+    const huge = Number.MAX_VALUE;
+    const overflow = [stageRoll(ANA, 'a', { total: huge }), stageRoll(BEN, 'b', { total: huge })];
+    const cases = [
+      ['check-damaged', () => combineGroupResult(openCheck({ version: 2 }), OVER)],
+      ['check-incomplete', () => combineGroupResult(oneRoll([]), OVER)],
+      ['target-missing', () => combineGroupResult(oneRoll([final({ total: 9 })]), UNDER)],
+      [
+        'anchor-unresolved',
+        () =>
+          combineGroupResult(oneRoll([final({ total: 9, target: 9 })]), { ...UNDER, anchor: null }),
+      ],
+      [
+        'combine-not-finite',
+        () => combineGroupResult(stagedCheck(overflow, { combine: 'sum' }), OVER),
+      ],
+    ];
+    for (const [code, answer] of cases) assert.deepEqual(answer(), { refusal: code }, code);
+    assert.equal(GROUP_COMBINE_REFUSALS.length, cases.length);
+    assert.deepEqual(new Set(GROUP_COMBINE_REFUSALS), new Set(cases.map(([code]) => code)));
   });
 });
