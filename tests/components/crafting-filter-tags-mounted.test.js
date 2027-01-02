@@ -253,7 +253,7 @@ describe('The library tags, no-match state and row times', () => {
   it('draws no tag for a system or category the listing no longer offers', async () => {
     const { target, store } = await mountWithStore();
     store.setSystemFilter('gone-system');
-    store.setCategoryFilter('gone-category');
+    store.setCategories(['gone-system/gone-category']);
     await settle();
     assert.equal(tags(target).length, 0);
     assert.equal(store.filterCount, 0);

@@ -4,8 +4,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { flushSync } from '../../node_modules/svelte/src/index-client.js';
 
-import { CATEGORY_PATH_SEPARATOR } from '../../src/ui/model/categoryTreeOptions.js';
-import { matchesCategory, playerCategoryOptions } from '../../src/ui/model/playerCategoryFilter.js';
 import {
   createMountedComponentHarness,
   CRAFTING_APP_RAW_MODULES,
@@ -19,7 +17,6 @@ import {
   closeSelectPanel,
   openSelectPanel,
   selectOptionValues,
-  selectTriggerText,
 } from '../helpers/select-control.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -544,82 +541,11 @@ describe('RecipeBrowser mounted behavior', () => {
     assert.ok(filedText(target, 'r1').includes('Weapons'));
   });
 
-  it('renders the category dropdown with an all-categories option and forwards the change', async () => {
-    const chosen = [];
-    const target = await filters.mount({
-      recipes: [recipe({ id: 'r1' })],
-      totalCount: 1,
-      categories: [
-        { id: 'armor', name: 'Armor' },
-        { id: 'weapons', name: 'Weapons' },
-      ],
-      onCategoryChange: (id) => chosen.push(id),
-    });
-
-    const trigger = '[data-crafting-category-filter]';
-    const values = selectOptionValues(target, trigger);
-    assert.equal(values.length, 3, 'all-categories + one row per distinct category');
-    assert.equal(
-      values[0],
-      '__unchanged__',
-      'the leading row is the empty-value all-categories sentinel, which the primitive gives a ' +
-        'non-empty handle so it is addressable at all'
-    );
-
-    chooseSelectOption(target, trigger, 'weapons');
-    assert.deepEqual(chosen, ['weapons'], 'category change forwards the selected id');
-  });
-
-  it('nests a child under its parent, and choosing the parent lists the child’s recipe', async () => {
-    const filed = (id, category, categoryParent, categoryRank) =>
-      recipe({ id, category, categoryLabel: category, categoryParent, categoryRank });
-    const summaries = [
-      filed('r-blade', 'Blades', 'Smithing', 1),
-      filed('r-salve', 'Salves', '', 2),
-    ];
-    const chosen = [];
-    const choose = (key) => {
-      chosen.push(key);
-      return filters.setProps({ categoryFilter: key });
-    };
-    const trigger = '[data-crafting-category-filter]';
-    const target = await filters.mount({
-      categories: playerCategoryOptions(summaries),
-      onCategoryChange: choose,
-    });
-
-    const panel = openSelectPanel(target, trigger);
-    const child = panel.querySelector('[data-popover-option="blades"]');
-    assert.ok(child.hasAttribute('aria-describedby'), 'the child is listed under its parent');
-    closeSelectPanel(target, trigger);
-
-    chooseSelectOption(target, trigger, 'smithing');
-    await Promise.resolve();
-    assert.deepEqual(chosen, ['smithing']);
-    const listed = summaries.filter((summary) => matchesCategory(summary, chosen[0]));
-    assert.deepEqual(
-      listed.map((summary) => summary.id),
-      ['r-blade']
-    );
-
-    chooseSelectOption(target, trigger, 'blades');
-    await Promise.resolve();
-    assert.equal(
-      selectTriggerText(target, trigger),
-      `Smithing${CATEGORY_PATH_SEPARATOR}Blades`,
-      'a chosen child reads as its path'
-    );
-  });
-
-  it('hides the category dropdown when no categories are supplied', async () => {
-    const target = await filters.mount({
-      recipes: [recipe({ id: 'r1' })],
-      totalCount: 1,
-      categories: [],
-    });
+  it('draws no category tree without one', async () => {
+    const target = await filters.mount({ categoryTree: null });
     assert.ok(
-      target.querySelector('.crafting-browser-filter-category') === null,
-      'no category dropdown without categories'
+      !target.querySelector('[data-crafting-category-tree]'),
+      'no category tree without its shape'
     );
   });
 
@@ -640,17 +566,15 @@ describe('RecipeBrowser mounted behavior', () => {
     assert.ok(empty, 'empty message rendered');
     assert.match(empty.textContent, /Browser\.Empty/, 'uses the generic empty localization key');
   });
-  it('names each converted filter by the caption it renders, not by a duplicated string', async () => {
+  it('names the system filter by the caption it renders, not by a duplicated string', async () => {
     // THE `aria-label` BOTH FILTERS CARRIED IS GONE.
     const target = await filters.mount({
       recipes: [recipe({ id: 'r1' })],
       totalCount: 1,
       systems: [{ id: 'sys-a', name: 'Alchemy' }],
-      categories: [{ id: 'armor', name: 'Armor' }],
     });
 
     for (const [hook, captionClass] of [
-      ['[data-crafting-category-filter]', '.crafting-browser-filter-category'],
       ['[data-crafting-system-filter]', '.crafting-browser-filter-system'],
     ]) {
       const trigger = target.querySelector(hook);
@@ -672,7 +596,7 @@ describe('RecipeBrowser mounted behavior', () => {
     }
   });
 
-  it('demotes each filter wrapper to a span that keeps its class', async () => {
+  it('demotes the filter wrapper to a span that keeps its class', async () => {
     // The cost and the mechanism in one assertion. A `<label>` forwards a caption
     // click into the control it wraps; the control is a `<button>` toggling a portaled panel
     // whose dismissal listens on `mousedown` while open, so from the OPEN state the caption's
@@ -682,24 +606,20 @@ describe('RecipeBrowser mounted behavior', () => {
       recipes: [recipe({ id: 'r1' })],
       totalCount: 1,
       systems: [{ id: 'sys-a', name: 'Alchemy' }],
-      categories: [{ id: 'armor', name: 'Armor' }],
     });
 
-    for (const wrapper of [
-      '.crafting-browser-filter-category',
-      '.crafting-browser-filter-system',
-    ]) {
+    for (const wrapper of ['.crafting-browser-filter-system']) {
       const element = target.querySelector(wrapper);
       assert.ok(Boolean(element), `${wrapper} still renders`);
       assert.equal(element.tagName, 'SPAN', `${wrapper} is a span rather than a label`);
     }
     assert.ok(
-      !target.querySelector('label.crafting-browser-filter-category'),
+      !target.querySelector('label.crafting-browser-filter-system'),
       'no label wrapper survives the conversion'
     );
   });
 
-  it('opens each filter’s panel at the trigger’s own width, not the inline rung’s 240px ceiling', async () => {
+  it('opens the system filter’s panel at the trigger’s own width, not the inline rung’s 240px ceiling', async () => {
     // The wiring proof for `maxWidth`. `select-popover-width.test.js`
     // measures what the sheet does to a band in Chromium and never reads this component; this is
     // the half that says THIS caller's prop reaches the layout. Without the `maxWidth` the
@@ -709,13 +629,9 @@ describe('RecipeBrowser mounted behavior', () => {
       recipes: [recipe({ id: 'r1' })],
       totalCount: 1,
       systems: [{ id: 'sys-a', name: 'Alchemy' }],
-      categories: [{ id: 'armor', name: 'Armor' }],
     });
 
-    for (const [hook, width] of [
-      ['[data-crafting-category-filter]', 280],
-      ['[data-crafting-system-filter]', 906],
-    ]) {
+    for (const [hook, width] of [['[data-crafting-system-filter]', 906]]) {
       stubPopoverGeometry(target, hook, width);
       const panel = openSelectPanel(target, hook);
       const style = panel.getAttribute('style') ?? '';
@@ -731,16 +647,13 @@ describe('RecipeBrowser mounted behavior', () => {
     }
   });
 
-  it('keeps both filters full-width by restating it, since a trigger hugs its value', async () => {
+  it('keeps the system filter full-width by restating it, since a trigger hugs its value', async () => {
     // THE REFUSAL HALF of the width axis.
     const source = readFileSync(
       resolve(repoRoot, 'src/ui/svelte/apps/crafting/CraftingFilters.svelte'),
       'utf8'
     );
-    for (const wrapper of [
-      '.crafting-browser-filter-category',
-      '.crafting-browser-filter-system',
-    ]) {
+    for (const wrapper of ['.crafting-browser-filter-system']) {
       assert.ok(
         source.includes(`${wrapper} :global(.fabricate-select-trigger)`),
         `${wrapper} no longer qualifies its :global() trigger rule by its own wrapper class`
@@ -752,14 +665,9 @@ describe('RecipeBrowser mounted behavior', () => {
         'pager one row below that refuses a width floor'
     );
     // THE DECLARATIONS ARE READ FROM THE BLOCK.
-    const blockStart = source.indexOf('.crafting-browser-filter-category :global(');
-    assert.ok(blockStart !== -1, 'the category filter no longer opens a scoped :global() block');
+    const blockStart = source.indexOf('.crafting-browser-filter-system :global(');
+    assert.ok(blockStart !== -1, 'the system filter no longer opens a scoped :global() block');
     const block = source.slice(blockStart, source.indexOf('}', blockStart) + 1);
-    assert.ok(
-      block.includes('.crafting-browser-filter-system :global(.fabricate-select-trigger)'),
-      'the two filters no longer share one trigger block, so this clause is reading the ' +
-        `category filter's alone. It reads: ${block}`
-    );
     for (const declaration of ['width: 100%;', 'background: var(--fab-surface);']) {
       assert.ok(
         block.includes(declaration),

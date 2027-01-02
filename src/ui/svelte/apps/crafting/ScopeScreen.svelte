@@ -66,6 +66,7 @@
   resetToken={`${store.favourites.actorId} ${scope.epoch}`}
   systems={listedSystems(held)}
   categories={playerCategoryOptions(held)}
+  categoryShape={store.categoryShape}
   {selectedRecipeId}
   favouriteIds={store.favouriteIds}
   favouritesLocked={store.canEditFavourites === false}
@@ -80,7 +81,7 @@
   onSearch={(value) => scope.setSearch(value)}
   onReady={(tab) => scope.setReady(tab)}
   onSystem={(id) => scope.setSystem(id)}
-  onCategory={(category) => scope.setCategory(category)}
+  onCategories={(ids) => scope.setCategories(ids)}
   onTimes={(bands) => scope.setTimes(bands)}
   onSort={(sort) => scope.setSort(sort)}
   onGroup={(group) => scope.setGroup(group)}

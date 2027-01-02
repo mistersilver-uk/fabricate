@@ -13,6 +13,7 @@
   | `totalCount` | recipes before any filter or search, for "N of M recipes" |
   | `filtering` | whether a filter narrows the list, which words the empty state as no matches |
   | `tags`, `tagSystems`, `tagCategories` | the active filters as removable tags, and the names they read, which also head the groups |
+  | `tagCategoryShape` | the category tree's shape, whose rows a category tag names |
   | `arrangement` | the store's `{ sort, group, folds, setSort, setGroup, setFolded }`, or null for A to Z ungrouped |
   | `suggestions` | what to take off to bring recipes back, for the no-match state; read only while nothing matches |
   | `showTime` | whether each row states its time, which a time filter asks for |
@@ -42,6 +43,7 @@
     tags = [],
     tagSystems = [],
     tagCategories = [],
+    tagCategoryShape = null,
     arrangement = null,
     suggestions = [],
     showTime = false,
@@ -162,7 +164,7 @@
     <ActiveFilterTags
       {tags}
       systems={tagSystems}
-      categories={tagCategories}
+      categoryShape={tagCategoryShape}
       {clearable}
       onRemove={onRemoveFilter}
       onClearAll={clearEverything}

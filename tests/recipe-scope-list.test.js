@@ -73,10 +73,10 @@ describe('the recipe scope list', () => {
     assert.deepEqual(ids(scopeList(HELD, viewOf({ times: ['60'] }))), ['b']);
   });
 
-  it('reads a system or category the scope no longer offers as none', () => {
-    const view = effectiveView(viewOf({ systemId: 'nowhere', category: 'nowhere' }), HELD);
+  it('reads a system or ticked category the scope no longer offers as none', () => {
+    const view = effectiveView(viewOf({ systemId: 'nowhere', categories: ['nowhere/x'] }), HELD);
     assert.equal(view.systemId, null);
-    assert.equal(view.category, null);
+    assert.deepEqual(view.categories, []);
     assert.equal(ids(scopeList(HELD, view)).length, 3);
   });
 

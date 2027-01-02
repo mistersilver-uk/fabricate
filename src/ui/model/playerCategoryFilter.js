@@ -1,6 +1,7 @@
 /**
- * The player crafting browser's category filter over listing summaries that span systems, each
- * carrying `category`, `categoryLabel`, `categoryParent` and `categoryRank`. Keys are folded names.
+ * The player crafting browser's category options over listing summaries that span systems, each
+ * carrying `category`, `categoryLabel`, `categoryParent` and `categoryRank`, which head the
+ * Category groups. Keys are folded names.
  */
 import { GENERAL_RECIPE_CATEGORY as GENERAL } from '../../utils/recipeCategories.js';
 import { normalizeTag } from '../../utils/scalars.js';
@@ -98,15 +99,4 @@ export function playerCategoryOptions(summaries) {
     ...level(key).map((child) => entry(child, key)),
   ]);
   return parents.has(GENERAL) ? [...options, entry(GENERAL)] : options;
-}
-
-/** The offered key a stored filter names, or `null`: a filter no longer offered reads as none. */
-export function offeredCategory(options, filter) {
-  const key = normalizeTag(filter);
-  return key && options.some((option) => option.id === key) ? key : null;
-}
-
-/** Whether a summary is filed under the category `key` or under a child of it. */
-export function matchesCategory(summary, key) {
-  return normalizeTag(summary?.category) === key || normalizeTag(summary?.categoryParent) === key;
 }

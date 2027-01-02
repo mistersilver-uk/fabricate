@@ -12,19 +12,20 @@
   | `title` | the scope's name, which heads the page and names its search |
   | `searchScope` | what the search is named for, when the title will not read in its place, such as "Search recipes" |
   | `held` | the scope's recipe summaries, in the scope's own order |
-  | `view` | `{ search, ready, systemId, category, times, sort, group }`, read with `effectiveView` |
+  | `view` | `{ search, ready, systemId, categories, times, sort, group }`, read with `effectiveView` |
   | `folds` | the keys of the folded groups, apart from `view` so a fold redraws without re-sorting |
   | `sorts` | the sort ids offered, in order; `manual` keeps the scope's order |
   | `reorderable` | whether the scope's order is the player's to change: up and down buttons draw on a row while `manual` is the sort and nothing narrows or groups the list |
   | `listedIds` | the ids of every recipe the library lists, or `null`; given, a row that leaves the scope while its recipe is still listed is kept in place |
   | `resetToken` | a value that changes when the view or the character does: the list starts over at the top |
-  | `systems`, `categories` | the options the Filters panel offers, from the scope's own recipes |
+  | `systems`, `categories` | the systems the Filters panel offers and the category options that head groups, from the scope's own recipes |
+  | `categoryShape` | the library's category tree, whose rows the Filters panel draws with counts over `held`; built from `held` when not given |
   | `systemImages` | each crafting system's picture by id, drawn as the system's glyph on a row |
   | `newMark` | whether a row carries the New mark; a page of only newly learned recipes draws none |
   | `emptyTitle`, `emptyHint`, `emptyIcon` | what an empty scope says; the page's `children` snippet draws the way out beneath |
 
   Callbacks:
-  - `onSearch`, `onReady`, `onSystem`, `onCategory`, `onTimes`, `onSort`, `onGroup` — a view
+  - `onSearch`, `onReady`, `onSystem`, `onCategories`, `onTimes`, `onSort`, `onGroup` — a view
     change; the page then starts over. `onFold(key, folded)` folds a group in place.
   - `onClear()` — Clear all or Clear everything; without it the page clears through the callbacks above.
   - `onMove(id, step)` — a row's up (`-1`) or down (`1`) button.
@@ -38,6 +39,7 @@
   import { localize } from '../../util/foundryBridge.js';
   import {
     effectiveView,
+    scopeCategoryCounts,
     scopeCounts,
     scopeFilterCount,
     scopeFilters,
@@ -47,6 +49,7 @@
   } from '../../../model/recipeScopeList.js';
   import { activeFilterTags, withoutFilter } from '../../../model/craftingLibraryFilters.js';
   import { groupRecipes } from '../../../model/craftingLibraryOrder.js';
+  import { categoryTreeShape } from '../../../model/playerCategoryTree.js';
   import Button from '../../components/Button.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import IconButton from '../../components/IconButton.svelte';
@@ -72,6 +75,7 @@
     resetToken = 0,
     systems = [],
     categories = [],
+    categoryShape = null,
     selectedRecipeId = null,
     favouriteIds = [],
     favouritesLocked = false,
@@ -86,7 +90,7 @@
     onSearch = null,
     onReady = null,
     onSystem = null,
-    onCategory = null,
+    onCategories = null,
     onTimes = null,
     onSort = null,
     onGroup = null,
@@ -117,9 +121,22 @@
   // What a move did, for assistive technology: the focused button's name does not change.
   let moved = $state('');
 
-  const shown = $derived(effectiveView(view, held));
+  // The library's rows, so a category the scope holds none of still draws, for the systems it holds.
+  const heldSystems = $derived(new Set(held.map((summary) => summary.systemId)));
+  const treeShape = $derived.by(() => {
+    const shape = categoryShape ?? categoryTreeShape(held);
+    const sections = shape.sections.filter((section) => heldSystems.has(section.systemId));
+    return sections.length === shape.sections.length ? shape : { ...shape, sections };
+  });
+  const shown = $derived(effectiveView(view, held, treeShape));
   const listed = $derived(scopeList(held, shown, favouriteIds));
   const counts = $derived(scopeCounts(held, shown));
+  const categoryTree = $derived({
+    shape: treeShape,
+    counts: scopeCategoryCounts(held, shown),
+    ticked: shown.categories,
+    readinessCounted: shown.ready === 'all',
+  });
   const narrowed = $derived(
     shown.search.trim() !== '' || shown.ready !== 'all' || scopeFilterCount(shown) > 0
   );
@@ -207,8 +224,10 @@
     const next = withoutFilter(scopeFilters(shown), tag);
     if (tag.kind === 'search') onSearch?.('');
     else if (tag.kind === 'ready' || tag.kind === 'show') onReady?.('all');
-    else if (tag.kind === 'system') onSystem?.(null);
-    else if (tag.kind === 'category') onCategory?.(null);
+    else if (tag.kind === 'system') {
+      onSystem?.(null);
+      onCategories?.([]);
+    } else if (tag.kind === 'category') onCategories?.(next.categories);
     else onTimes?.(next.times);
   }
   function clearAll() {
@@ -217,7 +236,7 @@
       onSearch?.('');
       onReady?.('all');
       onSystem?.(null);
-      onCategory?.(null);
+      onCategories?.([]);
       onTimes?.([]);
     }
   }
@@ -299,7 +318,7 @@
     <ActiveFilterTags
       {tags}
       {systems}
-      {categories}
+      categoryShape={treeShape}
       {clearable}
       onRemove={removeFilter}
       onClearAll={clearEverything}
@@ -386,12 +405,11 @@
         withShow={false}
         systemFilter={shown.systemId}
         {systems}
-        categoryFilter={shown.category}
-        {categories}
+        {categoryTree}
         timeBands={shown.times}
         {counts}
         onSystemChange={(id) => onSystem?.(id)}
-        onCategoryChange={(category) => onCategory?.(category)}
+        onCategoriesChange={(ids) => onCategories?.(ids)}
         onTimeChange={(bands) => onTimes?.(bands)}
       />
       <div class="crafting-scope-panel-foot">

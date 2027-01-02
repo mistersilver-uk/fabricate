@@ -1469,26 +1469,6 @@ export const CASES = Object.freeze([
       /^src\/ui\/svelte\/apps\/crafting\/RecipeDetailHeader\.svelte$/,
     ],
   }),
-  playerCase({
-    id: 'player-crafting-category-filter-list',
-    label: 'Player app — Crafting category filter list',
-    smokeLabels: [],
-    reaches: 'beyond',
-    // The full-width panel, and the only player option list with a sentinel row.
-    query: { tab: 'crafting' },
-    position: { width: 1100, height: 760 },
-    steps: [{ selector: '[data-crafting-category-filter]' }],
-    expectSelector:
-      '.fabricate-app > .fabricate-select-popover.fabricate-select-popover-ticked ' +
-      '[data-popover-option="__unchanged__"]',
-    expectContained: [{ container: '.fabricate-app', target: '.fabricate-select-popover' }],
-    kinds: ['player', 'crafting'],
-    sourceMatches: [
-      CRAFTING_SHARED,
-      /^src\/ui\/svelte\/stores\/craftingStore/,
-      ...ANCHORED_POPOVER_SOURCES,
-    ],
-  }),
   // The browser's two selected faces, a favourited recipe's star and Favourites ticked under
   // Show, listing only that recipe.
   playerCase({

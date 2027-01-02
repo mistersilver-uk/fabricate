@@ -2,15 +2,16 @@
 <!-- ratchet-exempt(design-system): the crafting view's own filter set, reused by the library column and a scope page's Filters panel, not a primitive for other screens -->
 <!--
   CraftingFilters is "Filter recipes" in the left column: the crafting system, Show and Time to
-  make, each option with how many recipes choosing it would list, then the category, and Clear all
-  while anything narrows the list. It is prop-driven, so the store state is threaded in by
+  make, each option with how many recipes choosing it would list, then the category tree, and Clear
+  all while anything narrows the list. It is prop-driven, so the store state is threaded in by
   CraftingView.
 
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `systemFilter`, `categoryFilter` | id or `null` | `null` | the chosen value; `null` is unfiltered |
-  | `systems`, `categories` | `{id, name, ...}[]` | `[]` | the options; a select is drawn only when it has some |
+  | `systemFilter` | id or `null` | `null` | the chosen system; `null` is unfiltered |
+  | `systems` | `{id, name, ...}[]` | `[]` | the options; the select is drawn only when it has some |
+  | `categoryTree` | `{ shape, counts, ticked, readinessCounted?, folds? }` or `null` | `null` | `CraftingCategoryTree`'s props; drawn while it has rows |
   | `show`, `timeBands` | ids | `[]` | the ticked Show options and time bands |
   | `counts` | `countFilterOptions`' answer or `null` | `null` | each option's recipe count |
   | `active` | boolean | `false` | whether the search or a filter narrows the list, which offers Clear all |
@@ -18,25 +19,25 @@
   | `withShow` | boolean | `true` | whether Show is drawn; a scope page has its own ready tabs |
 
   Callbacks:
-  - `onSystemChange(id|null)`, `onCategoryChange(id|null)` — the unfiltered choice hands back `null`.
+  - `onSystemChange(id|null)` — the unfiltered choice hands back `null`.
+  - `onCategoriesChange(ids)`, `onCategoryFold(id, open)` — the tree's `onChange` and `onFold`.
   - `onShowChange(ids)`, `onTimeChange(ids)` — the ticks a press asks for.
   - `onClearAll()` — clears the search and every filter; focus then moves to the Show trigger.
 -->
 <script>
   import { tick } from 'svelte';
-  import { CATEGORY_PATH_SEPARATOR } from '../../../model/categoryTreeOptions.js';
   import { SHOW_OPTIONS, TIME_BANDS } from '../../../model/craftingLibraryFilters.js';
   import { formatList, localize } from '../../util/foundryBridge.js';
   import Button from '../../components/Button.svelte';
   import Select from '../../components/Select.svelte';
+  import CraftingCategoryTree from './CraftingCategoryTree.svelte';
   import CraftingFilterPicker from './CraftingFilterPicker.svelte';
   import { timeRunLabels, timeSpanLabel } from './timeBandLabels.js';
 
   let {
     systemFilter = null,
     systems = [],
-    categoryFilter = null,
-    categories = [],
+    categoryTree = null,
     show = [],
     timeBands = [],
     counts = null,
@@ -44,7 +45,8 @@
     heading = '',
     withShow = true,
     onSystemChange = null,
-    onCategoryChange = null,
+    onCategoriesChange = null,
+    onCategoryFold = null,
     onShowChange = null,
     onTimeChange = null,
     onClearAll = null,
@@ -53,7 +55,6 @@
   // Caption ids per instance, so two filter sets on one screen never point at each other's caption.
   const instanceId = $props.id();
   const headingId = `${instanceId}-heading`;
-  const categoryCaptionId = `${instanceId}-category-filter`;
   const systemCaptionId = `${instanceId}-system-filter`;
   let root = $state(null);
 
@@ -72,18 +73,6 @@
     favourites: { icon: 'fas fa-star', key: 'FABRICATE.App.Crafting.Filters.Show.Favourites' },
   });
 
-  const categoryOptions = $derived([
-    { value: '', label: localize('FABRICATE.App.Crafting.Browser.AllCategories') },
-    // A child is indented in the open list and reads `Parent › Child` while chosen.
-    ...categories.map((category) => ({
-      value: category.id,
-      label: category.name,
-      level: category.level,
-      valueLabel: category.parentName
-        ? `${category.parentName}${CATEGORY_PATH_SEPARATOR}${category.name}`
-        : undefined,
-    })),
-  ]);
   const countText = (value) => String(value ?? 0);
   const systemOptions = $derived([
     {
@@ -133,7 +122,6 @@
 
   // The sentinel row hands back `''`, which the store reads as unfiltered (`null`).
   const chooseSystem = (next) => onSystemChange?.(next === '' ? null : next);
-  const chooseCategory = (next) => onCategoryChange?.(next === '' ? null : next);
   const toggled = (list, id) =>
     list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id];
   const toggleTime = (id) => onTimeChange?.(id === ANY_TIME ? [] : toggled(timeBands, id));
@@ -147,21 +135,17 @@
 </script>
 
 {#snippet category()}
-  {#if categories.length > 0}
-    <span class="crafting-browser-filter-category">
-      <span class="crafting-browser-filter-label" id={categoryCaptionId}
-        >{localize('FABRICATE.App.Crafting.Browser.CategoryFilterLabel')}</span
-      >
-      <Select
-        size="inline"
-        value={categoryFilter ?? ''}
-        options={categoryOptions}
-        ariaLabelledBy={categoryCaptionId}
-        maxWidth={FILTER_PANEL_MAX_WIDTH}
-        triggerProps={{ 'data-crafting-category-filter': '' }}
-        onChange={chooseCategory}
-      />
-    </span>
+  {#if categoryTree?.shape}
+    <CraftingCategoryTree
+      shape={categoryTree.shape}
+      counts={categoryTree.counts}
+      ticked={categoryTree.ticked}
+      systemId={systemFilter}
+      readinessCounted={categoryTree.readinessCounted ?? true}
+      folds={categoryTree.folds ?? null}
+      onChange={(ids) => onCategoriesChange?.(ids)}
+      onFold={(id, open) => onCategoryFold?.(id, open)}
+    />
   {/if}
 {/snippet}
 
@@ -252,8 +236,7 @@
     color: var(--fab-text);
   }
 
-  .crafting-browser-filter-system,
-  .crafting-browser-filter-category {
+  .crafting-browser-filter-system {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-1);
@@ -266,7 +249,6 @@
 
   /* A `<button>` trigger hugs its value, so it spans the column and keeps `--fab-surface`
      rather than the rung's fill. Ancestor-qualified, so no other select is reached. */
-  .crafting-browser-filter-category :global(.fabricate-select-trigger),
   .crafting-browser-filter-system :global(.fabricate-select-trigger) {
     width: 100%;
     background: var(--fab-surface);

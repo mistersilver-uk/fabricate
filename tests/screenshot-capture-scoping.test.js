@@ -1031,10 +1031,9 @@ const CONVERTED_SELECT_HOOKS = Object.freeze([
   'data-scoped-list-filter',
   'data-recipe-bulk-category',
   'data-recipe-bulk-check-tier',
-  // The player app's six, less the book page size `Pagination` draws.
+  // The player app's own, less the book page size `Pagination` draws.
   'data-inventory-system-select',
   'data-journal-sort',
-  'data-crafting-category-filter',
   'data-crafting-system-filter',
   'data-inventory-sort',
   // The manager's settings and tabs.

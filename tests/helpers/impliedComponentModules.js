@@ -459,6 +459,17 @@ export const IMPLIED_MODULES = Object.freeze(
       'src/ui/svelte/apps/crafting/RecipeGroupList.svelte',
       ['src/ui/svelte/apps/crafting/recipeListWindow.js'],
     ],
+    // The recipe filters' category tree: one tree table per crafting system, folding under a card.
+    [
+      'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
+      [
+        'src/ui/svelte/apps/crafting/CraftingCategoryTree.svelte',
+        'src/ui/svelte/apps/crafting/categoryTreeWords.js',
+        'src/ui/model/playerCategoryTree.js',
+        `${COMPONENTS}/TreeTable.svelte`,
+        `${COMPONENTS}/Disclosure.svelte`,
+      ],
+    ],
     // A starting task's row and its environment's card, turned to and scrolled into view.
     ...['GatheringTasksPanel', 'GatheringEnvironmentList'].map((name) => [
       `src/ui/svelte/apps/gathering/${name}.svelte`,

@@ -1155,7 +1155,6 @@
           "SystemFilterLabel": "Crafting system",
           "AllSystems": "All crafting systems",
           "CategoryFilterLabel": "Category",
-          "AllCategories": "All categories",
           "Favourite": "Add to favourites",
           "Unfavourite": "Remove from favourites",
           "FavouriteNotOwner": "Only an owner of this character can change its favourites",
@@ -1282,6 +1281,13 @@
             "DropCategory": "Include every category",
             "DropTime": "Remove the time limit",
             "ClearEverything": "Clear everything"
+          },
+          "Categories": {
+            "Title": "Categories",
+            "UntickAll": "Untick all",
+            "DirectlyIn": "Directly in {name}",
+            "TreeLabel": "{system} categories",
+            "TagName": "{system}: {path}"
           },
           "Name": "{label}: {summary}",
           "Show": {

@@ -1,11 +1,12 @@
 /**
  * The recipe library's filters over listing summaries: the search, the crafting system, the
- * category, Show and Time to make. Groups combine with AND. Inside Show, Craftable now and Almost
- * craftable combine with OR while Favourites narrows whatever they show; time bands combine with OR.
+ * categories, Show and Time to make. Groups combine with AND. Inside Show, Craftable now and Almost
+ * craftable combine with OR while Favourites narrows whatever they show; ticked categories and time
+ * bands each combine with OR.
  * A summary with no known time, or a redacted one, falls in no band, so a teaser behaves the same
  * whatever it takes to make and never discloses its time or its gap through a filter or a count.
  */
-import { matchesCategory } from './playerCategoryFilter.js';
+import { categoryCounts, matchesCategories } from './playerCategoryTree.js';
 
 export const SHOW_OPTIONS = Object.freeze(['craftable', 'almost', 'favourites']);
 
@@ -22,7 +23,7 @@ const AVAILABLE = 'available';
 export const NO_LIBRARY_FILTERS = Object.freeze({
   search: '',
   systemId: null,
-  category: null,
+  categories: Object.freeze([]),
   show: Object.freeze([]),
   times: Object.freeze([]),
 });
@@ -54,7 +55,7 @@ export function filtersActive(filters) {
   return Boolean(
     String(filters?.search ?? '').trim() ||
     filters?.systemId ||
-    filters?.category ||
+    filters?.categories?.length ||
     filters?.show?.length ||
     filters?.times?.length
   );
@@ -78,7 +79,7 @@ function prepare(filters, favourites) {
     favouritesOnly: all.show.includes('favourites'),
     favourites: favourites instanceof Set ? favourites : new Set(favourites),
     systemId: all.systemId,
-    category: all.category,
+    categories: new Set(all.categories),
     times: all.times,
   };
 }
@@ -94,7 +95,7 @@ function groupPasses(summary, pass) {
     ready: pass.ready.length === 0 || pass.ready.includes(readinessOf(summary)),
     favourites: !pass.favouritesOnly || pass.favourites.has(summary?.id),
     system: !pass.systemId || summary?.systemId === pass.systemId,
-    category: !pass.category || matchesCategory(summary, pass.category),
+    category: pass.categories.size === 0 || matchesCategories(summary, pass.categories),
     time: pass.times.length === 0 || pass.times.includes(bandOfSummary(summary)),
   };
 }
@@ -103,7 +104,7 @@ function groupPasses(summary, pass) {
  * The summaries every filter lets through, A to Z by name.
  *
  * @param {object[]} summaries
- * @param {object} filters `{ search, systemId, category, show, times }`
+ * @param {object} filters `{ search, systemId, categories, show, times }`
  * @param {Iterable<string>} favourites The viewed character's favourite recipe ids.
  */
 export function filterLibrary(summaries, filters, favourites = []) {
@@ -114,6 +115,18 @@ export function filterLibrary(summaries, filters, favourites = []) {
   return listed.sort((left, right) =>
     String(left?.name ?? '').localeCompare(String(right?.name ?? ''))
   );
+}
+
+/**
+ * Each category row's `{ craftable, total }`: the recipes every other filter lets through, the
+ * ticked categories set aside, so a row counts what ticking it would list. Unsorted, one pass.
+ */
+export function countCategories(summaries, filters, favourites = []) {
+  const pass = prepare({ ...filters, categories: [] }, favourites);
+  const pool = (Array.isArray(summaries) ? summaries : []).filter((summary) =>
+    Object.values(groupPasses(summary, pass)).every(Boolean)
+  );
+  return categoryCounts(pool, (summary) => readinessOf(summary) === 'craftable');
 }
 
 /**
@@ -183,7 +196,8 @@ export function timeBandRuns(ids) {
 
 /**
  * One removable tag per active filter value, as tokens and never text: each Show tick, the system,
- * the category, and one tag per run of neighbouring time bands.
+ * each ticked category row, and one tag per run of neighbouring time bands. A category ticked whole
+ * is one row, so it is one tag.
  *
  * @returns {{ kind: 'show'|'system'|'category'|'time', id: string, ids?: string[] }[]}
  */
@@ -192,7 +206,7 @@ export function activeFilterTags(filters) {
   return [
     ...normalizeShow(all.show).map((id) => ({ kind: 'show', id })),
     ...(all.systemId ? [{ kind: 'system', id: all.systemId }] : []),
-    ...(all.category ? [{ kind: 'category', id: all.category }] : []),
+    ...all.categories.map((id) => ({ kind: 'category', id, ids: [id] })),
     ...timeBandRuns(all.times).map((run) => ({
       kind: 'time',
       id: run.ids.join(','),
@@ -217,11 +231,12 @@ export function withoutFilter(filters, tag) {
     case 'show': {
       return { ...all, show: all.show.filter((id) => id !== tag.id) };
     }
+    // Every ticked category belongs to the chosen system, so both go together.
     case 'system': {
-      return { ...all, systemId: null };
+      return { ...all, systemId: null, categories: [] };
     }
     case 'category': {
-      return { ...all, category: null };
+      return { ...all, categories: all.categories.filter((id) => !(tag.ids ?? []).includes(id)) };
     }
     case 'time': {
       return { ...all, times: all.times.filter((id) => !(tag.ids ?? []).includes(id)) };
@@ -247,7 +262,11 @@ export function filterSuggestions(summaries, filters, favourites = []) {
     ...(String(all.search ?? '').trim() ? [{ kind: 'search' }] : []),
     ...(all.show.some((id) => id !== 'favourites') ? [{ kind: 'ready' }] : []),
     ...(all.show.includes('favourites') ? [{ kind: 'show', id: 'favourites' }] : []),
-    ...activeFilterTags(all).filter((tag) => tag.kind !== 'show' && tag.kind !== 'time'),
+    ...(all.systemId ? [{ kind: 'system', id: all.systemId }] : []),
+    // Every ticked category goes at once, as the bands do.
+    ...(all.categories.length > 0
+      ? [{ kind: 'category', id: 'all', ids: [...all.categories] }]
+      : []),
     // Every ticked band goes at once: two separate runs are one narrowing, not two.
     ...(all.times.length > 0
       ? [{ kind: 'time', id: 'all', ids: normalizeTimeBands(all.times) }]
