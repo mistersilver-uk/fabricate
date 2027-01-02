@@ -1,0 +1,288 @@
+/**
+ * The group check Journal commands through both realms over a seeded host run: a `contribute` is
+ * described, evaluated and recorded on the GM for the rolling character, each rule refuses before
+ * any roll, and every other action on the host run is held back while its check is open.
+ */
+import assert from 'node:assert/strict';
+import { afterEach, describe, it } from 'node:test';
+
+import {
+  DC,
+  HOST,
+  HOST_RUN,
+  OUTSIDER,
+  OWN,
+  ROLLED,
+  SECOND,
+  groupCommandWorld,
+} from './groupCommandWorld.js';
+import { closedAs, contribution, groupSettings, stagedSettings } from './openCheckFixtures.js';
+
+let world = null;
+afterEach(() => {
+  world?.restore();
+  world = null;
+});
+
+const open = (options = {}) => {
+  world = groupCommandWorld(options);
+  return world;
+};
+const help = (actorUuid, payload = {}) =>
+  world.group('contribute', actorUuid, { contributionKey: `help:${actorUuid}`, ...payload });
+const stageRoll = (actorUuid, stageId) =>
+  world.group('contribute', actorUuid, { contributionKey: `stage:${stageId}` });
+
+describe('a contribution', () => {
+  it('is described and evaluated for the roller, against the starter, and recorded once', async () => {
+    open();
+    const reply = await help(OWN);
+    assert.equal(reply.success, true, reply.reason);
+    assert.deepEqual(world.calls.described, [OWN, HOST], 'the roller, then the anchor');
+    assert.equal(world.calls.evaluated, 1);
+    assert.equal(world.runs.read(HOST, HOST_RUN).runRevision, 4, 'one write advanced the run');
+    const [stored] = world.record().contributions;
+    assert.equal(stored.key, `help:${OWN}`);
+    assert.equal(stored.role, 'help');
+    assert.equal(stored.actorUuid, OWN);
+    assert.equal(stored.userId, 'player', 'the attested sender, not the executing GM');
+    assert.equal(stored.total, ROLLED);
+    assert.equal(stored.recordedAt, 500);
+    assert.deepEqual(reply.detail, { contributionKey: `help:${OWN}`, complete: false });
+  });
+
+  it('stores a private roll without its verdict, help or dice, and no target rolling high', async () => {
+    open();
+    await help(OWN);
+    const [stored] = world.record().contributions;
+    assert.equal(stored.private, true, 'an unprompted roll is a self roll');
+    for (const field of ['passed', 'adds', 'diceGroups', 'target']) {
+      assert.ok(!(field in stored), `${field} is not stored`);
+    }
+  });
+
+  it('is private when the roller may not see the subject', async () => {
+    open({ visible: false });
+    await help(OWN);
+    assert.equal(world.record().contributions[0].private, true);
+  });
+
+  it('keeps its own target on a roll-under check', async () => {
+    open({ check: { evaluation: { product: 'sum', direction: 'under' } } });
+    const reply = await help(OWN);
+    assert.equal(reply.success, true, reply.reason);
+    assert.equal(world.record().contributions[0].target, DC);
+  });
+
+  it('ignores every fact the client sends', async () => {
+    open();
+    await help(OWN, {
+      contributionKey: `help:${SECOND}`,
+      total: 99,
+      adds: 9,
+      passed: true,
+      disadvantage: false,
+      private: false,
+      role: 'final',
+      modifierIds: ['other'],
+    });
+    const [stored] = world.record().contributions;
+    assert.equal(stored.key, `help:${OWN}`, 'a help key names the roller');
+    assert.equal(stored.role, 'help');
+    assert.equal(stored.total, ROLLED);
+    assert.equal(stored.private, true);
+  });
+
+  it('answers already-contributed to a replay, rolling and writing nothing', async () => {
+    open();
+    await help(OWN);
+    const reply = await help(OWN);
+    assert.equal(reply.reason, 'already-contributed');
+    assert.deepEqual(reply.detail, { total: ROLLED });
+    assert.equal(world.calls.evaluated, 1);
+    assert.equal(world.runs.writes, 1);
+  });
+
+  it('answers slot-taken to a stage another character rolled, before any roll', async () => {
+    open({ record: { settings: stagedSettings(['a', 'b']), asked: [] } });
+    assert.equal((await stageRoll(OWN, 'a')).success, true);
+    const reply = await stageRoll(SECOND, 'a');
+    assert.equal(reply.reason, 'slot-taken');
+    assert.equal(world.calls.evaluated, 1);
+  });
+
+  it('lets a character who declined a staged check roll a stage open to anyone', async () => {
+    open({ record: { settings: stagedSettings(['a', 'b']), asked: [] } });
+    assert.equal((await world.group('decline', SECOND)).success, true);
+    assert.deepEqual(world.record().declined, [SECOND]);
+    const reply = await stageRoll(SECOND, 'a');
+    assert.equal(reply.success, true, reply.reason);
+  });
+
+  it('records a decline, after which the character may not help', async () => {
+    open();
+    assert.equal((await world.group('decline', SECOND)).success, true);
+    assert.equal((await help(SECOND)).reason, 'helper-declined');
+    assert.equal(world.calls.evaluated, 0);
+  });
+
+  it('refuses the final roll until enough characters have helped', async () => {
+    open({ hostOwner: 'player', record: { settings: groupSettings({ help: { min: 1 } }) } });
+    const final = () =>
+      world.group('contribute', HOST, { contributionKey: 'final' }).then((reply) => reply.reason);
+    assert.equal(await final(), 'helpers-needed');
+    await help(OWN);
+    assert.equal(await final(), null);
+    assert.equal(world.record().contributions.length, 2);
+  });
+
+  it('answers complete once the roll that completes the check is recorded', async () => {
+    open({ hostOwner: 'player' });
+    const reply = await world.group('contribute', HOST, { contributionKey: 'final' });
+    assert.equal(reply.detail.complete, true);
+    assert.equal((await help(OWN)).reason, 'check-complete');
+  });
+
+  it('refuses help by modifier, which takes no roll', async () => {
+    open({ record: { settings: groupSettings({ help: { method: 'modifier' } }) } });
+    assert.equal((await help(OWN)).reason, 'group-help-method-unavailable');
+    assert.equal(world.calls.evaluated, 0);
+  });
+});
+
+describe('the guard before the roll', () => {
+  for (const [name, record, reason] of [
+    ['a cancelled check', closedAs('cancelled'), 'check-closed'],
+    ['an expired check', { expiresAt: 400 }, 'check-expired'],
+    ['a character not asked', { asked: [SECOND] }, 'not-asked'],
+  ]) {
+    it(`refuses ${name} with ${reason}, rolling nothing`, async () => {
+      open({ record });
+      assert.equal((await help(OWN)).reason, reason);
+      assert.equal(world.calls.evaluated, 0);
+      assert.equal(world.runs.writes, 0);
+    });
+  }
+
+  it('re-reads the host under the claim, so a check closed after the prompt takes no roll', async () => {
+    open();
+    world.calls.onDescribe = () => {
+      world.calls.onDescribe = null;
+      world.runs.patch(HOST, HOST_RUN, {
+        groupCheck: { ...world.record(), ...closedAs('cancelled') },
+      });
+    };
+    const reply = await help(OWN);
+    assert.equal(reply.reason, 'check-closed');
+    assert.equal(world.calls.evaluated, 0, 'no roll was evaluated');
+    assert.ok(!reply.rollHandoff, 'no roll was handed back');
+  });
+
+  it('runs the rules again at the commit, so a slot filled during the roll is not written', async () => {
+    open();
+    world.calls.onEvaluate = () => {
+      world.calls.onEvaluate = null;
+      const taken = contribution('help', OWN, { userId: 'other-tab' });
+      world.runs.patch(HOST, HOST_RUN, {
+        groupCheck: { ...world.record(), contributions: [taken] },
+      });
+    };
+    const reply = await help(OWN);
+    assert.equal(reply.reason, 'already-contributed');
+    assert.equal(world.calls.evaluated, 1);
+    assert.equal(world.runs.writes, 0);
+    assert.equal(world.record().contributions[0].userId, 'other-tab');
+  });
+
+  it('is not bound to the host revision', async () => {
+    open();
+    world.runs.patch(HOST, HOST_RUN, { runRevision: 40 });
+    assert.equal((await help(OWN)).success, true);
+  });
+
+  it('refuses a roller addressed to an actor the sender does not own', async () => {
+    open();
+    assert.equal((await help(HOST)).reason, 'owner-required');
+  });
+
+  it('refuses a token actor as contributor and as starter', async () => {
+    open();
+    world.second.isToken = true;
+    assert.equal((await help(SECOND)).reason, 'token-actor-refused');
+    world.second.isToken = false;
+    world.host.isToken = true;
+    assert.equal((await help(OWN)).reason, 'token-actor-refused');
+    assert.equal(world.calls.evaluated, 0);
+  });
+
+  it('refuses a character who is in no party with the starter', async () => {
+    open({ record: { asked: [OWN, SECOND, OUTSIDER] } });
+    assert.equal((await help(OUTSIDER)).reason, 'not-eligible');
+  });
+
+  it('answers host-not-found when the host actor is gone', async () => {
+    open();
+    const reply = await world.send({
+      actorUuid: OWN,
+      runId: HOST_RUN,
+      expectedRevision: 0,
+      action: 'contribute',
+      payload: { host: { actorUuid: 'Actor.gone' }, contributionKey: `help:${OWN}` },
+    });
+    assert.equal(reply.reason, 'host-not-found');
+  });
+});
+
+describe('the host run while its check is open', () => {
+  const host = (action, payload = {}) =>
+    world.send({ actorUuid: HOST, runId: HOST_RUN, expectedRevision: 3, action, payload });
+
+  for (const [action, payload] of [
+    ['execute', { trigger: 'manual' }],
+    ['execute', { trigger: 'worldTime' }],
+    ['setSelection', { stepIndex: 0, selectionPlan: { selectedIngredientSetId: 'set' } }],
+    ['cancel', {}],
+    ['pause', {}],
+  ]) {
+    it(`refuses ${action} ${JSON.stringify(payload)} with group-check-open`, async () => {
+      open({ hostOwner: 'player' });
+      assert.equal((await host(action, payload)).reason, 'group-check-open');
+      assert.equal(world.runs.writes, 0);
+    });
+  }
+
+  it('answers the ordinary reasons once the run holds no check', async () => {
+    open({ hostOwner: 'player' });
+    world.runs.patch(HOST, HOST_RUN, { groupCheck: undefined });
+    assert.notEqual((await host('pause')).reason, 'group-check-open');
+  });
+
+  it('leaves an award choice to its own authorization', async () => {
+    open({ hostOwner: 'player' });
+    const reply = await host('chooseAward', { choiceId: 'c', picks: [] });
+    assert.notEqual(reply.reason, 'group-check-open');
+  });
+
+  for (const action of ['openGroup', 'finish']) {
+    it(`answers ${action} unsupported-operation until checks can open and finish`, async () => {
+      open({ hostOwner: 'player' });
+      const reply = await host(action, { host: { actorUuid: HOST } });
+      assert.equal(reply.reason, 'unsupported-operation');
+      assert.equal(world.runs.writes, 0);
+    });
+  }
+});
+
+describe('the host run lookup', () => {
+  it('reads a stage contribution only once the check holds it', async () => {
+    open({ record: { settings: stagedSettings(['a', 'b']), asked: [] } });
+    world.runs.patch(HOST, HOST_RUN, {
+      groupCheck: {
+        ...world.record(),
+        contributions: [contribution('stage', SECOND, { stageId: 'a' })],
+      },
+    });
+    assert.equal((await stageRoll(OWN, 'a')).reason, 'slot-taken');
+    assert.equal((await stageRoll(OWN, 'b')).success, true);
+  });
+});
