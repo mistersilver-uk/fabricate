@@ -9,6 +9,8 @@ import { join, dirname } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { GROUP_COMMAND_REFUSALS } from '../src/systems/groupCheck/groupCommandGuard.js';
+import { GROUP_RULE_REFUSALS } from '../src/systems/groupCheck/openCheckRules.js';
 import * as ITERATIVE_REFUSALS from '../src/systems/iterative/iterativeRefusals.js';
 import { STAGE_BLOCKERS } from '../src/systems/stageReadiness.js';
 import {
@@ -53,7 +55,11 @@ const EDGE_SOURCES = [
   'src/systems/iterative/sessionSupply.js',
   'src/systems/iterative/iterativeRestSettlement.js',
   'src/systems/sessionAdjustAuthority.js',
+  'src/systems/groupCheck/groupCommandGuard.js',
 ];
+
+// The group check's rules answer bare codes, and its commands mint theirs from one frozen group.
+const GROUP_CODES = [...GROUP_RULE_REFUSALS, ...Object.values(GROUP_COMMAND_REFUSALS)];
 
 function authoritySources() {
   const names = readdirSync(join(ROOT, AUTHORITY_SOURCE_DIR))
@@ -103,11 +109,12 @@ function strayCodeLines(name, text) {
 }
 
 function authorityReasons() {
-  const found = new Set(
-    iterativeGroups
+  const found = new Set([
+    ...iterativeGroups
       .filter(([name]) => !EXPRESSION_VOCABULARIES.includes(name))
-      .flatMap(([, group]) => Object.values(group))
-  );
+      .flatMap(([, group]) => Object.values(group)),
+    ...GROUP_CODES,
+  ]);
   for (const source of authoritySources()) {
     for (const line of readFileSync(join(ROOT, source), 'utf8').split(/\r?\n/)) {
       if (!REASON_LINE.test(line)) continue;
@@ -136,7 +143,7 @@ describe('journal run reason vocabulary', () => {
       reasons.size >= 30,
       `expected the authority sources to yield a full reason vocabulary, got ${reasons.size}`
     );
-    assert.ok(reasons.has('ledger-missing'), 'the reported defect\u2019s own reason is derived');
+    assert.ok(reasons.has('ledger-missing'), 'the reported defect\u{2019}s own reason is derived');
     assert.ok(reasons.has('command-timeout'));
     assert.ok(reasons.has('source-owner-required'));
     assert.ok(reasons.has('authority-unavailable'), 'the edge refusal is derived too');
@@ -206,7 +213,7 @@ describe('journal run reason vocabulary', () => {
       journalRunReasonMessage('ledger-missing', localizeFromLang),
       localized(`${ACTIONS}.LedgerMissing`)
     );
-    for (const value of [undefined, null, '', '   ', 42, {}, 'not-a-real-reason']) {
+    for (const value of [undefined, null, '', ' '.repeat(3), 42, {}, 'not-a-real-reason']) {
       assert.equal(journalRunReasonMessage(value, localizeFromLang), '', `empty for ${String(value)}`);
     }
     assert.equal(journalRunReasonMessage('ledger-missing', null), '', 'no localize means no guess');
@@ -331,7 +338,7 @@ describe('journalRefusalMessage chain', () => {
     );
     assert.equal(journalRefusalMessage({ success: false }, localize, 'Generic.'), 'Generic.');
     assert.equal(
-      journalRefusalMessage({ message: '   ', reason: 'ledger-missing' }, localize, 'Generic.'),
+      journalRefusalMessage({ message: ' '.repeat(3), reason: 'ledger-missing' }, localize, 'Generic.'),
       localized(`${ACTIONS}.LedgerMissing`),
       'a whitespace-only message does not win the chain'
     );

@@ -1,5 +1,6 @@
 import { settleCardRolls } from './checkCardRolls.js';
 import { gatheringStartArgs, gatheringStartPayload } from './gatheringStartPayload.js';
+import { bindsRunRevision } from './groupCheck/groupCommandGuard.js';
 import { JOURNAL_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { settlePromptedCheck } from './journalCheckPrompt.js';
 import {
@@ -11,8 +12,8 @@ import { cardOffer, executedCheckFor, withEntitledFacts } from './journalRollFac
 import { installEngineAuthority } from './journalRunAdapterGuard.js';
 import {
   CHECKED_ACTIONS,
+  boundOperation,
   commandAuthorizer,
-  releasedAction,
   requestIdFor,
   validRequest,
 } from './journalRunCommandActions.js';
@@ -508,13 +509,15 @@ export function createJournalRunCommandService({
     const replay = await operation.answerReplay?.({ actor, request, sender });
     if (replay) return { replay };
     const run =
-      request.action === 'start' ? null : await operation.getRun?.({ actor, runId: request.runId });
+      request.action === 'start'
+        ? null
+        : await operation.getRun?.({ actor, runId: request.runId, request });
     if (request.action !== 'start' && !run) return failure('run-not-found');
     if (run && !commandAdmitsRun(run, request)) {
       return failure('unsupported-version');
     }
     const revision = currentRevision(run);
-    if (run && revision !== request.expectedRevision) {
+    if (run && bindsRunRevision(request) && revision !== request.expectedRevision) {
       return failure('stale-run', { currentRevision: revision });
     }
     if (
@@ -534,8 +537,7 @@ export function createJournalRunCommandService({
   async function executeOperation(request, context, helpers, spent) {
     const { actor, operation } = context;
     const binding = {
-      operation:
-        request.action === 'releaseCheck' ? releasedAction(request.payload) : request.action,
+      operation: boundOperation(request, context.run),
       actorUuid: request.actorUuid,
       runType: request.runType,
       runId: request.runId,
