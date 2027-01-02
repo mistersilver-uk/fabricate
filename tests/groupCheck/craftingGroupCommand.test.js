@@ -53,3 +53,46 @@ test('a host command binds the host run revision, and a roll never does', () => 
     assert.deepEqual(command.payload.sourceActorUuids, hostRun.componentSourceActorUuids);
   }
 });
+
+test('its commands open, help, finish and cancel a check through the Journal service', async () => {
+  const { groupCraftWorld, USERS } = await import('./groupCraftWorld.js');
+  const world = groupCraftWorld({
+    ore: 4,
+    group: { help: { min: 1 } },
+    skills: { starter: 5, ana: 5 },
+  });
+  const { starter, ana } = world;
+  const build = (action, actor, options) =>
+    craftingGroupCommand(action, {
+      actor,
+      host: starter,
+      hostRun: world.hostRun(),
+      runId: world.runId ?? '',
+      options,
+    });
+  const opened = await world.send(
+    USERS.p1,
+    build('open', starter, { recipeId: 'blade', group: { asked: [ana.uuid] } })
+  );
+  assert.equal(opened.success, true, opened.reason);
+  world.runId = opened.runId;
+  const help = `help:${ana.uuid}`;
+  const helped = await world.send(USERS.p2, build('contribute', ana, { contributionKey: help }));
+  assert.equal(helped.success, true, helped.reason);
+  const rolled = await world.send(
+    USERS.p1,
+    build('contribute', starter, { contributionKey: 'final' })
+  );
+  assert.equal(rolled.detail.finished, true, rolled.detail.finishReason);
+  assert.equal(world.blades(), 1);
+
+  const second = await world.send(
+    USERS.p1,
+    build('open', starter, { recipeId: 'blade', group: { asked: [ana.uuid] } })
+  );
+  world.runId = second.runId;
+  const cancelled = await world.send(USERS.p1, build('cancel', starter, {}));
+  assert.deepEqual([cancelled.success, cancelled.refunded], [true, true], cancelled.reason);
+  const ore = Object.values(world.ore()).reduce((sum, quantity) => sum + quantity, 0);
+  assert.equal(ore, 4 - 2, 'the first check spent two ore and the second returned its two');
+});
