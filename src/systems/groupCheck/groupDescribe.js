@@ -36,9 +36,9 @@ async function heldTools(engine, { actor, recipe, step, selectedSet }) {
   const required = engine.recipeManager?.getToolsForSet?.(executionRecipe, selectedSet) ?? [];
   const held = [];
   for (const tool of required) {
-    const { valid, tools = [] } =
+    const { valid, tools: owned = [] } =
       (await engine._validateTools([actor], executionRecipe, [tool], null, actor)) ?? {};
-    if (valid) held.push(...tools);
+    if (valid) held.push(...owned);
   }
   return held;
 }

@@ -14,6 +14,7 @@ import {
   CHECKED_ACTIONS,
   boundOperation,
   commandAuthorizer,
+  lookupRun,
   requestIdFor,
   validRequest,
 } from './journalRunCommandActions.js';
@@ -508,10 +509,7 @@ export function createJournalRunCommandService({
     if (!operation) return operationUnavailable();
     const replay = await operation.answerReplay?.({ actor, request, sender });
     if (replay) return { replay };
-    const run =
-      request.action === 'start'
-        ? null
-        : await operation.getRun?.({ actor, runId: request.runId, request });
+    const run = await lookupRun(operation, actor, request);
     if (request.action !== 'start' && !run) return failure('run-not-found');
     if (run && !commandAdmitsRun(run, request)) {
       return failure('unsupported-version');

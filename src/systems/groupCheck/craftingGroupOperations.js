@@ -34,15 +34,8 @@ export const CRAFTING_GROUP_SEAMS = Object.freeze({
 
 const AUTHORIZED_ACTIONS = new Set(GROUP_COMMAND_ACTIONS.filter((a) => a !== 'openGroup'));
 
-/**
- * `operations` with the group legs added. `deps`: `runManager()` the crafting run manager,
- * `engine()` the crafting engine, `resolveUuid(uuid)`, `listActors()` and `listParties()` as read
- * now, `worldTime()` in seconds, `consumeGrant(grant, expected)`, and `seams` over
- * `CRAFTING_GROUP_SEAMS`.
- */
-export function withCraftingGroupOperations(operations, deps) {
-  const seams = { ...CRAFTING_GROUP_SEAMS, ...deps.seams };
-
+/** The host reads of a group command: its host run, its refusal under the rules, and its own host. */
+function groupHostReader(deps) {
   /** The host actor a cross-run command names, and its run re-read now. */
   async function hostOf(request) {
     const starter = await Promise.resolve()
@@ -77,6 +70,11 @@ export function withCraftingGroupOperations(operations, deps) {
     runActive: Boolean(deps.runManager()?.getActiveRun?.(actor, run?.id)),
   });
 
+  return { hostOf, refusalOf, ownHost };
+}
+
+/** The contribute and decline writes, each consuming its grant and re-checked at the commit. */
+function groupWriters(deps, seams, { hostOf, refusalOf }) {
   /** Re-reads the host under the claim, runs the rules again, and writes `change(record)`. */
   async function commitGroupWrite(command, action, change) {
     const host = await hostOf({ payload: command.payload, runId: command.runId });
@@ -151,8 +149,22 @@ export function withCraftingGroupOperations(operations, deps) {
     return written.reply ?? written;
   }
 
+  return { contribute, decline };
+}
+
+/**
+ * `operations` with the group legs added. `deps`: `runManager()` the crafting run manager,
+ * `engine()` the crafting engine, `resolveUuid(uuid)`, `listActors()` and `listParties()` as read
+ * now, `worldTime()` in seconds, `consumeGrant(grant, expected)`, and `seams` over
+ * `CRAFTING_GROUP_SEAMS`.
+ */
+export function withCraftingGroupOperations(operations, deps) {
+  const seams = { ...CRAFTING_GROUP_SEAMS, ...deps.seams };
+  const reader = groupHostReader(deps);
+  const { hostOf, refusalOf, ownHost } = reader;
   return {
     ...operations,
+    ...groupWriters(deps, seams, reader),
     answerReplay: async (context) => {
       if (addressedAcrossRuns(context.request) && !(await hostOf(context.request)).starter) {
         return groupRefusal(GROUP_COMMAND_REFUSALS.hostNotFound);
@@ -189,8 +201,6 @@ export function withCraftingGroupOperations(operations, deps) {
       const groupRoll = args.privateEvaluation?.groupRoll;
       return groupRoll && result ? { ...result, groupRoll } : result;
     },
-    contribute,
-    decline,
     openGroup: (command) => seams.openGroup(command),
     finish: (command) => seams.finish(command),
   };
