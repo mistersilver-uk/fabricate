@@ -1079,6 +1079,7 @@ The run's check prompt, its validation at completion and its outcome all read th
 The actor's own data, the system's components and modifier catalogue values, item documents, Tools and node pools stay live.
 Stamina needs no copy, because the start commit spends and records it, and an immediate attempt resolves within its start call and stores no snapshot.
 A snapshot taken before the check was recorded reads the check live and the mode from the task it holds, and a run with no snapshot resolves entirely against live configuration.
+A snapshot taken before `1.41.0` that recorded no rules keeps the event selection, limit and outcome it recorded of its place's own, and one that recorded that its task's own reward selection was used keeps that selection; a run with no snapshot task resolves against its live place, so it follows its system's rules (`destructive-changes-and-migrations/spec.md` § Gathering System Rules).
 A run with no snapshot whose task carries a `modeSwitchOff` marker resolves that task from the system's library, which composition no longer offers, in the marker's mode with the check read as on; the Journal names its mode the same way.
 In a world below `1.38.0` whose slice stores no mode, a run with no snapshot resolves its library task in the task's own authored mode with the check read as on, so a run a released build started before the upgrade still finishes as it would have.
 The snapshot never reaches a player: start results, run responses and listings strip it, and an opaque-blind run keeps it only in its GM-only blind record.
