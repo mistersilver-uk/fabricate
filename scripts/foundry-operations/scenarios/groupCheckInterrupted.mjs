@@ -142,12 +142,17 @@ export const groupCraftCutOffScenario = Object.freeze({
     const refused = await groupCall(ctx, 'P', 'cancel', 'cancel', call);
     expect(failures, refused?.reason === 'check-recovering', "P's cancel", refused);
     const cancelled = await groupCall(ctx, 'B', 'cancel', 'cancel', call);
-    const forfeited = cancelled?.cancelled === true && cancelled.refunded === false;
+    const forfeited =
+      cancelled?.cancelled === true &&
+      cancelled.refunded === false &&
+      cancelled.detail?.uncertain === true;
     expect(failures, forfeited, "B's cancel", cancelled);
     const after = await readSmith(ctx, { forge, runId: host.runId });
     const spent = after.blades === 0 && after.oreStacks.join(',') === String(ORE_LEFT);
     expect(failures, spent, 'the ore stays spent', after);
-    expect(failures, closedAs(after, 'cancelled'), 'the archived check', after);
+    const moved =
+      after.archived?.journal === 'groupCancel' && after.archived.recovered === 'manual';
+    expect(failures, closedAs(after, 'cancelled') && moved, 'the archived check', after);
     return answer(ctx, {
       failures,
       witness: frame && { type: frame.documentType, left, after },

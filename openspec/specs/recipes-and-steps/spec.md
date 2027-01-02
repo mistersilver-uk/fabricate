@@ -1062,7 +1062,7 @@ It complements `Public Gathering Hook Publication` in the gathering spec, which 
 ### Properties
 
 - `fabricate.crafting.runCompleted` fires at most once for each crafting or salvage run that ends succeeded or failed, on the one client that resolved it.
-- No single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run, timed salvage and group check but not a player's immediate salvage; a group check publishes once, at its finish, and a cancelled or expired one publishes nothing.
+- No single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run, timed salvage and group check but not a player's immediate salvage; a group check publishes once, at its finish, and a cancelled or expired one, or one a GM closes after an interruption, publishes nothing.
 - The hook names are also exposed on `game.fabricate.api.HOOKS.crafting` once Fabricate is ready, so a listener registered earlier names the hook by its string.
 
 ### Requirements
@@ -1107,7 +1107,7 @@ A GM client's payload keeps a secret check's recipe, outcome and created items, 
    - A versioned craft publishes on the active GM's client, inside the GM's execution of the command that ended the run, and the requesting client never publishes.
    - A versioned run that world time matures publishes on the active GM's client.
    - An immediate salvage publishes on the client that started it, and a timed salvage on the primary GM's client when world time resumes it.
-No single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run, timed salvage and group check but not a player's immediate salvage; a group check publishes once, at its finish, and a cancelled or expired one publishes nothing.
+No single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run, timed salvage and group check but not a player's immediate salvage; a group check publishes once, at its finish, and a cancelled or expired one, or one a GM closes after an interruption, publishes nothing.
 Two tabs of one GM user share that identity, and only the tab that executes the command publishes.
 7. The hook is called with `Hooks.callAll`, so it fires only on the publishing client and is not sent to other clients.
 The active GM that publishes a versioned run need not be the client that a premium module elects to write its own records.

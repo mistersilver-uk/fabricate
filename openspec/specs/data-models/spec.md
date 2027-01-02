@@ -4113,7 +4113,7 @@ In this section the check is a crafting group check, and the opener is the user 
 7. When the craft is refused or fails to land, the check stays open and complete, and a `finish` by the starter's owner or a GM crafts it later, once.
    A `finish` whose craft does not land answers `craft-refused`, or the engine's own reason, and `stage-not-executable` when the stage cannot be run.
 8. A `cancel` of a run holding a check is sent by the starter's owner or a GM, and archives the run `cancelled` with the check `cancelled`.
-   It answers `check-closed` when the host run is no longer active or holds no check.
+   It answers `check-closed` when the run, read again under the claim, is no longer active or no longer holds a check.
    A non-GM's cancel of a damaged check answers `check-damaged`.
    A cancel of a check stored closed on a run that is still active resumes the close: it returns what the close had not returned, and archives the run.
    The reply's `refunded` is true only when every material and all the currency taken came back, and `partialRefund` is true when the check returns materials and some did not come back or may not have.
@@ -4165,14 +4165,16 @@ In this section the check is a crafting group check, and the opener is the user 
 3. A GM's cancel closes such a check in two steps.
    The first write moves the journal whole to `recoveredExecutionJournal` and deletes `executionJournal`, so no key of it survives the write.
    The second is the ordinary close, in its own journal, so a close that is retried never returns anything twice.
-4. What the close returns is read from the recovered journal, and only under the rule of § Group Check Materials, so nothing is returned once a stage or final roll is recorded:
-   - after an interrupted take, the stage's start record when the stage started, otherwise the rows the take applied and the confirmed part of one it was applying, each with its component identity, and the currency the take spent;
+   A close that is itself interrupted replaces the recovered journal with its own, which holds what it planned to return.
+4. What the close returns is read from the recovered journal, and under the rules of § Group Check Materials:
+   - after an interrupted take, when no stage or final roll is recorded, the stage's start record when the stage started, otherwise the rows the take applied and the confirmed part of one it was applying, each with its component identity, and the currency the take spent;
    - after an interrupted close, what that close planned to return, unless its return had begun;
-   - after an interrupted craft, nothing.
+   - after an interrupted craft, only what a failed craft still owed under the failure-consumption setting, when its own return had not begun.
 5. A reload during the craft settles the check by what the craft did:
    - when a result was made, the check reads `finished` and the run is archived with the status the craft's result gives;
-   - when a result write was still applying, nobody knows whether the item was made, so the check is closed `cancelled` and the reply says the close is uncertain;
    - when no result effect was applied, the check is closed `cancelled`.
+
+   When an item or currency write of the craft was still applying, nobody knows whether it landed, so the reply also says the close is uncertain.
 6. A close answers `detail.finished` when it settled the check as finished, `partialRefund` when it returns materials and some did not come back, and `detail.uncertain` when a write may or may not have landed.
 7. A reload after the completing roll is recorded and before the craft leaves the check open and complete, and a `finish` crafts once.
 8. A reload after the craft finds the run archived, so the check reads `finished` and a `finish` answers `check-closed`.

@@ -119,6 +119,8 @@ export function readSmith(ctx, { forge, runId }) {
           status: archived.status,
           checkStatus: archived.groupCheck?.status ?? null,
           contributions: archived.groupCheck?.contributions?.length ?? 0,
+          journal: archived.executionJournal?.intent?.kind ?? null,
+          recovered: archived.recoveredExecutionJournal?.intent?.trigger ?? null,
         },
       };
     },

@@ -2,7 +2,6 @@
  * A GM closing a crafting group check whose host run's journal was interrupted
  * (`data-models/spec.md` § Group Check Recovery), through the real Journal command service and
  * engine. The recipe spends two ore, and a `coinWorld` stage also 5 gp of a 20 gp wallet.
-
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -146,6 +145,57 @@ describe('a GM closing an interrupted take', () => {
     );
     const closed = await world.cancel(USERS.gm);
     assert.deepEqual([closed.refunded, Object.values(world.ore())], [true, [2]]);
+  });
+});
+
+/** A failing one-roll craft that owes its materials back, and stopped at the write whose journal holds `phase`. */
+async function cutFailedCraft(phase, faults = {}) {
+  const world = coinWorld(
+    { group: { help: { min: 0 } }, skills: { starter: -30 }, consumeOnFail: false },
+    faults
+  );
+  await world.start({ asked: [world.ana.uuid] });
+  assert.deepEqual([world.ore(), world.wallet], [{ 'smith-ore': 3 }, 15], 'set aside');
+  const point = reloadPoint(world, (journal) => journalPhases(journal).includes(phase));
+  await quiet(() => world.contribute(world.starter, 'final', USERS.p1));
+  assert.equal(point.reached(), true);
+  point.reload();
+  return world;
+}
+
+const closeFacts = ({ refunded, partialRefund, detail }) => [
+  refunded,
+  partialRefund,
+  detail.uncertain,
+];
+
+describe('a GM closing a failed craft that owes its materials back', () => {
+  it('returns them, and the coin, when the craft had not begun to', async () => {
+    const world = await cutFailedCraft('refundStageConsumption:planned');
+    const closed = await world.cancel(USERS.gm);
+    assert.deepEqual(closeFacts(closed), [true, false, false]);
+    assert.deepEqual([world.ore(), world.wallet], [{ 'smith-ore': 5 }, 20]);
+  });
+
+  it('returns nothing and says so when the craft had begun to', async () => {
+    const world = await cutFailedCraft('refundStageConsumption:applying');
+    const closed = await world.cancel(USERS.gm);
+    assert.deepEqual(closeFacts(closed), [false, true, true]);
+    assert.deepEqual([world.ore(), world.wallet], [{ 'smith-ore': 3 }, 15]);
+  });
+
+  it('returns nothing more when the craft had returned them', async () => {
+    const world = await cutFailedCraft('awardResults:applied');
+    const closed = await world.cancel(USERS.gm);
+    assert.deepEqual(closeFacts(closed), [true, false, false]);
+    assert.deepEqual([world.ore(), world.wallet], [{ 'smith-ore': 5 }, 20]);
+  });
+
+  it('says so when the craft could not refund the coin', async () => {
+    const world = await cutFailedCraft('awardResults:applied', { refundFails: true });
+    const closed = await world.cancel(USERS.gm);
+    assert.deepEqual(closeFacts(closed), [false, true, true]);
+    assert.deepEqual([world.ore(), world.wallet], [{ 'smith-ore': 5 }, 15]);
   });
 });
 

@@ -103,21 +103,35 @@ function takeSettlement(journal, { returning, prepared }) {
 }
 
 /**
+ * What a failed craft still owes under the failure-consumption setting: its own return of the
+ * materials, whole while it has not begun, and uncertain once it has unless it all came back.
+ */
+function owedByFailure(journal) {
+  const refund = effectsOf(journal).find((effect) => effect.kind === 'refundStageConsumption');
+  if (refund?.phase === 'planned') {
+    const { items = [], currencySpends = [] } = refund.planned ?? {};
+    return { returning: true, rows: items, spends: currencySpends, uncertain: false };
+  }
+  const { restoreFailures, currencyRefunded } = refund?.receipt ?? {};
+  const whole = refund?.phase === 'applied' && !restoreFailures && currencyRefunded !== false;
+  return { returning: Boolean(refund), rows: [], spends: [], uncertain: Boolean(refund) && !whole };
+}
+
+/**
  * The settlement of an interrupted craft: finished when a result was made, with the status its
- * result gives; cancelled and uncertain while a result write was applying; cancelled otherwise.
+ * result gives, and cancelled otherwise. It is uncertain while any item or currency write was
+ * applying, and returns only what a failed craft still owes.
  */
 function craftSettlement(journal) {
-  const results = effectsOf(journal).filter((effect) => RESULT_KINDS.has(effect.kind));
-  const finalize = effectsOf(journal).find((effect) => effect.kind === 'finalizeCraftingStage');
-  const none = { returning: false, rows: [], spends: [] };
-  if (results.some((effect) => effect.phase === 'applying')) {
-    return { ...none, status: 'cancelled', uncertain: true };
-  }
-  if (results.some((effect) => effect.phase === 'applied')) {
-    const status = finalize?.planned?.succeeded === true ? 'succeeded' : 'failed';
-    return { ...none, status, closeReason: 'finished', uncertain: false };
-  }
-  return { ...none, status: 'cancelled', uncertain: false };
+  const effects = effectsOf(journal);
+  const finalize = effects.find((effect) => effect.kind === 'finalizeCraftingStage');
+  const made = effects.some((e) => RESULT_KINDS.has(e.kind) && e.phase === 'applied');
+  const cutOff = effects.some((e) => e !== finalize && e.phase === 'applying');
+  const owed = owedByFailure(journal);
+  const settlement = { ...owed, uncertain: owed.uncertain || cutOff };
+  if (!made) return { ...settlement, status: 'cancelled' };
+  const status = finalize?.planned?.succeeded === true ? 'succeeded' : 'failed';
+  return { ...settlement, status, closeReason: 'finished' };
 }
 
 /** The settlement an interrupted close left: its own intent, and its return unless that began. */
