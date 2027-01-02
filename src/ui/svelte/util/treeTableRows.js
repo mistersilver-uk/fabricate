@@ -1,5 +1,5 @@
 /**
- * `TreeTable`'s row model: a caller's flat rows as a two-level tree in drawn order, the rows a
+ * `TreeTable`'s row model: a caller's flat rows as a tree two or three levels deep in drawn order, the rows a
  * collapse leaves showing, and what each navigation key does. Plain data in, plain data out.
  */
 
@@ -16,13 +16,15 @@ export function idSetOf(list) {
 
 /**
  * The tree in drawn order: each level-1 row in the order given, followed by its children in the
- * order given. A row that is not a plain object, or whose `id` is blank or repeats an earlier one,
- * is dropped. A row draws at level 2 only when its `parentId` names another row that has no
- * parent of its own; any other row draws at level 1. Each node is `{ id, parentId, level, row,
- * childIds, posinset, setsize, last }`, `parentId` `''` at level 1, and `last` true on a
- * parent's last child.
+ * order given, each followed by its own. A row that is not a plain object, or whose `id` is blank
+ * or repeats an earlier one, is dropped. A row draws at level n + 1 when its parents reach a row
+ * with no parent of its own in n steps, n under `depth`, 2 unless `depth` is 3; any other row, one
+ * in a loop of parents included, draws at level 1. Each node is `{ id, parentId, level, row,
+ * childIds, posinset, setsize, last }`, `parentId` `''` at level 1, and `last` true on a parent's
+ * last child.
  */
-export function treeNodesOf(rows) {
+export function treeNodesOf(rows, depth = 2) {
+  const deepest = depth === 3 ? 3 : 2;
   const kept = new Map();
   for (const row of Array.isArray(rows) ? rows : []) {
     const id = isPlainObject(row) ? idText(row.id) : '';
@@ -32,36 +34,40 @@ export function treeNodesOf(rows) {
     const parentId = idText(kept.get(id).parentId);
     return parentId && kept.has(parentId) ? parentId : '';
   };
-  const parentOf = (id) => {
-    const parentId = ownParent(id);
-    return parentId && !ownParent(parentId) ? parentId : '';
+  // A row's level is one more than the steps its parents take to reach a row with no parent.
+  const levelOf = (id) => {
+    let at = id;
+    for (let level = 1; level <= deepest; level += 1) {
+      at = ownParent(at);
+      if (!at) return level;
+    }
+    return 1;
   };
   const childrenOf = new Map();
   const roots = [];
   for (const id of kept.keys()) {
-    const parentId = parentOf(id);
-    const siblings = childrenOf.get(parentId);
+    const parentId = levelOf(id) > 1 ? idText(kept.get(id).parentId) : '';
     if (!parentId) roots.push(id);
-    else if (siblings) siblings.push(id);
+    else if (childrenOf.has(parentId)) childrenOf.get(parentId).push(id);
     else childrenOf.set(parentId, [id]);
   }
-  const node = (id, parentId, index, siblings) => ({
-    id,
-    parentId,
-    level: parentId ? 2 : 1,
-    row: kept.get(id),
-    childIds: parentId ? [] : (childrenOf.get(id) ?? []),
-    posinset: index + 1,
-    setsize: siblings.length,
-    last: Boolean(parentId) && index === siblings.length - 1,
-  });
-  return roots.flatMap((id, index) => {
+  const walk = (id, parentId, index, siblings) => {
     const children = childrenOf.get(id) ?? [];
     return [
-      node(id, '', index, roots),
-      ...children.map((childId, at) => node(childId, id, at, children)),
+      {
+        id,
+        parentId,
+        level: levelOf(id),
+        row: kept.get(id),
+        childIds: children,
+        posinset: index + 1,
+        setsize: siblings.length,
+        last: Boolean(parentId) && index === siblings.length - 1,
+      },
+      ...children.flatMap((childId, at) => walk(childId, id, at, children)),
     ];
-  });
+  };
+  return roots.flatMap((id, index) => walk(id, '', index, roots));
 }
 
 /**
@@ -84,12 +90,17 @@ export function toggledIds(ids, id, present) {
   return next;
 }
 
-/** The nodes drawn while `openIds` are open: a child shows only while its parent is open. */
+/** The nodes drawn while `openIds` are open: a child shows only while its parent shows and is open. */
 export function shownNodesOf(nodes, openIds) {
-  return nodes.filter((node) => !node.parentId || openIds.has(node.parentId));
+  const shown = new Set();
+  return nodes.filter((node) => {
+    const drawn = !node.parentId || (openIds.has(node.parentId) && shown.has(node.parentId));
+    if (drawn) shown.add(node.id);
+    return drawn;
+  });
 }
 
-/** Whether a node opens and closes: a level-1 row with at least one child. */
+/** Whether a node opens and closes: a row with at least one child. */
 export const isParent = (node) => Boolean(node) && node.childIds.length > 0;
 
 const STEPS = Object.freeze({ ArrowDown: 1, ArrowUp: -1 });

@@ -86,6 +86,61 @@ describe('treeNodesOf', () => {
   });
 });
 
+describe('treeNodesOf at depth 3', () => {
+  const DEEP = Object.freeze([
+    { id: 'parts', label: 'Creature parts' },
+    { id: 'wax', parentId: 'parts', label: 'Beeswax' },
+    { id: 'hides', parentId: 'parts', label: 'Hides' },
+    { id: 'leather', parentId: 'hides', label: 'Leather' },
+    { id: 'strap', parentId: 'leather', label: 'Strap' },
+    { id: 'water', label: 'Water' },
+  ]);
+
+  it('files a grandchild under its parent at level 3, each parent followed by its own rows', () => {
+    const nodes = treeNodesOf(DEEP, 3);
+    assert.deepEqual(ids(nodes), ['parts', 'wax', 'hides', 'leather', 'strap', 'water']);
+    assert.deepEqual(
+      nodes.map((node) => [node.level, node.parentId, node.posinset, node.setsize, node.last]),
+      [
+        [1, '', 1, 3, false],
+        [2, 'parts', 1, 2, false],
+        [2, 'parts', 2, 2, true],
+        [3, 'hides', 1, 1, true],
+        [1, '', 2, 3, false],
+        [1, '', 3, 3, false],
+      ],
+      'a row a fourth level down draws at level 1'
+    );
+    assert.deepEqual(nodes[2].childIds, ['leather']);
+  });
+
+  it('keeps two levels at any other depth', () => {
+    const levels = (depth) => treeNodesOf(DEEP, depth).map((node) => node.level);
+    assert.deepEqual(levels(2), levels(undefined));
+    assert.deepEqual(levels('3'), levels(2));
+    assert.equal(levels(2).includes(3), false);
+  });
+
+  it('shows a grandchild only while its parent and that parent are open', () => {
+    const nodes = treeNodesOf(DEEP, 3);
+    assert.equal(ids(shownNodesOf(nodes, idSetOf(['hides']))).includes('leather'), false);
+    assert.equal(ids(shownNodesOf(nodes, idSetOf(['parts', 'hides']))).includes('leather'), true);
+  });
+
+  it('steps Left from a grandchild to its parent and Right into an open child', () => {
+    const nodes = treeNodesOf(DEEP, 3);
+    const open = idSetOf(['parts', 'hides']);
+    const shown = shownNodesOf(nodes, open);
+    const at = (id) => shown.findIndex((node) => node.id === id);
+    assert.deepEqual(treeKeyMove(shown, at('leather'), 'ArrowLeft', open), { focus: 'hides' });
+    assert.deepEqual(treeKeyMove(shown, at('hides'), 'ArrowRight', open), { focus: 'leather' });
+    assert.deepEqual(treeKeyMove(shown, at('hides'), 'ArrowLeft', open), {
+      toggle: 'hides',
+      expanded: false,
+    });
+  });
+});
+
 describe('openIdsOf and shownNodesOf', () => {
   const nodes = treeNodesOf(ROWS);
 

@@ -1480,6 +1480,33 @@
   width: calc(var(--fab-tree-table-lead) + var(--fab-tree-table-indent));
 }
 
+/* A three-level table's grandchild adds a second indent. A child that opens, and a child with a picture, which has no chevron and so no track to keep, step in by the indent instead. */
+.fabricate-tree-table .fabricate-tree-table-row.is-grandchild .fabricate-tree-table-gutter {
+  width: calc(var(--fab-tree-table-lead) + var(--fab-tree-table-indent) * 2);
+}
+
+.fabricate-tree-table .fabricate-tree-table-step {
+  flex: none;
+  width: var(--fab-tree-table-indent);
+}
+
+.fabricate-tree-table .fabricate-tree-table-row.is-grandchild .fabricate-tree-table-step {
+  width: calc(var(--fab-tree-table-indent) * 2);
+}
+
+/* A row with a picture stacks its note under its name, so the row grows past its height to hold both. */
+.fabricate-tree-table .fabricate-tree-table-stack {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  padding-block: var(--fab-space-1);
+}
+
+.fabricate-tree-table .fabricate-tree-table-stack > .fabricate-tree-table-sub {
+  max-width: none;
+}
+
 .fabricate-tree-table .fabricate-tree-table-label {
   /* The label gives up width long before the state word beside it, which then shrinks only once the label has none to give. */
   flex: 0 1000 auto;
@@ -1587,6 +1614,12 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* A ticked row with a picture is a chosen card: the selected wash behind the accent edge, with no bar. */
+.fabricate-tree-table .fabricate-tree-table-row.is-ticked {
+  background: var(--fab-surface-active);
+  box-shadow: inset 0 0 0 1px var(--fab-accent-border);
 }
 
 /* The selected row's 3px accent bar, an inset shadow over its edge so the row's geometry never moves. */
