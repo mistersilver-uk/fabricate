@@ -63,6 +63,110 @@ describe('a private contribution', () => {
   });
 });
 
+/** Every group check record `value` holds, at any depth, as text. */
+function recordsIn(value, found = []) {
+  if (value === null || typeof value !== 'object') return found;
+  for (const [key, entry] of Object.entries(value)) {
+    if (key === 'groupCheck' || key.endsWith('.groupCheck')) found.push(JSON.stringify(entry));
+    else recordsIn(entry, found);
+  }
+  return found;
+}
+
+/** A reply without the rolling character's own prepared roll, which is shown to its roller. */
+const beyondOwnRoll = (reply) => {
+  const {
+    check: _roll,
+    rollHandoff: _handoff,
+    promptDescriptor: _prompt,
+    prepareToken: _token,
+    ...rest
+  } = reply ?? {};
+  return rest;
+};
+
+/**
+ * Records every write the check makes: the group check records each actor flag write sends, each
+ * reply, and each replicated ledger state's recorded replies. Answers a scan of them all for
+ * secrets, by where they were written. A run's accepted terms are the starter's own, and a
+ * prepared roll and its prepare token are its roller's, so neither is scanned.
+ */
+function watchWrites(world) {
+  const written = [];
+  for (const actor of world.actors) {
+    for (const method of ['update', 'setFlag']) {
+      const real = actor[method];
+      actor[method] = async (...args) => {
+        for (const text of recordsIn(args)) written.push([`${actor.name}.${method}`, text]);
+        return real.apply(actor, args);
+      };
+    }
+  }
+  const ledger = () =>
+    world.ledger.readable.flatMap((state) =>
+      Object.values(state.requests ?? {}).map((entry) => ({
+        ...entry,
+        response: beyondOwnRoll(entry.response),
+      }))
+    );
+  const scan = () =>
+    [
+      ...written,
+      ...ledger().map((entry) => ['ledger', JSON.stringify(entry)]),
+      ...world.replies.map((reply) => ['reply', JSON.stringify(beyondOwnRoll(reply))]),
+    ].filter(([, text]) => SECRETS.some((secret) => text.includes(secret)));
+  return Object.assign(scan, { records: () => written.length });
+}
+
+const STAGED = { rollShape: 'stages', stages: [{ id: 'a' }, { id: 'b' }] };
+
+describe('every write of a check, cancels and staged checks included', () => {
+  const routed = (group, skills) => groupCraftWorld({ ...ROUTED, group, skills });
+  const cases = {
+    'a one-roll check refused once, then finished': async (world) => {
+      await world.start({ asked: [world.ana.uuid] });
+      await world.contribute(world.ana, `help:${world.ana.uuid}`, USERS.p2);
+      const execute = world.engine.executeVersionedStage;
+      world.engine.executeVersionedStage = async () => ({ success: false });
+      await world.contribute(world.starter, 'final', USERS.p1);
+      world.engine.executeVersionedStage = execute;
+      assert.equal((await world.finish()).detail.finished, true);
+    },
+    'a one-roll check cancelled after help': async (world) => {
+      await world.start({ asked: [world.ana.uuid] });
+      await world.contribute(world.ana, `help:${world.ana.uuid}`, USERS.p2);
+      assert.equal((await world.cancel()).success, true);
+    },
+    'a staged check finished by its last stage': async (world) => {
+      await world.start({});
+      await world.contribute(world.ana, 'stage:a', USERS.p2);
+      await world.contribute(world.starter, 'stage:b', USERS.p1);
+      assert.equal(world.historyRun().groupCheck.status, 'finished');
+    },
+    'a staged check with setAside off cancelled after a stage': async (world) => {
+      await world.start({});
+      await world.contribute(world.ana, 'stage:a', USERS.p2);
+      assert.equal((await world.cancel()).success, true);
+    },
+  };
+  const groups = {
+    'a one-roll check refused once, then finished': { help: { min: 1 } },
+    'a one-roll check cancelled after help': { help: { min: 1 } },
+    'a staged check finished by its last stage': STAGED,
+    'a staged check with setAside off cancelled after a stage': { ...STAGED, setAside: false },
+  };
+  for (const [label, run] of Object.entries(cases)) {
+    it(`carry no secret: ${label}`, async () => {
+      const world = routed(groups[label], { starter: 5, ana: 5 });
+      const scan = watchWrites(world);
+      await run(world);
+      assert.ok(world.ledger.readable.length > 0, 'the ledger was written');
+      assert.ok(scan.records() > 2, 'each record write was read');
+      assert.deepEqual(scan(), []);
+    });
+  }
+});
+
 describe('the records and replies of a whole check', () => {
   it('carry no private formula, private evaluation or outcome id', async () => {
     const world = groupCraftWorld({ ...ROUTED, group: { help: { min: 1 } }, skills: { ana: 5 } });
