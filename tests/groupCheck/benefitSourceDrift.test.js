@@ -14,13 +14,13 @@ import { countPlacementTerms } from '../../src/systems/countDisplayEvidence.js';
 import { executedCheckDisplay, sanitizeTargetTerms } from '../../src/ui/presenters/checkDisplay.js';
 import { checkEvidenceRows } from '../../src/ui/presenters/checkEvidenceRows.js';
 import { countEvaluation } from '../helpers/countFixtures.js';
-import { createKeyedI18n, mentions } from '../helpers/localizedCopy.js';
+import { createKeyedI18n } from '../helpers/localizedCopy.js';
 
 const COUNT = countEvaluation();
 const scalar = (source) => ({ source, label: source, form: 'scalar', value: 1 });
 
-/** The Target row of a roll-under result whose only benefit is one point from `source`. */
-function targetRow(source) {
+/** The Target row text of a roll-under result with one point from `source`, or none when null. */
+function targetRowText(source) {
   const display = executedCheckDisplay({
     data: {
       product: 'sum',
@@ -31,11 +31,12 @@ function targetRow(source) {
       margin: 0,
       targetTerms: [
         { kind: 'anchor', value: 10 },
-        { kind: 'benefit', value: 1, source },
+        ...(source ? [{ kind: 'benefit', value: 1, source }] : []),
       ],
     },
   });
-  return checkEvidenceRows(display, createKeyedI18n().localize).find(({ id }) => id === 'target');
+  const rows = checkEvidenceRows(display, createKeyedI18n({ fillSlots: true }).localize);
+  return rows.find(({ id }) => id === 'target')?.text ?? '';
 }
 
 describe('the benefit source lists', () => {
@@ -60,10 +61,10 @@ describe('the benefit source lists', () => {
       );
       const [term] = sanitizeTargetTerms([{ kind: 'benefit', value: 1, source }]);
       assert.equal(term.source, source, 'the target-term allowlist keeps it');
-      const row = targetRow(source);
-      assert.ok(
-        mentions(row.text, 'FABRICATE.Check.Evidence.TargetTerms'),
-        'a benefit group names it'
+      assert.notEqual(
+        targetRowText(source),
+        targetRowText(null),
+        `no Target row benefit group names ${source}, so its point is left off the row`
       );
     });
   }
