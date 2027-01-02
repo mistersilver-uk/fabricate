@@ -1,9 +1,6 @@
 /**
- * The host run's check described for the character making a group roll (`resolution-modes/
- * spec.md` § Group Check Rolls): their own roll data, modifiers, pool and held Tools, graded
- * against the starter's anchor. The stage's modifier subset, any forced disadvantage and the
- * help by modifier a final roll takes are read from the Open Group Check record, never from the
- * request.
+ * The host run's check described for a group roller (`resolution-modes/spec.md` § Group Roll
+ * Description): their own roll data and Tools, the starter's anchor, and the record's terms.
  */
 import { resolveRunRecipe } from '../runTerms.js';
 import { describeVersionedCheck } from '../versionedCheckDescriptor.js';

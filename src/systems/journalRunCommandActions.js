@@ -3,6 +3,7 @@ import {
   GROUP_COMMAND_ACTIONS,
   groupBoundOperation,
   hostRunRefusal,
+  releasesGroupRoll,
   validGroupRequest,
 } from './groupCheck/groupCommandGuard.js';
 import { validTakeActionRequest } from './iterative/iterativeJournalOperation.js';
@@ -40,7 +41,7 @@ export const lookupRun = async (operation, actor, request) =>
 
 /** The operation a command's grants and prepare token are bound to. */
 export const boundOperation = (request, run) =>
-  request.action === 'releaseCheck'
+  request.action === 'releaseCheck' && !releasesGroupRoll(request)
     ? releasedAction(request.payload)
     : groupBoundOperation(request, run);
 

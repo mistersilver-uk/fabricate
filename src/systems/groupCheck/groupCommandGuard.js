@@ -1,8 +1,6 @@
 /**
  * The Journal run actions of an Open Group Check and the guard on its host run, the starter's run
- * that carries `groupCheck` (`data-models/spec.md` § Group Check Commands). `contribute` and
- * `decline` are addressed to the rolling character's own actor, and name the host actor in
- * `payload.host.actorUuid` and the host run in `runId`.
+ * that carries `groupCheck` (`data-models/spec.md` § Group Check Commands).
  */
 import { validText } from '../journalRunReply.js';
 
@@ -22,6 +20,7 @@ export const GROUP_COMMAND_REFUSALS = Object.freeze({
   checkOpen: 'group-check-open',
   tokenActor: 'token-actor-refused',
   hostNotFound: 'host-not-found',
+  worldTimeUnknown: 'world-time-unknown',
 });
 
 /** A group refusal as a command reply; `detail` is present only when given. */
@@ -31,13 +30,24 @@ export const groupRefusal = (reason, detail = null) => ({
   ...(detail && { detail }),
 });
 
-/** The actions addressed across runs, which the host run's revision does not bind. */
-const UNBOUND_ACTIONS = new Set(['contribute', 'decline', 'finish']);
-export const bindsRunRevision = (request) => !UNBOUND_ACTIONS.has(request?.action);
+/** Whether `request` releases the prepare token of a closed group roll prompt. */
+export const releasesGroupRoll = (request) =>
+  request?.action === 'releaseCheck' && request.payload?.releases === 'contribute';
 
-/** The actions that name a host run they are not addressed to. */
+/** The actions the host run's revision does not bind. */
+const UNBOUND_ACTIONS = new Set(['contribute', 'decline', 'finish']);
+export const bindsRunRevision = (request) =>
+  !UNBOUND_ACTIONS.has(request?.action) && !releasesGroupRoll(request);
+
+/** The requests that name a host run they are not addressed to. */
 export const addressedAcrossRuns = (request) =>
-  request?.action === 'contribute' || request?.action === 'decline';
+  request?.action === 'contribute' || request?.action === 'decline' || releasesGroupRoll(request);
+
+/** The host and key a closed group roll prompt's release carries; nothing for another command. */
+export const releaseScope = (command) =>
+  command?.action === 'contribute'
+    ? { host: command.payload?.host, contributionKey: command.payload?.contributionKey }
+    : {};
 
 export const holdsGroupCheck = (run) => run != null && run.groupCheck != null;
 
@@ -57,7 +67,8 @@ export function parseContributionKey(key, actorUuid) {
 
 /** A group action is a crafting command, and a contribute or decline names its host and key. */
 export function validGroupRequest(request) {
-  if (!GROUP_COMMAND_ACTIONS.includes(request?.action)) return true;
+  const release = releasesGroupRoll(request);
+  if (!GROUP_COMMAND_ACTIONS.includes(request?.action) && !release) return true;
   if (request.runType !== 'crafting') return false;
   if (!addressedAcrossRuns(request)) return true;
   if (!validText(request.payload?.host?.actorUuid)) return false;
@@ -66,12 +77,12 @@ export function validGroupRequest(request) {
 }
 
 /**
- * The operation a command's grants and prepare token bind. A contribute binds the host run's check
- * id, its key, whether the record forces disadvantage on it and, on a final roll, the help by
- * modifier it takes, so a preparation never settles another check or slot, and one made before a
- * forcing roll or a modifier help landed is prepared again.
+ * The operation a contribute's grants and prepare token bind, and its release: the check, key,
+ * forced disadvantage and final-roll modifier help, so a moved record prepares again.
  */
 export function groupBoundOperation(request, run) {
+  if (releasesGroupRoll(request))
+    return groupBoundOperation({ ...request, action: 'contribute' }, run);
   if (request.action !== 'contribute') return request.action;
   const parsed = parseContributionKey(request.payload?.contributionKey, request.actorUuid);
   const check = normalizeOpenGroupCheck(run?.groupCheck);

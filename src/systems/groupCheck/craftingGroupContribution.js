@@ -4,12 +4,10 @@
  */
 import { helperOutcome, helpRollAdds, helpTargetAnchor } from './openCheckRulesHelp.js';
 
-const PRIVATE_ROLL_MODES = new Set(['gmroll', 'blindroll', 'selfroll']);
-
-/** A roll is private when its check was secret to the roller or its roll mode hides it. */
+/** A roll is private unless it reports itself as not secret and rolled in `publicroll`. */
 export function isPrivateGroupRoll(result) {
   const visibility = result?.visibility ?? {};
-  return visibility.secret === true || PRIVATE_ROLL_MODES.has(visibility.rollMode);
+  return !(visibility.secret === false && visibility.rollMode === 'publicroll');
 }
 
 /**

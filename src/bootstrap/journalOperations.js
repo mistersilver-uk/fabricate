@@ -21,6 +21,7 @@ import { withCircumstanceContribution } from '../systems/iterative/circumstanceC
 import { withIterativeOperations } from '../systems/iterative/iterativeJournalOperation.js';
 import { JOURNAL_RUN_REFUSALS } from '../systems/iterative/iterativeRefusals.js';
 import { setJournalWriteProgressSink } from '../systems/journalEffectSequence.js';
+import { redactedCheckDescriptor } from '../systems/journalPromptRedaction.js';
 import { createFoundryJournalRunAuthority } from '../systems/journalRunAuthority.js';
 import {
   createGatheringJournalRunOperations,
@@ -335,20 +336,6 @@ function buildRunStartOperations(fabricate) {
   };
 }
 
-/**
- * A count check's wording keys, which choose the bonus help and modifier note; its pool,
- * threshold, die, face rules and required count stay out of a redacted prompt.
- */
-function countPromptWording(prompt) {
-  if (prompt?.product !== 'count') return {};
-  return {
-    product: 'count',
-    direction: prompt.direction === 'under' ? 'under' : 'over',
-    comparison: prompt.comparison === 'exceed' ? 'exceed' : 'meet',
-    modifierDestination: prompt.modifierDestination === 'threshold' ? 'threshold' : 'pool',
-  };
-}
-
 /** The check legs: what the GM describes to the initiator, and how a decision is graded. */
 function buildCheckOperations(fabricate, authorizeRollHandoff) {
   return {
@@ -382,20 +369,8 @@ function buildCheckOperations(fabricate, authorizeRollHandoff) {
         sender,
         privateEvaluation: descriptor.privateEvaluation,
       });
-      if (visible) return descriptor;
-      // The engine describes the check on the GM. Only the attested initiator's
-      // entitlement permits its subject or modifiers to enter the initial reply.
-      // An unnamed descriptor uses the local prompt's generic check title.
-      return {
-        ...descriptor,
-        publicPrompt: {
-          allowsSituationalModifier: descriptor.publicPrompt?.allowsSituationalModifier === true,
-          allowAdvantage: descriptor.publicPrompt?.allowAdvantage === true,
-          advantageOffer: publicAdvantageOffer(descriptor.publicPrompt?.advantageOffer),
-          offerSituationalBonus: descriptor.publicPrompt?.offerSituationalBonus !== false,
-          ...countPromptWording(descriptor.publicPrompt),
-        },
-      };
+      // Only the attested initiator's entitlement lets the subject into the initial reply.
+      return visible ? descriptor : redactedCheckDescriptor(descriptor);
     },
     evaluateCheck: async ({ actor, privateEvaluation, decision, sender }) => {
       const componentSourceActors =
@@ -617,7 +592,6 @@ function createCraftingJournalOperations(fabricate, getService) {
   };
 }
 
-/** The live world the group check legs read: its actors, parties, world time and run grants. */
 /** Whether `sender` may see the recipe `recipeId` crafting as `actor` from those sources. */
 function recipeVisibleTo(fabricate, { sender, actor, componentSourceActors, recipeId }) {
   if (sender?.isGM === true) return true;
@@ -633,6 +607,7 @@ function recipeVisibleTo(fabricate, { sender, actor, componentSourceActors, reci
   return Boolean(visible?.some?.((candidate) => candidate?.recipe?.id === recipe.id));
 }
 
+/** The live world the group check legs read: its actors, parties, world time and run grants. */
 function craftingGroupDeps(fabricate, getService) {
   return {
     runManager: () => fabricate.craftingRunManager,

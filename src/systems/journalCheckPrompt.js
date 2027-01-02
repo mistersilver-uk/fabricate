@@ -3,6 +3,7 @@
  * no timeout, the settle under the one-use prepare token, and the fresh preparation that keeps a
  * token refused in the meantime from costing the player their roll.
  */
+import { releaseScope } from './groupCheck/groupCommandGuard.js';
 import { safeRollDecision } from './journalPreparedCheck.js';
 import { decisionStandsFor } from './preparedDecisionPolicy.js';
 
@@ -31,7 +32,7 @@ export async function settlePromptedCheck(
       await sendCommand({
         ...command,
         action: 'releaseCheck',
-        payload: { ...token, releases: command.action },
+        payload: { ...releaseScope(command), ...token, releases: command.action },
       });
       return { success: false, cancelled: true, reason: 'roll-cancelled' };
     }

@@ -1,8 +1,6 @@
 /**
- * The participation rules applied to one command on an Open Group Check (`data-models/spec.md`
- * § Group Check Participation). The command authorizer runs them under the claim before any roll,
- * and the commit runs them again on the host run it re-reads; each run derives the eligible
- * characters afresh from the live actors and parties.
+ * The participation rules applied to one group command (`data-models/spec.md` § Group Check
+ * Participation), before any roll and again at the commit, over the live actors and parties.
  */
 import { GROUP_COMMAND_REFUSALS, groupRefusal, parseContributionKey } from './groupCommandGuard.js';
 import { isDamagedGroupCheck, normalizeOpenGroupCheck } from './openCheck.js';
@@ -34,15 +32,15 @@ function ruleRefusal(action, context, parsed) {
 }
 
 /**
- * A refusal; `already-contributed` names the total stored at the requested key, or, for a
- * decline, at the character's first contribution.
+ * A refusal; `already-contributed` names the total of a public contribution at the requested key,
+ * or, for a decline, at the character's first contribution. A private total is never repeated.
  */
 function refusalFor(code, check, actorUuid, parsed) {
   if (code !== 'already-contributed') return groupRefusal(code);
   const own = check.contributions.find((entry) =>
     parsed ? entry.key === parsed.key : entry.actorUuid === actorUuid
   );
-  return groupRefusal(code, own ? { total: own.total } : null);
+  return groupRefusal(code, own && own.private !== true ? { total: own.total } : null);
 }
 
 /**
