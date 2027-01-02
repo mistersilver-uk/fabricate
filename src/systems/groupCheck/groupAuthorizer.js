@@ -2,6 +2,7 @@
  * The participation rules applied to one group command (`data-models/spec.md` § Group Check
  * Participation), before any roll and again at the commit, over the live actors and parties.
  */
+import { recoveryPending } from './craftingGroupRecovery.js';
 import { GROUP_COMMAND_REFUSALS, groupRefusal, parseContributionKey } from './groupCommandGuard.js';
 import { isDamagedGroupCheck, normalizeOpenGroupCheck } from './openCheck.js';
 import {
@@ -12,10 +13,6 @@ import {
   isCheckComplete,
   stageRollRefusal,
 } from './openCheckRules.js';
-
-/** Whether the run's execution journal is mid-operation or needs recovery, as after a lost take. */
-export const journalUnsettled = (run) =>
-  run?.executionJournal != null && run.executionJournal.status !== 'committed';
 
 /** The rule a contribution's key answers to. */
 function contributionRefusal(context, parsed) {
@@ -70,7 +67,10 @@ export function groupCommandRefusal({
   }
   if (!starter) return groupRefusal(GROUP_COMMAND_REFUSALS.hostNotFound);
   if (run?.groupCheck == null) return groupRefusal('check-closed');
-  if (journalUnsettled(run)) return groupRefusal(GROUP_COMMAND_REFUSALS.recovering);
+  // An archived run keeps its recovered journal; only an active one waits on a GM's close.
+  if (runActive === true && recoveryPending(run)) {
+    return groupRefusal(GROUP_COMMAND_REFUSALS.recovering);
+  }
   const starterUuid = starter.uuid;
   const check = normalizeOpenGroupCheck(run.groupCheck, { starterUuid });
   const settings = isDamagedGroupCheck(check) ? null : check.settings;

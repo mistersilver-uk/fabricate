@@ -1,27 +1,21 @@
 /**
  * Each end state a GM reload can leave a crafting group check in (`data-models/spec.md` § Group
  * Check Recovery), stopped there, reconciled as the recovery screen does, and resumed.
+ *
+ * Each fault is an actor write of the host run, which `groupCraftWorld` stores as Foundry does,
+ * deep-merged. `foundryAuthorityFixture` models the claim ledger's Journal Entry documents
+ * instead, so it would add nothing here: a reconcile reaches the runs through the same
+ * `reconstructExecutions` seam that the world's replicated ledger installs.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import {
-  normalizeOpenGroupCheck,
-  openGroupCheckStatus,
-} from '../../src/systems/groupCheck/openCheck.js';
+import { normalizeOpenGroupCheck } from '../../src/systems/groupCheck/openCheck.js';
 
 import { groupCraftWorld, USERS } from './groupCraftWorld.js';
+import { journalPhases, once, quiet } from './groupFaults.js';
 
 const STAGED = { rollShape: 'stages', stages: [{ id: 'a' }, { id: 'b' }] };
-
-/** `fn` once in place of `object[method]`, then the method as it was. */
-function once(object, method, fn) {
-  const real = object[method];
-  object[method] = async (...args) => {
-    object[method] = real;
-    return fn(...args);
-  };
-}
 
 describe('a reload during the take', () => {
   it('refuses rolls with check-recovering until a GM closes the check, returning nothing untaken', async () => {
@@ -69,18 +63,35 @@ describe('a reload after the completing roll is recorded, before the craft', () 
   });
 });
 
-describe('a reload after the craft', () => {
-  it('finds the run archived and the check finished, and crafts nothing more', async () => {
-    const world = groupCraftWorld({ group: { help: { min: 0 } }, skills: { starter: 10 } });
-    await world.start({ asked: [world.ana.uuid] });
-    await world.contribute(world.starter, 'final', USERS.p1);
-    await world.reconcile();
-    const archived = world.historyRun();
-    assert.equal(archived.groupCheck.status, 'finished');
-    // A record the archive write left open still reads finished, because its run is not active.
-    const stillOpen = { ...archived.groupCheck, status: 'open', closedAt: null, closeReason: null };
-    assert.equal(openGroupCheckStatus(stillOpen, { runActive: false }), 'finished');
-    assert.equal((await world.finish(USERS.gm)).reason, 'check-closed');
-    assert.equal(world.blades(), 1);
-  });
+describe('a reload after the craft made its result, before the archive', () => {
+  for (const setAside of [true, false]) {
+    it(`closes as finished with the craft's own status, returning nothing (setAside ${setAside})`, async () => {
+      const world = groupCraftWorld({
+        group: { help: { min: 0 }, setAside },
+        skills: { starter: 10 },
+      });
+      await world.start({ asked: [world.ana.uuid] });
+      once(world.manager, 'completeRun', () => {
+        throw new Error('the GM reloaded');
+      });
+      const cut = await quiet(() => world.contribute(world.starter, 'final', USERS.p1));
+      assert.equal(cut.success, false);
+      await world.reconcile();
+      assert.deepEqual(journalPhases(world.hostRun().executionJournal).slice(0, 2), [
+        'awardResults:applied',
+        'finalizeCraftingStage:applying',
+      ]);
+      assert.equal((await world.finish()).reason, 'check-recovering');
+      const closed = await world.cancel(USERS.gm);
+      assert.deepEqual(
+        [closed.success, closed.detail.finished, closed.refunded],
+        [true, true, false]
+      );
+      assert.deepEqual([world.blades(), world.ore()], [1, { 'smith-ore': 3 }]);
+      const archived = world.historyRun();
+      assert.deepEqual([archived.status, archived.groupCheck.status], ['succeeded', 'finished']);
+      assert.equal((await world.finish(USERS.gm)).reason, 'check-closed');
+      assert.equal(world.blades(), 1, 'nothing more is crafted');
+    });
+  }
 });
