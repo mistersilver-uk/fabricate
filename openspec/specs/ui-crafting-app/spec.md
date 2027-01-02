@@ -1214,7 +1214,8 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
     The tiles, the alternatives chooser and the essence pool all open inside this one card, beneath the tiles.
   - This craft will use lists a row per planned item with its art, name, "You own N." and the quantity, and a row whose quantity exceeds what is held says how many more are needed.
   - Tools lists a row per required tool with its availability chip, and an "Any one of" group marks each alternative Have or Missing; every such chip carries a check or a cross.
-  - An alternative needing several Tools together is a nested well labelled "All of these together", holding the option's own Have or Missing chip and one row per Tool, each with its own Have or Missing, and the option is Have only when every Tool is.
+  - An alternative needing several Tools together is a nested well named by its Tools, headed by one row of the layer-group glyph, "All of these together" and the option's own Have or Missing chip at the end, over one row per Tool, each with its own Have or Missing, and the option is Have only when every Tool is.
+  - When the section holds one requirement and it is a group of several options, the heading reads "Tools (any one of)" and the options sit directly in the card with no inner well.
     A tool with details opens them.
   - A recipe routed by ingredients draws its set selector above these sections, in a card headed "Ingredient options" with the routing hint beside the heading.
 - The iterative recipe body has two faces.

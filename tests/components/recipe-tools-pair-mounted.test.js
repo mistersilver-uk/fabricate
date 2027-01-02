@@ -204,4 +204,61 @@ describe('the Tools section draws and edits Tools needed together', () => {
       'a Tool in the pair is not offered'
     );
   });
+
+  it('announces in tools, not requirements, when an option is made, dissolved or split', async () => {
+    const said = (view) => view.root.querySelector('[data-recipe-tools-announce]').textContent;
+    const made = await mountScope({
+      toolIds: [],
+      toolAlternatives: [{ id: 'g1', toolIds: ['t1', 't2'] }],
+    });
+    made
+      .card('g1')
+      .querySelectorAll('[data-recipe-option]')[1]
+      .querySelector('.manager-recipe-or-trigger')
+      .click();
+    await wait(300);
+    assert.match(said(made), /AllOf\.ToolNow/u);
+    assert.doesNotMatch(said(made), /AllOf\.Now\b/u);
+    harness.remount();
+
+    const lone = await mountScope({
+      toolIds: [],
+      toolAlternatives: [{ id: 'g1', toolIds: [], allOf: [PAIR] }],
+    });
+    lone
+      .box('g1')
+      .querySelectorAll('[data-recipe-all-of-part]')[1]
+      .querySelector('[data-recipe-remove]')
+      .click();
+    await wait(300);
+    assert.match(said(lone), /AllOf\.ToolDissolvedLone/u);
+    harness.remount();
+
+    const split = await mountScope({
+      toolIds: [],
+      toolAlternatives: [{ id: 'g1', toolIds: ['t1'], allOf: [PAIR] }],
+    });
+    split.card('g1').querySelector(':scope [data-recipe-option] [data-recipe-remove]').click();
+    await settle();
+    assert.match(said(split), /AllOf\.ToolSplit/u);
+  });
+
+  it('drops the rows still being named when the section is reused for another scope', async () => {
+    const view = await mountScope({ toolIds: [], scopeKey: 'recipe-a' });
+    view.root.querySelector('[data-recipe-add="tool"]').click();
+    await settle();
+    const rows = () => view.root.querySelectorAll('[data-recipe-option]').length;
+    assert.equal(rows(), 1, 'the new row waits for its Tool');
+    await harness.setProps({ scopeKey: 'recipe-b', toolIds: [], toolAlternatives: [] });
+    await settle();
+    assert.equal(rows(), 0, 'the next recipe opens without it');
+    await harness.setProps({ scopeKey: 'recipe-b', idPrefix: 'step-2-' });
+    await settle();
+    view.root.querySelector('[data-recipe-add="tool"]').click();
+    await settle();
+    assert.equal(rows(), 1);
+    await harness.setProps({ idPrefix: 'step-3-' });
+    await settle();
+    assert.equal(rows(), 0, 'and so does the next step');
+  });
 });

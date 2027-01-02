@@ -17,7 +17,9 @@
 <script>
   import Chip from '../../../components/Chip.svelte';
   import ListRow from '../../../components/ListRow.svelte';
+  import Kicker from '../../../components/Kicker.svelte';
   import Well from '../../../components/Well.svelte';
+  import { ALL_OF_GLYPH, joinAllOfNames } from '../../../../presenters/allOfJoin.js';
   import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
   import { localize } from '../../../util/foundryBridge.js';
   import { statusChipTone } from '../../../util/statusChipTone.js';
@@ -35,6 +37,22 @@
   import IoSection from './IoSection.svelte';
 
   let { tools = [], stepId = '', nested = false } = $props();
+
+  // One requirement that is a group of several options is the whole section's question, so the
+  // heading asks it and the options sit directly in the card.
+  const soleGroup = $derived(tools.length === 1 && tools[0]?.alternatives?.length > 1);
+  const sectionLabel = $derived(
+    localize(
+      soleGroup ? 'FABRICATE.App.Crafting.Io.ToolsAnyOfOne' : 'FABRICATE.App.Crafting.Io.Tools'
+    )
+  );
+  const setName = (option) =>
+    localize('FABRICATE.App.Crafting.Io.AllOfTogetherNamed', {
+      names: joinAllOfNames(
+        option.members.map((member) => member.name),
+        (key, _fallback, data) => localize(key, data)
+      ),
+    });
 
   const host = getItemDetailsHost();
 
@@ -89,11 +107,16 @@
 
 {#snippet pair(option)}
   <Well
-    label={localize(TOOL_ALL_OF_KEY)}
+    role="group"
+    aria-label={setName(option)}
     data-io-tool-pair=""
     data-io-held={option.available ? 'true' : 'false'}
   >
-    <div class="crafting-io-pair-state">{@render heldChip(option)}</div>
+    <div class="crafting-io-pair-head">
+      <i class={ALL_OF_GLYPH} aria-hidden="true"></i>
+      <Kicker as="span">{localize(TOOL_ALL_OF_KEY)}</Kicker>
+      <span class="crafting-io-pair-state">{@render heldChip(option)}</span>
+    </div>
     <ul class="crafting-io-tool-list">
       {#each option.members as member, memberIndex (`${member.name}-${memberIndex}`)}
         <li data-io-tool-member="" data-io-held={member.available ? 'true' : 'false'}>
@@ -102,6 +125,18 @@
       {/each}
     </ul>
   </Well>
+{/snippet}
+
+{#snippet options(tool)}
+  {#each tool.alternatives as option, optionIndex (`${option.name}-${optionIndex}`)}
+    <li data-io-tool-option="" data-io-held={option.available ? 'true' : 'false'}>
+      {#if option.members?.length > 1}
+        {@render pair(option)}
+      {:else}
+        {@render row(option, heldChip)}
+      {/if}
+    </li>
+  {/each}
 {/snippet}
 
 {#snippet row(tool, chip)}
@@ -122,31 +157,31 @@
 {/snippet}
 
 {#if tools.length > 0}
-  <IoSection label={localize('FABRICATE.App.Crafting.Io.Tools')} {nested} group="tools">
-    <ul class="crafting-io-tool-list">
-      {#each tools as tool, index (tool.toolId ?? tool.componentId ?? `${tool.name}-${index}`)}
-        <li data-io-satisfied={tool.available ? 'true' : 'false'}>
-          {#if tool.alternatives?.length > 1}
-            <!-- An any-one-of requirement: each alternative, and which of them the crafter holds. -->
-            <Well label={localize(TOOL_ANY_ONE_OF_KEY)} data-io-tool-group="">
-              <ul class="crafting-io-tool-list">
-                {#each tool.alternatives as option, optionIndex (`${option.name}-${optionIndex}`)}
-                  <li data-io-tool-option="" data-io-held={option.available ? 'true' : 'false'}>
-                    {#if option.members?.length > 1}
-                      {@render pair(option)}
-                    {:else}
-                      {@render row(option, heldChip)}
-                    {/if}
-                  </li>
-                {/each}
-              </ul>
-            </Well>
-          {:else}
-            {@render row(tool, availability)}
-          {/if}
-        </li>
-      {/each}
-    </ul>
+  <IoSection label={sectionLabel} {nested} group="tools">
+    {#if soleGroup}
+      <div data-io-satisfied={tools[0].available ? 'true' : 'false'}>
+        <ul class="crafting-io-tool-list" data-io-tool-group="">
+          {@render options(tools[0])}
+        </ul>
+      </div>
+    {:else}
+      <ul class="crafting-io-tool-list">
+        {#each tools as tool, index (tool.toolId ?? tool.componentId ?? `${tool.name}-${index}`)}
+          <li data-io-satisfied={tool.available ? 'true' : 'false'}>
+            {#if tool.alternatives?.length > 1}
+              <!-- An any-one-of requirement: each alternative, and which of them the crafter holds. -->
+              <Well label={localize(TOOL_ANY_ONE_OF_KEY)} data-io-tool-group="">
+                <ul class="crafting-io-tool-list">
+                  {@render options(tool)}
+                </ul>
+              </Well>
+            {:else}
+              {@render row(tool, availability)}
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
   </IoSection>
 {/if}
 
@@ -160,9 +195,14 @@
     gap: var(--fab-space-chip);
   }
 
-  .crafting-io-pair-state {
+  .crafting-io-pair-head {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    gap: var(--fab-space-2);
     margin-bottom: var(--fab-space-2);
+  }
+
+  .crafting-io-pair-state {
+    margin-inline-start: auto;
   }
 </style>

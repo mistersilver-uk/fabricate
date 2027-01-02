@@ -65,7 +65,7 @@ describe('the Tools card draws a pair among the alternatives', () => {
       craftability: craftability({ toolStates: statesHolding('mortar') }),
     });
     const group = target.querySelector(':scope [data-io-group="tools"] [data-io-tool-group]');
-    const options = group.querySelectorAll(':scope > ul > [data-io-tool-option]');
+    const options = group.querySelectorAll(':scope > [data-io-tool-option]');
     assert.equal(options.length, 2, 'the single Tool and the pair');
     const pair = pairIn(target);
     assert.ok(pair, 'the pair is drawn as its own well');
@@ -116,10 +116,56 @@ describe('the Tools card draws a pair among the alternatives', () => {
     const target = await harness.mount({
       craftability: craftability({ toolStates: statesHolding('tongs') }),
     });
-    const options = target.querySelectorAll(
-      ':scope [data-io-tool-group] > ul > [data-io-tool-option]'
-    );
+    const options = target.querySelectorAll(':scope [data-io-tool-group] > [data-io-tool-option]');
     assert.deepEqual(heldOf(options), ['true', 'false']);
     assert.equal(pairIn(target).dataset.ioHeld, 'false');
+  });
+
+  it('heads a lone group with its question and draws its options in the card, with no inner well', async () => {
+    const target = await harness.mount({
+      craftability: craftability({ toolStates: statesHolding('mortar') }),
+    });
+    const section = target.querySelector(':scope [data-io-group="tools"]');
+    const group = section.querySelector('[data-io-tool-group]');
+    assert.equal(group.tagName, 'UL', 'the marker stays on the list');
+    assert.ok(!group.closest('.fab-well'), 'the options sit directly in the card');
+    assert.match(section.textContent, /Io\.ToolsAnyOfOne/u);
+    assert.doesNotMatch(section.textContent, /Io\.Tools(?!AnyOfOne)/u);
+  });
+
+  it('keeps the wells when the section holds several requirements', async () => {
+    const [group] = statesHolding('mortar');
+    const target = await harness.mount({
+      craftability: craftability({
+        toolStates: [{ name: 'Vise', available: true, toolId: 'vise' }, group],
+      }),
+    });
+    const wrapper = target.querySelector(':scope [data-io-group="tools"] [data-io-tool-group]');
+    assert.ok(wrapper.closest('.fab-well'), 'the group keeps its captioned well');
+    assert.doesNotMatch(
+      target.querySelector(':scope [data-io-group="tools"]').textContent,
+      /Io\.ToolsAnyOfOne/u
+    );
+  });
+
+  it('draws the set’s header as one row: glyph and label left, the set’s state right, named by its tools', async () => {
+    const target = await harness.mount({
+      craftability: craftability({ toolStates: statesHolding('mortar', 'alembic') }),
+    });
+    const pair = pairIn(target);
+    const head = pair.querySelector(':scope > .crafting-io-pair-head');
+    assert.ok(head, 'one header row inside the well');
+    assert.ok(head.querySelector(':scope > i.fa-layer-group'), 'the glyph leads the row');
+    assert.ok(
+      head.querySelector(':scope > .crafting-io-pair-state .manager-chip'),
+      'the chip ends it'
+    );
+    assert.ok(!pair.querySelector('.fab-well-label'), 'the well carries no label of its own');
+    assert.equal(pair.getAttribute('role'), 'group');
+    const name = pair.getAttribute('aria-label');
+    assert.ok(
+      name.includes('Mortar and Pestle') && name.includes('Alembic'),
+      'the tools tell sets apart'
+    );
   });
 });

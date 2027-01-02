@@ -20,7 +20,9 @@ const toolIdOf = (option) => option?.match?.toolId || null;
 const singlesOf = (scope) => (Array.isArray(scope?.toolIds) ? scope.toolIds : []);
 
 const PAIR = 'pair:';
-const isPair = (option) => Array.isArray(option?.allOf);
+/** Whether an option is an All-of option of parts. */
+export const isPairOption = (option) => Array.isArray(option?.allOf);
+const isPair = isPairOption;
 const pairOption = (entry) => ({
   ...(entry.id && { id: entry.id }),
   allOf: entry.toolIds.map(optionOf),

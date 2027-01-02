@@ -189,11 +189,17 @@
 
   // Converting or appending focuses the new part and says how many the option now holds.
   const now = (index, count) =>
-    localizeOr(
-      'FABRICATE.Admin.Manager.Recipe.AllOf.Now',
-      'Option {n} is now all of {count} requirements.',
-      { n: index + 1, count }
-    );
+    allOfSide === 'tool'
+      ? localizeOr(
+          'FABRICATE.Admin.Manager.Recipe.AllOf.ToolNow',
+          'Option {n} is now all of {count} tools.',
+          { n: index + 1, count }
+        )
+      : localizeOr(
+          'FABRICATE.Admin.Manager.Recipe.AllOf.Now',
+          'Option {n} is now all of {count} requirements.',
+          { n: index + 1, count }
+        );
 
   function convert(index, kind) {
     pendingFocus.arm({ at: index, part: 1, selector: NAME_FIELD, message: now(index, 2) });
@@ -227,6 +233,13 @@
       );
     }
     const requirement = String(group?.name ?? '').trim();
+    if (allOfSide === 'tool') {
+      return localizeOr(
+        'FABRICATE.Admin.Manager.Recipe.AllOf.ToolDissolvedLone',
+        'This now needs only {name}.',
+        { name }
+      );
+    }
     return requirement
       ? localizeOr(
           'FABRICATE.Admin.Manager.Recipe.AllOf.DissolvedNamed',
