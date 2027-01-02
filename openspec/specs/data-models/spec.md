@@ -3712,6 +3712,69 @@ A Tool's rides on the recipe as `Recipe.toolDisclosures: { [toolId]: Disclosure 
 - **WHEN** two steps of one recipe name the same Tool
 - **THEN** the recipe holds one `toolDisclosures` entry for it
 
+## Group Checks
+
+### Group Check Settings
+
+A crafting check and a salvage check MAY carry `group`.
+When it is absent, the check is not a group check and nothing changes.
+`gatheringCraftingCheck` never carries `group`.
+The normalizer rebuilds `group` from an allowlist.
+It stores what the GM set and never rewrites one field because of another.
+It drops `group` only when `level` is not `off`, `optional` or `required`.
+The fields and defaults:
+
+- `level`: `off`, `optional` or `required`.
+- `who`: `party` or `anyCharacter`; default `party`.
+- `rollShape`: `oneRoll` or `stages`; default `oneRoll`.
+- `help`: an object with these fields:
+  - `min`: integer 0 to `max`; default 0.
+  - `max`: integer 1 to 10; default 3.
+  - `method`: `roll` or `modifier`; default `roll`.
+  - `adds`: `fixed` or `margin`; default `fixed`.
+  - `amount`: integer 1 to 20; default 2.
+  - `cap`: integer 1 to 40, or null for no cap; default 5.
+- `stages`: at most 6 entries of `{id, name, modifierIds}`; default empty.
+  - `id` is a trimmed non-empty string, unique in the list; an empty or duplicate id drops its entry.
+  - `name` is trimmed to at most 80 characters.
+  - `modifierIds` is null (every check modifier), or a de-duplicated list of strings on the same valid-id basis as `defaultModifierIds`.
+- `stageModifiers`: `shared` or `perStage`; default `shared`.
+- `combine`: `sum` or `average`; default `average`.
+- `sameCharacter`: `allowed`, `disadvantage` or `refused`; default `allowed`.
+- `openUntil`: `finished` or `duration`; default `finished`.
+- `duration`: non-negative integers `minutes`, `hours`, `days`, `months` and `years`, the units `timeRequirement` accepts; default 8 hours, kept whatever `openUntil` says.
+- `setAside`: boolean; default true.
+- `subjectsOff`: a de-duplicated list of recipe ids (crafting) or component ids (salvage) whose group switch is off; default empty.
+
+A value out of range or of the wrong type takes its default.
+
+### Group Check Effective Settings
+
+The effective settings are derived from the stored settings when a check is used:
+
+- `help.method` reads `modifier` on a progressive check.
+- `combine` reads `average` on a summed check that rolls under its target.
+- `stageModifiers` reads `shared` under the `bySubject` modifier policy, and then every Group Stage uses the subject's own picks.
+- `rollShape` reads `oneRoll` when fewer than two stages are stored.
+- `help.min` reads at least 1 under `required`.
+- `openUntil` reads `finished` when `duration` totals zero seconds.
+
+An Open Group Check snapshots the effective settings when it opens, and later edits to the check do not change it.
+No group setting selects modifiers per component: under salvage `bySubject`, the component's own `salvage.checkModifierIds` applies to every group roll.
+
+### Group Check Eligibility
+
+A subject is eligible only when its activity's check is usable and switched on, with an authored roll formula or a count evaluation.
+
+- A crafting recipe must have exactly one step, and the system's resolution mode must be `simple`, `routedByIngredients` (its pass/fail check, switched on), `routedByCheck` or `progressive`.
+- A salvage component must have salvage enabled, and the salvage mode must be `simple`, `routed` or `progressive`.
+
+A timed step or a timed salvage is eligible.
+Its group check opens once the stage is ready.
+A subject is a group subject when `level` is not `off`, the subject is eligible, and its id is not in `subjectsOff`.
+An ineligible subject is never a group subject: it is made as today whatever `level` says.
+`alchemy`, `iterative`, multi-step and gathering subjects are ineligible.
+
 ## Versioned Run Lifecycle
 
 Applicable crafting runs, including alchemy, and gathering runs share these optional persisted fields.
