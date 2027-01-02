@@ -2026,6 +2026,9 @@ Each group states the accepted values of every key that entry publishes.
   - `hint` is final display text drawn under the legend, above the cards, as a warning note with a warning glyph and `role="note"`, for a consequence the user reads before choosing, and it is the first of the fieldset's descriptions, through its `aria-describedby`; an empty string draws none.
     The note joins no radio's description, so the companion states in it nothing a radio's own text must carry.
   - `layout` is `'row'` or `'stacked'` and defaults to `'row'`: the chip beside a card's text, or above it.
+  - `density` is `'card'` or `'compact'` and defaults to `'card'`: `'compact'` draws each card as a row at least 28px tall with a 7px corner, for a list of short options, and any other value draws the card.
+    An icon, description, example, badge or reason is still drawn there and makes its row taller.
+    A Fabricate that predates `density` refuses it with `"density" is not a data attribute`, and `describe('RadioCardGroup').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - `columns` is `1`, `2` or `3` and defaults to `2`, the cards' tracks per row; any other value is private.
   - `disabled` is `true` or `false` and defaults to `false`: `true` disables every radio natively.
   - `disabledOptions` is an array of `{ value, reason }` items, each disabling the option it names, and `reason` is required non-empty final display text drawn beneath the option's description inside its card, never dimmed, and added to the radio's `aria-describedby`.
@@ -2679,6 +2682,9 @@ Each group states the accepted values of every key that entry publishes.
     It is not called by `mount`, `update` or `destroy`, and a companion that refuses the change passes `open` unchanged.
   - `level` is `2`, `3`, `4`, `5` or `6` and defaults to `3`: the button sits inside a heading of that level, an `h2` to an `h6`, and any other value, `1`, a numeric string such as `'4'` or a non-integer among them, draws an `h3`.
     The companion passes the level that follows the heading above its cards, so a screen reader's heading list reaches each card at its place in the page.
+  - `density` is `'card'` or `'compact'` and defaults to `'card'`: `'compact'` draws the head alone as a bar at least 28px tall with a 7px corner, its `title` in the body face at 12.5px and weight 600, over a body with no inset and no rule, so the rows you draw there sit flush at the card's full width, and any other value draws the card.
+    A card at the default density held in a compact body keeps its own drawing.
+    A Fabricate that predates `density` refuses it with `"density" is not a data attribute`, and `describe('Disclosure').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
   - `disabled` is read for truthiness and defaults to `false`: a truthy value writes `aria-disabled="true"` on the button and draws the head at 62% opacity with its chevron still pointing its way; the string `'false'` disables it too, because Fabricate coerces nothing.
     The head keeps its Tab stop and its focus, so an `update` that disables the focused head leaves focus on it, and a press, Enter or Space there asks for nothing.
     The body keeps its state and stays shown or hidden as `open` says, and a control the companion draws in an open body stays enabled, so the companion sets that control's own.
