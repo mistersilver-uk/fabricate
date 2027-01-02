@@ -84,7 +84,7 @@ const UNCOVERED_SHARED = Object.freeze([
   'src/ui/svelte/components/FactList.svelte',
 ]);
 
-/** Below this the list is truncated, not short: the suite lists 38 primitives over 46 paths. */
+/** Below this the list is truncated, not short: the suite lists 39 primitives over 47 paths. */
 const ENTRY_FLOOR = 44;
 
 /**

@@ -1,4 +1,7 @@
-/** The Favourites page, its Filters panel and empty state, and the undo after starring. */
+/**
+ * The Favourites page, its Filters panel and empty state, the undo after starring, and the Sort
+ * and group panel with the grouped lists it draws, in the library and on a scope page.
+ */
 
 import { CRAFTING_SHARED, CRAFTING_SIMPLE } from './caseConstants.js';
 import { playerCase } from './caseFactories.js';
@@ -8,6 +11,22 @@ const SCOPE_SOURCES = [
   /^src\/ui\/svelte\/stores\/(?:craftingStore|favouriteRecipes|recipeScope)/,
   /^src\/ui\/model\/(?:recipeScopeList|favouriteOrder|craftingLibraryFilters)\.js$/,
 ];
+
+const ARRANGE_SOURCES = [
+  ...SCOPE_SOURCES,
+  /^src\/ui\/model\/craftingLibraryOrder\.js$/,
+  /^src\/ui\/svelte\/apps\/crafting\/(?:RecipeGroupList|RecipeArrangePanel|RecipeBrowser|RecipeListRow)\.svelte$/,
+];
+
+// The panel is a popover over the page, so a press on the page's title closes it.
+const groupBy = (group, button = '[data-crafting-arrange]', title = '.crafting-browser-title') => [
+  { selector: button },
+  { selector: `[data-crafting-arrange-group] [data-radio-card-option="${group}"]` },
+  { selector: title },
+];
+const fold = (key) => ({
+  selector: `[data-crafting-group="${key}"] .fabricate-disclosure-head`,
+});
 
 const star = (id) => ({
   selector: `.crafting-recipe-row[data-recipe-id="${id}"] .crafting-recipe-row-fav`,
@@ -67,5 +86,40 @@ export const CASES = Object.freeze([
     steps: [star('sm-r-horseshoe')],
     expectSelector: '[data-crafting-undo-region] [data-crafting-undo]',
     sourceMatches: [...SCOPE_SOURCES, CRAFTING_SIMPLE],
+  }),
+  playerCase({
+    ...SHARED,
+    id: 'player-crafting-library-arrange-panel',
+    label: 'Player app — Crafting library Sort and group panel open',
+    steps: [{ selector: '[data-crafting-arrange]' }],
+    expectSelector: '[data-crafting-arrange-panel] [data-crafting-arrange-group]',
+    sourceMatches: ARRANGE_SOURCES,
+  }),
+  playerCase({
+    ...SHARED,
+    id: 'player-crafting-library-group-category',
+    label: 'Player app — Crafting library grouped by category',
+    steps: groupBy('category'),
+    expectSelector: '[data-crafting-browser-list] [data-crafting-group] [data-recipe-id]',
+    sourceMatches: ARRANGE_SOURCES,
+  }),
+  playerCase({
+    ...SHARED,
+    id: 'player-crafting-library-group-readiness-folded',
+    label: 'Player app — Crafting library grouped by how close, one group folded',
+    steps: [...groupBy('readiness'), fold('readiness:craftable')],
+    expectSelector: '[data-crafting-group="readiness:craftable"] [aria-expanded="false"]',
+    sourceMatches: ARRANGE_SOURCES,
+  }),
+  playerCase({
+    ...SHARED,
+    id: 'player-crafting-scope-grouped',
+    label: 'Player app — Crafting Favourites page grouped by how close',
+    steps: [
+      ...FAVOURITED,
+      ...groupBy('readiness', '[data-crafting-scope-sort]', '.crafting-scope-title'),
+    ],
+    expectSelector: '[data-crafting-scope-list] [data-crafting-group] [data-recipe-id]',
+    sourceMatches: [...ARRANGE_SOURCES, CRAFTING_SIMPLE],
   }),
 ]);

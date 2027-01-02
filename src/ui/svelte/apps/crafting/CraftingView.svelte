@@ -73,8 +73,7 @@
   const selectedRecipe = $derived(store?.selectedRecipe ?? null);
   const listing = $derived(store?.listing ?? null);
   const hasActor = $derived(Boolean(listing?.selectedActorId));
-  // The cheap summary rows. The rich model for the selected recipe is
-  // hydrated separately by the store and read through `selectedRecipe` below.
+  // The cheap summary rows; the selected recipe's rich model is hydrated as `selectedRecipe` below.
   const summaries = $derived(Array.isArray(listing?.summaries) ? listing.summaries : []);
 
   const isLoading = $derived(Boolean(store?.loading) && !store?.loadedOnce);
@@ -580,6 +579,7 @@
             tags={filterTags}
             tagSystems={filters.systems}
             tagCategories={filters.categories}
+            arrangement={store?.arrangement ?? null}
             suggestions={store?.filterSuggestions ?? []}
             showTime={(store?.timeBands ?? []).length > 0}
             {onRemoveFilter}

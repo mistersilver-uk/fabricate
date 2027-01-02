@@ -191,6 +191,28 @@ describe('The Favourites page on the mounted crafting view', () => {
     assert.equal(buttons(), 0, 'a ready tab');
   });
 
+  it('groups through the shared list, folds a group, and moves nothing while grouped', async () => {
+    const { target, store } = await mountWithFavourites(['dagger', 'antitoxin', 'barkskin']);
+    await settle();
+    const groups = () =>
+      [...target.querySelectorAll(':scope [data-crafting-group]')].map(
+        (node) => node.dataset.craftingGroup
+      );
+    await press(target, '[data-crafting-scope-sort]');
+    const options = [...document.querySelectorAll('[data-crafting-arrange-group] input')];
+    options.find((input) => input.value === 'readiness').click();
+    await settle();
+    assert.equal(store.scope.view.group, 'readiness');
+    assert.deepEqual(groups(), ['readiness:craftable', 'readiness:almost', 'readiness:short']);
+    assert.equal(target.querySelectorAll(':scope .crafting-recipe-row-up').length, 0);
+    await press(target, '[data-crafting-group="readiness:craftable"] .fabricate-disclosure-head');
+    assert.deepEqual(store.scope.folds, ['readiness:craftable']);
+    assert.deepEqual(rows(target), ['barkskin', 'dagger']);
+    store.scope.clear();
+    await settle();
+    assert.deepEqual(store.scope.folds, ['readiness:craftable'], 'Clear leaves the folds');
+  });
+
   it('narrows by the ready tabs and the time filter, and starts the list over each time', async () => {
     const { target, store } = await mountWithFavourites(['antitoxin', 'barkskin', 'dagger']);
     await settle();
@@ -330,13 +352,13 @@ describe('The Favourites page on the mounted crafting view', () => {
     const { target, store } = await mountWithFavourites(['dagger', 'cordial', 'antitoxin']);
     await settle();
     await press(target, '[data-crafting-scope-sort]');
-    const choices = [...document.querySelectorAll('[data-crafting-scope-sorts] input')];
-    assert.equal(choices.length, 4);
+    const choices = [...document.querySelectorAll('[data-crafting-arrange-sort] input')];
+    assert.equal(choices.length, 5);
     choices[1].click();
     await settle();
     assert.equal(store.scope.view.sort, 'name');
     assert.deepEqual(rows(target), ['antitoxin', 'cordial', 'dagger']);
-    const panel = () => Boolean(document.querySelector('[data-crafting-scope-sorts]'));
+    const panel = () => Boolean(document.querySelector('[data-crafting-arrange-panel]'));
     assert.ok(panel(), 'the panel stays open on a choice');
     await press(target, '[data-crafting-scope-sort]');
     assert.ok(!panel(), 'the button closes the panel');

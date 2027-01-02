@@ -10,10 +10,18 @@ import {
   filterSuggestions,
   listedSystems,
 } from './craftingLibraryFilters.js';
+import { sortComparator } from './craftingLibraryOrder.js';
 import { offeredCategory, playerCategoryOptions } from './playerCategoryFilter.js';
 
 export const READY_TABS = Object.freeze(['all', 'craftable', 'almost']);
-export const SCOPE_SORTS = Object.freeze(['manual', 'recent', 'name', 'craftable', 'shortest']);
+export const SCOPE_SORTS = Object.freeze([
+  'manual',
+  'recent',
+  'name',
+  'craftable',
+  'favourites',
+  'shortest',
+]);
 
 export const NO_SCOPE_VIEW = Object.freeze({
   search: '',
@@ -22,6 +30,7 @@ export const NO_SCOPE_VIEW = Object.freeze({
   category: null,
   times: Object.freeze([]),
   sort: 'manual',
+  group: 'auto',
 });
 
 /** The summaries a scope holds, in the scope's order; an id the listing no longer has is dropped. */
@@ -48,35 +57,24 @@ const filtersOf = (view) => ({
   times: view.times,
 });
 
-const isCraftable = (summary) => summary?.browseStatus === 'available';
-const minutesOf = (summary) =>
-  summary?.redaction?.redacted || !(summary?.durationMinutes >= 0)
-    ? Infinity
-    : summary.durationMinutes;
-
 // Seconds of world time; a recipe with no learn time reads as the oldest.
 const learnedOf = (summary) =>
   Number.isFinite(summary?.learnedAtWorld) ? summary.learnedAtWorld : -Infinity;
 
-const SORTERS = {
-  name: () => 0,
-  recent: (left, right) => learnedOf(right) - learnedOf(left),
-  craftable: (left, right) => Number(isCraftable(right)) - Number(isCraftable(left)),
-  shortest: (left, right) => minutesOf(left) - minutesOf(right),
-};
+const byRecent = (left, right) => learnedOf(right) - learnedOf(left);
 
 /**
  * What the page lists for `view`, over `held`, the scope's summaries in its own order. `manual`
  * keeps that order; the others are A to Z within their key, `recent` being the most recently
- * learned first.
+ * learned first and the rest the library's sorts.
  */
-export function scopeList(held, view) {
+export function scopeList(held, view, favourites = []) {
   const listed = filterLibrary(held, filtersOf(view));
   if (view.sort === 'manual') {
     const place = new Map(held.map((item, index) => [item.id, index]));
     return listed.sort((left, right) => place.get(left.id) - place.get(right.id));
   }
-  return listed.sort(SORTERS[view.sort] ?? SORTERS.name);
+  return listed.sort(view.sort === 'recent' ? byRecent : sortComparator(view.sort, favourites));
 }
 
 /**

@@ -62,6 +62,10 @@ describe('the recipe scope list', () => {
     assert.deepEqual(ids(scopeList(HELD, viewOf({ sort: 'shortest' }))), ['a', 'b', 'c']);
   });
 
+  it('sorts favourites first, A to Z within each', () => {
+    assert.deepEqual(ids(scopeList(HELD, viewOf({ sort: 'favourites' }), ['c'])), ['c', 'a', 'b']);
+  });
+
   it('narrows by the ready tab, the search and the time bands, in the scope order', () => {
     assert.deepEqual(ids(scopeList(HELD, viewOf({ ready: 'craftable' }))), ['a']);
     assert.deepEqual(ids(scopeList(HELD, viewOf({ ready: 'almost' }))), ['b']);

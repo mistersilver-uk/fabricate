@@ -887,6 +887,8 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/ui/model/playerCategoryFilter.js',
   // The library's filters and their time bands' words.
   'src/ui/model/craftingLibraryFilters.js',
+  'src/ui/model/craftingLibraryOrder.js',
+  'src/ui/svelte/actions/watchFocusable.js',
   'src/ui/svelte/apps/crafting/timeBandLabels.js',
   // The scope pages' list model, the favourites' move, and the favourites' undo.
   'src/ui/model/recipeScopeList.js',
@@ -964,6 +966,10 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/components/Medallion.svelte',
   'src/ui/svelte/apps/crafting/RecipeListRow.svelte',
   'src/ui/svelte/apps/crafting/RecipeBrowser.svelte',
+  // The library's and scope pages' one list, its group heads, and the Sort and group panel.
+  'src/ui/svelte/apps/crafting/RecipeGroupList.svelte',
+  'src/ui/svelte/apps/crafting/RecipeArrangePanel.svelte',
+  'src/ui/svelte/components/Disclosure.svelte',
   'src/ui/svelte/apps/crafting/RecipeDetailHeader.svelte',
   'src/ui/svelte/apps/crafting/detail/IngredientSetSelector.svelte',
   // Its route comparison, and the fieldset that group draws, flat for the guard below.

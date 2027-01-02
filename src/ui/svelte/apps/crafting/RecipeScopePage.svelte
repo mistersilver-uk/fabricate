@@ -2,8 +2,8 @@
 <!-- ratchet-exempt(file-size): one page over every recipe scope, which owns its tags, its no-match state and its two panels; the tag and no-match rows themselves are in ActiveFilterTags and FilterNoMatch -->
 <!--
   RecipeScopePage is a page over one set of recipes, such as the favourites: a title, a search,
-  the All / Craftable / Almost tabs, a Filters panel and Sort, a count, and one scrolling
-  list of recipe rows. It is prop-driven; the scope decides which recipes `held` carries and in
+  the All / Craftable / Almost tabs, a Filters panel and a Sort and group panel, a count, and one
+  `RecipeGroupList` of recipe rows. It is prop-driven; the scope decides which recipes `held` carries and in
   what order, and the page narrows and sorts them for `view`.
 
   Props:
@@ -12,9 +12,10 @@
   | `title` | the scope's name, which heads the page and names its search |
   | `searchScope` | what the search is named for, when the title will not read in its place, such as "Search recipes" |
   | `held` | the scope's recipe summaries, in the scope's own order |
-  | `view` | `{ search, ready, systemId, category, times, sort }`, read with `effectiveView` |
+  | `view` | `{ search, ready, systemId, category, times, sort, group }`, read with `effectiveView` |
+  | `folds` | the keys of the folded groups, apart from `view` so a fold redraws without re-sorting |
   | `sorts` | the sort ids offered, in order; `manual` keeps the scope's order |
-  | `reorderable` | whether the scope's order is the player's to change: up and down buttons draw on a row while `manual` is the sort and nothing narrows the list |
+  | `reorderable` | whether the scope's order is the player's to change: up and down buttons draw on a row while `manual` is the sort and nothing narrows or groups the list |
   | `listedIds` | the ids of every recipe the library lists, or `null`; given, a row that leaves the scope while its recipe is still listed is kept in place |
   | `resetToken` | a value that changes when the view or the character does: the list starts over at the top |
   | `systems`, `categories` | the options the Filters panel offers, from the scope's own recipes |
@@ -23,8 +24,8 @@
   | `emptyTitle`, `emptyHint`, `emptyIcon` | what an empty scope says; the page's `children` snippet draws the way out beneath |
 
   Callbacks:
-  - `onSearch`, `onReady`, `onSystem`, `onCategory`, `onTimes`, `onSort` — a view change; the page
-    then starts over.
+  - `onSearch`, `onReady`, `onSystem`, `onCategory`, `onTimes`, `onSort`, `onGroup` — a view
+    change; the page then starts over. `onFold(key, folded)` folds a group in place.
   - `onClear()` — Clear all or Clear everything; without it the page clears through the callbacks above.
   - `onMove(id, step)` — a row's up (`-1`) or down (`1`) button.
   - `onSelect`, `onAddToShoppingList`, `onRemoveFromShoppingList`, `onToggleFavourite` — a row's.
@@ -45,25 +46,27 @@
     withKeptRows,
   } from '../../../model/recipeScopeList.js';
   import { activeFilterTags, withoutFilter } from '../../../model/craftingLibraryFilters.js';
+  import { groupRecipes } from '../../../model/craftingLibraryOrder.js';
   import Button from '../../components/Button.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
   import IconButton from '../../components/IconButton.svelte';
   import Popover from '../../components/Popover.svelte';
-  import RadioCardGroup from '../../components/RadioCardGroup.svelte';
   import SearchField from '../../components/SearchField.svelte';
   import SegmentedControl from '../../components/SegmentedControl.svelte';
   import ActiveFilterTags from './ActiveFilterTags.svelte';
   import CraftingFilters from './CraftingFilters.svelte';
   import FilterNoMatch from './FilterNoMatch.svelte';
+  import RecipeArrangePanel from './RecipeArrangePanel.svelte';
+  import RecipeGroupList from './RecipeGroupList.svelte';
   import RecipeListRow from './RecipeListRow.svelte';
-  import { BATCH_STEP, clampRendered, nearEnd } from './recipeListWindow.js';
 
   let {
     title = '',
     searchScope = '',
     held = [],
     view,
-    sorts = ['name', 'craftable', 'shortest'],
+    folds = [],
+    sorts = ['name', 'craftable', 'favourites', 'shortest'],
     reorderable = false,
     listedIds = null,
     resetToken = 0,
@@ -86,6 +89,8 @@
     onCategory = null,
     onTimes = null,
     onSort = null,
+    onGroup = null,
+    onFold = null,
     onClear = null,
     onMove = null,
     onAddToShoppingList = null,
@@ -99,13 +104,6 @@
     craftable: 'FABRICATE.App.Crafting.Scope.Ready.Craftable',
     almost: 'FABRICATE.App.Crafting.Scope.Ready.Almost',
   };
-  const SORT_LABELS = {
-    manual: 'FABRICATE.App.Crafting.Scope.Sort.Manual',
-    recent: 'FABRICATE.App.Crafting.Scope.Sort.Recent',
-    name: 'FABRICATE.App.Crafting.Scope.Sort.Name',
-    craftable: 'FABRICATE.App.Crafting.Scope.Sort.Craftable',
-    shortest: 'FABRICATE.App.Crafting.Scope.Sort.Shortest',
-  };
 
   const uid = $props.id();
   const filtersId = `${uid}-filters`;
@@ -114,14 +112,13 @@
   let sortOpen = $state(false);
   let list = $state(null);
   let root = $state(null);
-  let rendered = $state(0);
   // Rows that left the scope, each with the place it held, for as long as the view stays as it was.
   let kept = $state.raw([]);
   // What a move did, for assistive technology: the focused button's name does not change.
   let moved = $state('');
 
   const shown = $derived(effectiveView(view, held));
-  const listed = $derived(scopeList(held, shown));
+  const listed = $derived(scopeList(held, shown, favouriteIds));
   const counts = $derived(scopeCounts(held, shown));
   const narrowed = $derived(
     shown.search.trim() !== '' || shown.ready !== 'all' || scopeFilterCount(shown) > 0
@@ -131,13 +128,14 @@
   const clearable = $derived(
     tags.length > 1 || shown.search.trim() !== '' || shown.ready !== 'all'
   );
-  const showTime = $derived(shown.times.length > 0);
+  const showTime = $derived(shown.times.length > 0 || shown.sort === 'shortest');
   const favouriteSet = $derived(new Set(favouriteIds));
   const shoppingSet = $derived(new Set(shoppingIds));
   const heldIds = $derived(new Set(held.map((item) => item.id)));
   const rows = $derived(withKeptRows(listed, kept, heldIds));
-  const drawn = $derived(clampRendered(rendered, rows.length));
-  const canMove = $derived(reorderable && shown.sort === 'manual' && !narrowed);
+  const groups = $derived(groupRecipes(rows, shown.group, { systems, categories }));
+  const grouped = $derived(groups[0]?.kind !== 'all');
+  const canMove = $derived(reorderable && shown.sort === 'manual' && !narrowed && !grouped);
   const countText = $derived(
     listed.length < held.length
       ? localize('FABRICATE.App.Crafting.Browser.CountOf', {
@@ -152,12 +150,9 @@
   const readyOptions = $derived(
     Object.entries(READY_LABELS).map(([value, key]) => ({ value, label: localize(key) }))
   );
-  const sortOptions = $derived(
-    sorts.map((value) => ({ value, label: localize(SORT_LABELS[value]) }))
-  );
 
-  // A changed view is a fresh list: back to the first batch, at the top, with no kept rows. With
-  // the view as it was, a row that leaves the scope is kept where it stood.
+  // A changed view is a fresh list, which the list starts over, with no kept rows. With the view
+  // as it was, a row that leaves the scope is kept where it stood.
   let observedToken = untrack(() => resetToken);
   let observedRows = [];
   $effect.pre(() => {
@@ -167,10 +162,8 @@
     untrack(() => {
       if (token !== observedToken) {
         observedToken = token;
-        rendered = 0;
         kept = [];
         moved = '';
-        if (list) list.scrollTop = 0;
       } else if (listedNow) {
         kept = observedRows
           .map((item, at) => ({ item, at }))
@@ -180,13 +173,14 @@
     });
   });
 
-  function growIfNearEnd() {
-    if (list && drawn < rows.length && nearEnd(list)) rendered = drawn + BATCH_STEP;
+  // Down from the search enters the list, and Up from its top returns here.
+  function onKeydown(event) {
+    if (event.defaultPrevented || event.isComposing || event.key !== 'ArrowDown') return;
+    if (event.altKey || event.ctrlKey || event.metaKey || rows.length === 0) return;
+    if (!event.target?.closest?.('.crafting-browser-search')) return;
+    event.preventDefault();
+    void list?.focusEntry(0);
   }
-  $effect(() => {
-    void drawn;
-    growIfNearEnd();
-  });
 
   // A moved row is put back into the page, which drops focus, and its button may now be at the end
   // of its travel; focus then goes to the row's other button.
@@ -200,7 +194,7 @@
       position: place(id) + 1,
       total: listed.length,
     });
-    const row = [...(list?.querySelectorAll('[data-recipe-id]') ?? [])].find(
+    const row = [...(root?.querySelectorAll('[data-recipe-id]') ?? [])].find(
       (node) => node.dataset.recipeId === id
     );
     const [pressed, other] = step < 0 ? ['up', 'down'] : ['down', 'up'];
@@ -251,7 +245,8 @@
       : null;
 </script>
 
-<section class="crafting-scope" data-crafting-scope bind:this={root}>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<section class="crafting-scope" data-crafting-scope bind:this={root} onkeydown={onKeydown}>
   <header class="crafting-scope-header">
     <h2 class="crafting-scope-title">{title}</h2>
     <SearchField
@@ -293,7 +288,7 @@
         <IconButton
           id={sortId}
           icon="fas fa-arrow-down-wide-short"
-          ariaLabel={localize('FABRICATE.App.Crafting.Scope.Sort.Label')}
+          ariaLabel={localize('FABRICATE.App.Crafting.Scope.Arrange')}
           data-crafting-scope-sort=""
           aria-haspopup="dialog"
           aria-expanded={sortOpen}
@@ -326,14 +321,19 @@
   </p>
 
   {#if rows.length > 0}
-    <div
-      class={['crafting-scope-list', { 'is-columns': !canMove }]}
-      role="list"
-      data-crafting-scope-list
+    <RecipeGroupList
       bind:this={list}
-      onscroll={growIfNearEnd}
+      class="crafting-scope-list"
+      {groups}
+      {folds}
+      craftableCounts={shown.ready === 'all'}
+      columns={!canMove}
+      {resetToken}
+      onFold={(key, folded) => onFold?.(key, folded)}
+      onExitTop={() => root?.querySelector('.crafting-browser-search input')?.focus()}
+      data-crafting-scope-list
     >
-      {#each rows.slice(0, drawn) as recipe (recipe.id)}
+      {#snippet row(recipe, group)}
         <RecipeListRow
           {recipe}
           selected={recipe.id === selectedRecipeId}
@@ -345,14 +345,15 @@
           {worldClock}
           {showTime}
           {newMark}
+          filedIn={group.kind}
           systemImg={systemImages[recipe.systemId] ?? null}
           {onSelect}
           {onAddToShoppingList}
           {onRemoveFromShoppingList}
           {onToggleFavourite}
         />
-      {/each}
-    </div>
+      {/snippet}
+    </RecipeGroupList>
   {:else if narrowed}
     <div class="crafting-scope-none" data-crafting-scope-none>
       <FilterNoMatch
@@ -403,27 +404,17 @@
   {/snippet}
 </Popover>
 
-<Popover
+<RecipeArrangePanel
   open={sortOpen}
   anchorId={sortId}
-  placement="bottom-end"
-  ariaLabel={localize('FABRICATE.App.Crafting.Scope.Sort.Label')}
+  {sorts}
+  sort={shown.sort}
+  group={shown.group ?? 'auto'}
+  systemCount={systems.length}
+  {onSort}
+  {onGroup}
   onClose={() => (sortOpen = false)}
->
-  {#snippet body()}
-    <div class="crafting-scope-panel" data-crafting-scope-sorts>
-      <RadioCardGroup
-        legend={localize('FABRICATE.App.Crafting.Scope.Sort.Legend')}
-        legendVisible
-        groupName={`${uid}-sort`}
-        columns={1}
-        options={sortOptions}
-        value={shown.sort}
-        onChange={(value) => onSort?.(value)}
-      />
-    </div>
-  {/snippet}
-</Popover>
+/>
 
 <style>
   /* The size container for the list's columns, so they follow the page's width and not the
@@ -484,25 +475,6 @@
     margin: 0;
     font-size: 11px;
     color: var(--fab-text-muted);
-  }
-
-  .crafting-scope-list {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: var(--fab-space-2);
-    overflow-y: auto;
-    padding-right: var(--fab-space-2xs);
-  }
-
-  /* A list the player does not order runs in two columns where the page is wide enough, as the
-     library does; one the player orders keeps one, so its up and down buttons read in sequence. */
-  @container crafting-library (min-width: 720px) {
-    .crafting-scope-list.is-columns {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
 
   /* The prototype's no-state card is a centred card, not a page-wide band. */

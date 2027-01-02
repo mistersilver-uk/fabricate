@@ -456,7 +456,7 @@ export const IMPLIED_MODULES = Object.freeze(
       ],
     ],
     [
-      'src/ui/svelte/apps/crafting/RecipeBrowser.svelte',
+      'src/ui/svelte/apps/crafting/RecipeGroupList.svelte',
       ['src/ui/svelte/apps/crafting/recipeListWindow.js'],
     ],
     // A starting task's row and its environment's card, turned to and scrolled into view.
