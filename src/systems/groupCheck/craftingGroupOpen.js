@@ -147,7 +147,7 @@ export function craftingGroupOpeners(deps, operations, reader) {
       engineView: timed ? engine : openingEngine(engine, record, terms.settings.setAside),
     });
     if (timed || reply?.success !== true) return reply;
-    return { ...reply, groupCheckId: record.id };
+    return { ...reply, detail: { ...reply.detail, checkId: record.id } };
   }
 
   /** An `openGroup` on the host run: its timed stage has begun and is ready to roll. */
@@ -191,7 +191,7 @@ export function craftingGroupOpeners(deps, operations, reader) {
         .updateRun(actor, { ...run, groupCheck: record }, { expectedRevision: run.runRevision });
       if (!written) return groupRefusal('run-not-found');
       const reply = { success: true, runId: written.id, status: written.status };
-      return { ...reply, runRevision: written.runRevision, groupCheckId: record.id };
+      return { ...reply, runRevision: written.runRevision, detail: { checkId: record.id } };
     } catch (error) {
       const refusal = prePlanRefusal(error ?? {});
       if (refusal) return refusal;

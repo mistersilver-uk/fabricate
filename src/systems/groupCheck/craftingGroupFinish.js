@@ -66,6 +66,9 @@ function finishFacts(preparation) {
   return { ...facts, anchor: helpTargetAnchor(facts) };
 }
 
+/** Whether the craft was applied: a group subject has one stage, so a landed craft ends the run. */
+const landed = (crafted) => crafted?.terminal === true;
+
 /** A refusal the engine throws before it plans, as a reply; any other error is rethrown. */
 function plannedRefusal(error) {
   const refusal = prePlanRefusal(error ?? {});
@@ -154,7 +157,7 @@ export function craftingGroupFinisher(deps, operations) {
 
   /** The reply of a command that crafted, or that recorded and then could not craft. */
   function finishReply(reply, crafted) {
-    const finished = crafted?.success === true;
+    const finished = landed(crafted);
     const detail = { ...reply.detail, finished };
     if (!finished)
       return { ...reply, detail: { ...detail, finishReason: crafted?.reason ?? null } };
@@ -195,7 +198,7 @@ export function craftingGroupFinisher(deps, operations) {
       createExecutionGrant: command.createExecutionGrant,
       sender: command.sender,
     });
-    if (crafted?.success !== true) return crafted?.reason ? crafted : groupRefusal('craft-refused');
+    if (!landed(crafted)) return crafted?.reason ? crafted : groupRefusal('craft-refused');
     const reply = { success: true, runId: run.id, status: crafted.status };
     return { ...reply, runRevision: crafted.runRevision, detail: { finished: true } };
   }

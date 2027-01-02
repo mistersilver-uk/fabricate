@@ -79,12 +79,22 @@ export function craftingGroupCloser(deps, operations) {
       requestId,
       operation: {
         intent: { kind: 'groupCancel', returning },
-        effects: returning ? returnEffect(engine, { actor, run, recipe }) : [],
-        outcome: async ({ run: current, receipts }) => {
-          const closed = { ...current, groupCheck: cancelledRecord(current.groupCheck, now) };
-          await manager.completeRun(actor, closed, 'cancelled', {
-            executionOperationId: requestId,
-          });
+        effects: [
+          ...(returning ? returnEffect(engine, { actor, run, recipe }) : []),
+          {
+            effectId: 'close-group-check',
+            kind: 'closeGroupCheck',
+            planned: { status: 'cancelled' },
+            apply: async ({ run: current }) => {
+              const closed = { ...current, groupCheck: cancelledRecord(current.groupCheck, now) };
+              await manager.completeRun(actor, closed, 'cancelled', {
+                executionOperationId: requestId,
+              });
+              return { closedAt: now };
+            },
+          },
+        ],
+        outcome: ({ receipts }) => {
           const receipt = receipts['return-group-materials'] ?? null;
           return {
             success: true,
