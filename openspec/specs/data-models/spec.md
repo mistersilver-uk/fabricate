@@ -3818,6 +3818,40 @@ GroupSettings = {
 - **WHEN** a `routedByCheck` system has a usable routed check, with `craftingCheck.enabled` and `features.craftingChecks` both off
 - **THEN** its single-step recipes are eligible
 
+## Required Group Checks
+
+### Purpose
+
+Keep one character from making a group subject alone when its effective `level` is `required`.
+
+### Requirements
+
+1. A plain craft or salvage of a required group subject MUST be refused before anything is spent, rolled or written.
+   The refusal carries `success: false`, `refused: true`, the reason `group-check-required` and a message.
+2. The refusal is answered when a new versioned crafting run would start, when an unversioned craft would create its run, and when a salvage would begin.
+   `craftRecipe`, `craft`, `salvageComponent`, macros and slash commands reach these gates, so they answer it too.
+3. Only a trusted group context passes the gates.
+   It is registered privately by the group operations, so no payload, options key, copy or look-alike object can forge one.
+4. Bulk salvage skips a required row in its pre-flight with `skipReason: 'groupRequired'`, and the other rows go ahead.
+5. A run begun before its check became required keeps the terms it accepted and can finish.
+   A salvage that resumes its own active run, timed or not, is not refused.
+6. An optional group subject, and a subject that is not a group subject, is made as today.
+
+#### Scenario: A required recipe is refused
+
+- **WHEN** a player crafts a single-step recipe whose check has `level` `required`
+- **THEN** the craft answers `group-check-required`, and no run, material, roll or history entry changes
+
+#### Scenario: Bulk salvage skips only the required row
+
+- **WHEN** a bulk salvage names a required component and an ordinary one
+- **THEN** the required row is skipped as `groupRequired` and the ordinary one is salvaged
+
+#### Scenario: A timed salvage begun before the change finishes
+
+- **WHEN** a timed salvage starts while its check is optional, and the check is then made required
+- **THEN** the salvage finishes when its time is up
+
 ## Versioned Run Lifecycle
 
 Applicable crafting runs, including alchemy, and gathering runs share these optional persisted fields.

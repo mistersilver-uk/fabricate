@@ -74,6 +74,7 @@ export const JOURNAL_RUN_REASON_KEYS = Object.freeze({
   'operation-failed': 'FABRICATE.App.Journal.Reason.OperationFailed',
   'operation-unavailable': 'FABRICATE.App.Journal.Reason.OperationUnavailable',
   'unsupported-operation': 'FABRICATE.App.Journal.Reason.UnsupportedOperation',
+  'group-check-required': 'FABRICATE.Group.Refusal.Required',
   // ── Check prompt and roll ─────────────────────────────────────────────────
   'additional-dice-refused': 'FABRICATE.App.Journal.Reason.AdditionalDiceRefused',
   'check-evaluator-unavailable': 'FABRICATE.App.Journal.Reason.CheckEvaluatorUnavailable',

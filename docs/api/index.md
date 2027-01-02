@@ -201,6 +201,7 @@ Hooks.once('fabricate.ready', async () => {
   `presentTools` is the same optional station payload described for `hydrateCraftingRecipe`, and a borrowed station Tool is never worn down or used up.
   It applies to this call only: the active GM checks it against each command the craft sends and never stores it on the run, so a later step needs the station again.
   Exact craft-time validation is always authoritative, independent of what either listing phase reported.
+  A recipe whose crafting check is a required group check cannot be crafted by one character: the call answers `success: false` with `reason: 'group-check-required'` and a `message`, before anything is spent or rolled.
 - `takeCraftingAction({ actorId, runId, actionId, expectedRevision, attemptId, interactive, presentTools, materialChoices })` takes one Iterative Attempt on an iterative run through the active-GM authority.
   It is owner-scoped like `cancelCraftingRun`: it resolves `game.actors.get(actorId)`, so only world actors can be addressed and a synthetic token actor cannot, and a viewer who does not own the actor and every component source gets the "needs owner" message.
   When the actor has no active run with that id and no `attemptId` was supplied, it answers the "no run" message before anything is sent.
@@ -392,7 +393,7 @@ Passing a uuid straight to the engine therefore bypasses the gate, and a stale o
 It defaults to `false`, so macros and automation stay silent.
 The player Inventory tab passes `true`.
 
-The returned object has **four** shapes, and `cancelled` is distinct from a failure:
+The returned object has **five** shapes, and `cancelled` is distinct from a failure:
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 
@@ -402,6 +403,7 @@ The returned object has **four** shapes, and `cancelled` is distinct from a fail
 | Started | `{ success: true, results: null, message }` | The component has a time requirement, so a run started and awarded nothing yet. It settles as world time advances. |
 | Awarded | `{ success: true, results: [...], salvageRun }` | The salvage resolved and created the result items. |
 | Failed | `{ success: false, message }` | An ordinary failure: actor, system or component not found, salvage disabled, validation failed, or the mode requires a roll formula the GM has not authored. |
+| Needs a group | `{ success: false, refused: true, reason: 'group-check-required', message }` | The component's salvage check is a required group check, so one character cannot salvage it. Nothing was consumed or rolled. A salvage already under way is not refused. |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
@@ -476,7 +478,7 @@ Each row of `items` carries `{ actorId, actorName, systemId, componentId, name, 
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
 
-A `skipped` row also carries a `skipReason`: `unknownSystem`, `featureDisabled` (the system's Salvage feature is off), `unknownComponent`, `salvageDisabled` (the component itself is not salvageable), `duplicate` (the same actor, system, and component appeared twice in `targets`), or `bulkLimit`.
+A `skipped` row also carries a `skipReason`: `unknownSystem`, `featureDisabled` (the system's Salvage feature is off), `unknownComponent`, `salvageDisabled` (the component itself is not salvageable), `duplicate` (the same actor, system, and component appeared twice in `targets`), `groupRequired` (the component's salvage check is a required group check), or `bulkLimit`.
 
 `counts` tallies every outcome above, plus `total`.
 `posted` is `true` only when at least one attempted (non-`skipped`) component's crafting system has its **Chat output** feature on, regardless of whether that component's own row succeeded.
