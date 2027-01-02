@@ -441,7 +441,7 @@ A forced roll that was made answers `groupDisadvantage`, `true` when disadvantag
 A cancelled or refused roll answers neither, and a roll that was not forced carries no `groupDisadvantage`.
 
 A stage forces disadvantage under `sameCharacter: disadvantage` when its roller has already rolled in the check, or the check is `starterOnly`.
-System Validation reports a non-blocking `groupDisadvantageUnavailable` warning, once for crafting and once for salvage, when a group subject rolls stages under `sameCharacter: disadvantage` and the check's roll cannot take forced disadvantage: its first dice group does not qualify for keep and its advantage `mode` is not `bonus`.
+System Validation reports a non-blocking `groupDisadvantageUnavailable` warning, once for crafting and once for salvage, when a group subject rolls stages under `sameCharacter: disadvantage` and the check's roll cannot take forced disadvantage, as when its first dice group does not qualify for keep and its advantage is not a usable bonus.
 
 ### Combined Group Result
 

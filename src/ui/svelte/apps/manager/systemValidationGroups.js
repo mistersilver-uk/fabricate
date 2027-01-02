@@ -283,21 +283,21 @@ const ACTIVITY_ISSUE_LABELS = {
   groupCheckUnavailable: {
     crafting: [
       'IssueGroupCheckUnavailableCrafting',
-      'Group crafting checks are required, but this system’s crafting check can’t be made as a group, so one character makes every recipe alone. Use the Simple, Routed by ingredients, Routed by check or Progressive mode, with the crafting check on and a roll formula or a count of successes.',
+      'Group crafting checks are required, but this system’s crafting check can’t be made as a group, so one character makes every recipe alone. Use the Simple, Routed by ingredients, Routed by check or Progressive mode with a roll formula or Count successes, and in Simple mode turn the crafting check on.',
     ],
     salvage: [
       'IssueGroupCheckUnavailableSalvage',
-      'Group salvage checks are required, but this system’s salvage check can’t be made as a group, so one character salvages every component alone. Use the Simple, Routed or Progressive salvage mode, with a roll formula or a count of successes.',
+      'Group salvage checks are required, but this system’s salvage check can’t be made as a group, so one character salvages every component alone. Use the Simple, Routed or Progressive salvage mode with a roll formula or Count successes.',
     ],
   },
   groupDisadvantageUnavailable: {
     crafting: [
       'IssueGroupDisadvantageUnavailableCrafting',
-      'Stages roll at disadvantage when one character rolls more than one stage or rolls them all alone, but the crafting check can’t roll at disadvantage, so those stages are rolled normally. Start its formula with a plain die, such as 1d20, or choose Bonus die for its advantage.',
+      'Stages roll at disadvantage when one character rolls more than one stage or rolls them all alone, but the crafting check can’t roll at disadvantage, so those stages are rolled normally. Start its formula with a plain die, such as 1d20, with advantage Off or Roll extra, keep one, or choose Bonus die and enter a dice expression, such as 1d6.',
     ],
     salvage: [
       'IssueGroupDisadvantageUnavailableSalvage',
-      'Stages roll at disadvantage when one character rolls more than one stage or rolls them all alone, but the salvage check can’t roll at disadvantage, so those stages are rolled normally. Start its formula with a plain die, such as 1d20, or choose Bonus die for its advantage.',
+      'Stages roll at disadvantage when one character rolls more than one stage or rolls them all alone, but the salvage check can’t roll at disadvantage, so those stages are rolled normally. Start its formula with a plain die, such as 1d20, with advantage Off or Roll extra, keep one, or choose Bonus die and enter a dice expression, such as 1d6.',
     ],
   },
 };

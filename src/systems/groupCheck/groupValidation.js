@@ -104,9 +104,11 @@ function disadvantageIssues(system, kind, evaluation) {
 function activityIssues(system, kind, lists) {
   const group = normalizeGroupSettings(system[GROUP_CHECK_FIELDS[kind]]?.group);
   if (!group || group.level === 'off') return [];
+  const required = group.level === 'required';
+  const forces = canForceDisadvantage(group);
+  if (!required && !forces) return [];
   const subjects = subjectsOf(system, kind, lists, new Set(group.subjectsOff));
   if (subjects.length === 0) return [];
-  const required = group.level === 'required';
   const overall = groupEligibility({ kind, system, subject: PROBES[kind] });
   if (SYSTEM_REASONS.has(overall.reason)) {
     return required ? [unavailableIssue(system, kind, overall.reason)] : [];
@@ -118,13 +120,13 @@ function activityIssues(system, kind, lists) {
     if (eligibility.eligible) eligible ??= eligibility;
     else if (required) issues.push(ineligibleIssue(kind, subject, eligibility.reason));
   }
-  if (eligible && canForceDisadvantage(group)) {
+  if (eligible && forces) {
     issues.push(...disadvantageIssues(system, kind, eligible.evaluation));
   }
   return issues;
 }
 
-/** The group check findings for one system; an activity without group settings reads no subject. */
+/** The group check findings for one system; an activity with nothing to check reads no subject. */
 export function collectGroupCheckIssues(system, lists = {}) {
   if (!system || typeof system !== 'object') return [];
   return Object.keys(GROUP_CHECK_FIELDS).flatMap((kind) => activityIssues(system, kind, lists));

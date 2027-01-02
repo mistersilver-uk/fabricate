@@ -84,8 +84,31 @@ describe('a system that cannot make its required group check as a group', () => 
     assert.deepEqual([issue.code, issue.reason], [UNAVAILABLE, 'no-check']);
   });
 
-  it('is cleared by an eligible mode with a usable check', () => {
-    assert.deepEqual(summary(system({ mode: 'routedByCheck' }), { recipes: [recipe('r1')] }), []);
+  it('is cleared by every mode its text names, with a formula or a count of successes', () => {
+    const counted = { product: 'count', pool: { dice: '5', die: 10, threshold: 8 } };
+    const clears = (sys, slot, field) => {
+      const check = { ...sys[field], [slot]: { rollFormula: KEEPABLE, dc: 12 } };
+      assert.deepEqual(summary({ ...sys, [field]: check }, SUBJECTS), [], slot);
+      check[slot] = { rollFormula: '', evaluation: counted };
+      assert.deepEqual(summary({ ...sys, [field]: check }, SUBJECTS), [], `${slot} count`);
+    };
+    for (const [mode, slot] of [
+      ['simple', 'simple'],
+      ['routedByIngredients', 'simple'],
+      ['routedByCheck', 'routed'],
+      ['progressive', 'progressive'],
+    ]) {
+      clears(system({ mode }), slot, 'craftingCheck');
+    }
+    for (const mode of ['simple', 'routed', 'progressive']) {
+      clears(system({ salvageMode: mode }), mode, 'salvageCraftingCheck');
+    }
+  });
+
+  it('is raised while any subject is still switched on', () => {
+    const sys = system({ mode: 'alchemy', group: { subjectsOff: ['r1'] } });
+    const recipes = [recipe('r1'), recipe('r2')];
+    assert.deepEqual(summary(sys, { recipes }), [[UNAVAILABLE, 'crafting', null]]);
   });
 
   it('raises the salvage warning for an unsupported salvage mode', () => {
@@ -181,10 +204,12 @@ describe('staged disadvantage a check cannot take', () => {
   });
 
   it('is cleared by either fix its text names: a plain first die, or Bonus die', () => {
-    const plainDie = system({ formula: KEEPABLE, advantage: { mode: 'off' }, group: staged() });
-    assert.deepEqual(summary(plainDie, SUBJECTS), []);
-    const bonus = system({ formula: UNKEPT, advantage: { mode: 'bonus' }, group: staged() });
-    assert.deepEqual(summary(bonus, SUBJECTS), []);
+    const warned = (formula, advantage) =>
+      summary(system({ formula, advantage, group: staged() }), SUBJECTS).length;
+    assert.equal(warned(KEEPABLE, { mode: 'off' }), 0);
+    assert.equal(warned(KEEPABLE, { mode: 'keep' }), 0);
+    assert.equal(warned(UNKEPT, { mode: 'bonus', bonusExpression: '1d6' }), 0);
+    assert.equal(warned(UNKEPT, { mode: 'bonus', bonusExpression: 'not dice' }), 2);
   });
 
   it('is not raised when stages do not force disadvantage, or there are no stages', () => {
