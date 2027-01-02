@@ -3,6 +3,7 @@
  * state serves the open scope; every change starts the list over, so the page draws its first
  * batch again at the top. Session state per window, never saved.
  */
+import { untrimmedStringOrEmpty } from '../../../utils/scalars.js';
 import { normalizeTimeBands } from '../../model/craftingLibraryFilters.js';
 import { NO_SCOPE_VIEW, READY_TABS, SCOPE_SORTS } from '../../model/recipeScopeList.js';
 
@@ -14,7 +15,6 @@ export function createRecipeScope() {
     view = { ...view, ...patch };
     epoch += 1;
   }
-  const text = (value) => (typeof value === 'string' ? value : '');
   const idOrNull = (value) => (value ? String(value) : null);
 
   return {
@@ -24,7 +24,7 @@ export function createRecipeScope() {
     get epoch() {
       return epoch;
     },
-    setSearch: (value) => change({ search: text(value) }),
+    setSearch: (value) => change({ search: untrimmedStringOrEmpty(value) }),
     setReady: (tab) => change({ ready: READY_TABS.includes(tab) ? tab : 'all' }),
     setSystem: (id) => change({ systemId: idOrNull(id) }),
     setCategory: (category) => change({ category: idOrNull(category) }),

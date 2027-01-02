@@ -326,6 +326,29 @@ describe('The Favourites page on the mounted crafting view', () => {
     assert.deepEqual(rows(target), ['barkskin']);
   });
 
+  it('sorts from its panel, which closes on a choice', async () => {
+    const { target, store } = await mountWithFavourites(['dagger', 'cordial', 'antitoxin']);
+    await settle();
+    await press(target, '[data-crafting-scope-sort]');
+    const choices = [...document.querySelectorAll('[data-crafting-scope-sorts] input')];
+    assert.equal(choices.length, 4);
+    choices[0].focus();
+    const arrow = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+    });
+    choices[0].dispatchEvent(arrow);
+    await settle();
+    assert.equal(store.scope.view.sort, 'manual', 'an arrow key moves without choosing');
+    assert.ok(document.activeElement === choices[1]);
+    choices[1].click();
+    await settle();
+    assert.equal(store.scope.view.sort, 'name');
+    assert.deepEqual(rows(target), ['antitoxin', 'cordial', 'dagger']);
+    assert.ok(!document.querySelector('[data-crafting-scope-sorts]'), 'the panel is closed');
+  });
+
   it('draws the empty state with a way to the library', async () => {
     const { target, store } = await mountWithFavourites([]);
     await settle();

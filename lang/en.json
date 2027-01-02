@@ -1180,6 +1180,7 @@
           "Done": "Done",
           "Sort": {
             "Label": "Sort",
+            "Legend": "Sort by",
             "Manual": "My order",
             "Name": "A to Z",
             "Craftable": "Craftable first",

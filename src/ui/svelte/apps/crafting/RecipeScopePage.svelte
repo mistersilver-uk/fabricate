@@ -330,10 +330,12 @@
   onClose={() => (sortOpen = false)}
 >
   {#snippet body()}
-    <div class="crafting-scope-panel">
+    <div class="crafting-scope-panel" data-crafting-scope-sorts>
       <RadioCardGroup
-        legend={localize('FABRICATE.App.Crafting.Scope.Sort.Label')}
+        legend={localize('FABRICATE.App.Crafting.Scope.Sort.Legend')}
+        legendVisible
         groupName={`${uid}-sort`}
+        activation="manual"
         columns={1}
         options={sortOptions}
         value={shown.sort}
