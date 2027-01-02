@@ -1118,9 +1118,10 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - **Craftable now** and **Almost craftable** list the craftable and the almost craftable recipes, the character's favourites first and then A to Z.
 - **View all** opens the matching page: Newly learned and Favourites their scope pages, Working towards the shopping list, Craftable now and Almost craftable the library with that Show tick, and Crafting systems the library with no filter.
 - Committing text in "Find any recipe" opens **Search results**, a scope page over every recipe the library lists, A to Z, with the text in its search field and focus in that field.
+- `/` focuses "Find any recipe" as it does every page's search field, and a page opened by View all or a system card takes focus in its search field, or on the shopping list's first entry.
   A keystroke inside an input method's composition commits nothing; the text is read when the composition ends.
 - **Newly learned**, the shelf and the page, lists the most recently learned first, and the page offers "Most recent" as its first sort; its rows carry no New mark, as every one is new.
-- A scope page lists in two columns where the page is wide enough (720px), as the library does, unless it shows the player's own order with nothing narrowing it: Favourites in My order keeps one column so its up and down buttons read in sequence.
+- A scope page lists in two columns where the page is wide enough (720px), as the library does, unless the player can reorder it: Favourites in My order keeps one column so its up and down buttons read in sequence.
 - Each scope page (Favourites, Newly learned and Search results) keeps its own view.
   A link that opens one starts its view over, Back to one restores it as it was left whichever scope page was open between, and a change of character starts every view over.
 - The workshop's scroll area runs to the top bar and the bottom edge, so a card slides under them and is not cut off short of them.
@@ -1487,7 +1488,7 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   Choosing a page closes the drawer, and changing a filter keeps it open.
   Closing it while details replace the page moves focus to the pane's close control, because Browse is out of reach then.
   Growing the window past the breakpoint closes it.
-- Closing the pane clears the selection and returns focus to the recipe's row, to its open button on the shopping page, or to the search field when neither is shown.
+- Closing the pane clears the selection and returns focus to the control that opened it, else to the recipe's row, to its open button on the shopping page, or to the search field when neither is shown.
   A queued recipe's open button names the recipe and is a separate control from the one that removes it.
 - Escape steps back one layer at a time: a modal, a popover, the drawer, search text the player is editing, an open requirement, then the pane.
   An Escape that closes the drawer, a requirement or the pane is stopped, so Foundry's own Escape does not close the window, and a requirement closed this way does not open again at once.

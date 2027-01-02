@@ -65,7 +65,12 @@ let createCraftingStore;
 
 async function mountWorkshop(
   summaries,
-  { favourites = [], systems = SYSTEMS, actorName = 'Brenna Karrunsdottir' } = {}
+  {
+    favourites = [],
+    systems = SYSTEMS,
+    actorName = 'Brenna Karrunsdottir',
+    hydrate = () => null,
+  } = {}
 ) {
   const services = {
     getSelectedCraftingActorId: () => 'actor-1',
@@ -80,7 +85,7 @@ async function mountWorkshop(
       total: summaries.length,
       counts: { available: 0, total: summaries.length },
     }),
-    hydrateCraftingRecipe: () => null,
+    hydrateCraftingRecipe: hydrate,
     getWorldTime: () => NOW,
     getWorldTimeComponents: () => ({ secondsPerDay: DAY }),
     actorBar: { selectedActorId: 'actor-1', selectedActor: { name: actorName } },
@@ -452,6 +457,46 @@ describe('The workshop on the mounted crafting view', () => {
       focused?.tagName === 'INPUT' && focused.closest('[data-crafting-scope]') !== null;
     assert.equal(inSearch, true);
     assert.equal(focused.value, 'app');
+  });
+
+  it('answers the search key, and hands focus to the page that View all or a system card opens', async () => {
+    const { target, store } = await mountWorkshop([craftable('apple'), craftable('bread')]);
+    const active = () => target.ownerDocument.activeElement;
+    const card = target.querySelector(':scope [data-crafting-workshop] [data-recipe-id] button');
+    card.focus();
+    card.dispatchEvent(
+      new globalThis.KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })
+    );
+    assert.equal(active().closest('.workshop-search') !== null, true, 'the key finds the field');
+
+    const open = async (selector) => {
+      store.setScreen('workshop');
+      await settle();
+      const control = target.querySelector(`:scope ${selector}`);
+      control.focus();
+      control.click();
+      await settle();
+      return active().tagName === 'INPUT' && active().closest('[data-crafting-page]') !== null;
+    };
+    assert.equal(await open('[data-workshop-shelf="craftable"] .fab-shelf-actions button'), true);
+    assert.equal(store.screen, 'library');
+    assert.equal(await open('[data-system-id] button'), true);
+  });
+
+  it('returns focus to the shelf a recipe was opened from', async () => {
+    const { target } = await mountWorkshop([craftable('apple')], {
+      favourites: ['apple'],
+      hydrate: () => recipe({ id: 'apple' }),
+    });
+    const cards = [...target.querySelectorAll(':scope [data-recipe-id="apple"] button')];
+    assert.ok(cards.length > 1, 'the recipe is on two shelves');
+    const last = cards.at(-1);
+    last.focus();
+    last.click();
+    await settle();
+    target.querySelector(':scope [data-crafting-detail-close]').click();
+    await settle();
+    assert.equal(target.ownerDocument.activeElement === last, true);
   });
 
   it('restores each scope page as it was left, whichever page was open between', async () => {

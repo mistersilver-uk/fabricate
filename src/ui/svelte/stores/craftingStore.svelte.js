@@ -94,6 +94,7 @@ export function createCraftingStore({ services } = {}) {
         componentSourceActorIds: currentSourceIds(),
       }),
     onResult: () => {
+      resetScopesFor(currentActorId());
       favourites.read();
       order.seed();
     },
@@ -132,6 +133,15 @@ export function createCraftingStore({ services } = {}) {
   const scopes = Object.fromEntries(
     Object.keys(SCOPE_OPENING_SORT).map((id) => [id, createRecipeScope()])
   );
+  // A different character starts every scope page's view over, whichever tab the change was made on;
+  // the first listing is no change.
+  let scopesActorId;
+  function resetScopesFor(actorId) {
+    if (scopesActorId !== undefined && actorId !== scopesActorId) {
+      for (const [id, view] of Object.entries(scopes)) view.open(SCOPE_OPENING_SORT[id]);
+    }
+    scopesActorId = actorId;
+  }
   const scopeOf = (id) => scopes[isScopeScreen(id) ? id : 'favourites'];
   let show = $state([]);
   let timeBands = $state([]);
@@ -872,9 +882,6 @@ export function createCraftingStore({ services } = {}) {
       return scopeOf(screen);
     },
     /** Starts every scope page's view over, as a change of character does. */
-    resetScopes() {
-      for (const [id, view] of Object.entries(scopes)) view.open(SCOPE_OPENING_SORT[id]);
-    },
     reorderProgressiveStage: order.reorder,
     flushProgressiveOrder: order.flush,
     // "Use GM's order": the committing reset, which speaks `announcement` in the list's region.

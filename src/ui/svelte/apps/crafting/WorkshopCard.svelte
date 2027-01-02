@@ -71,11 +71,6 @@
     background: var(--fab-surface-raised);
   }
 
-  .workshop-card:has(:focus-visible) {
-    outline: 2px solid var(--fab-accent);
-    outline-offset: 2px;
-  }
-
   .workshop-card > :global(.fabricate-list-row) {
     position: static;
     flex: 1 1 auto;

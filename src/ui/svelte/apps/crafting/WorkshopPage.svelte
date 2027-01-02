@@ -138,6 +138,7 @@
   .workshop-title {
     flex: 1 1 auto;
     min-width: 0;
+    overflow-wrap: anywhere;
     margin: 0;
     border: 0;
     font-family: var(--fab-font-serif);

@@ -37,7 +37,7 @@
 
 <WorkshopCard
   {name}
-  label={`${name}, ${counts}`}
+  label={name}
   onOpen={() => onOpen?.(system?.id)}
   {art}
   {words}

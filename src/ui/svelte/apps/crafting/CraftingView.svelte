@@ -14,7 +14,7 @@
   stay current).
 -->
 <script>
-  import { tick, untrack } from 'svelte';
+  import { tick } from 'svelte';
   import { localize, subscribeSceneChange, subscribeWorldTime } from '../../util/foundryBridge.js';
   import { journalRunReasonMessage } from '../../../presenters/journalRunReasons.js';
   import RecipeBrowser from './RecipeBrowser.svelte';
@@ -38,6 +38,7 @@
     escapeIsFree,
     focusAfterNotice,
     focusPaneControl,
+    focusOpenedPage,
     focusRowOrSearch,
     focusSearchOnSlash,
     pageIsCovered,
@@ -264,18 +265,12 @@
     undoNotice.clear();
   });
   $effect(() => () => undoNotice.clear());
-  // A different character starts every scope page's view over; the first read is no change.
-  let scopeActor;
-  $effect(() => {
-    const id = actorId;
-    untrack(() => {
-      if (scopeActor !== undefined && id !== scopeActor) store?.resetScopes?.();
-      scopeActor = id;
-    });
-  });
 
+  // The control the pane was opened from, which takes focus back when it closes.
+  let opener = null;
   function onSelect(id) {
     craftedRecipe = null;
+    opener = container?.ownerDocument?.activeElement ?? null;
     store?.select(id);
   }
   function onChoose(setId) {
@@ -345,7 +340,7 @@
     const closedId = selectedSummary?.id ?? runRecipe?.id ?? null;
     if (showRunSummary && !craftInFlight) dismissSummary();
     store?.select(null);
-    void tick().then(() => focusRowOrSearch(container, closedId));
+    void tick().then(() => focusRowOrSearch(container, closedId, opener));
   }
   // Escape steps back one layer: an open requirement first, then the pane. Either stops the key,
   // or Foundry's own Escape would close the window as well.
@@ -433,6 +428,11 @@
     else if (shelf === 'systems') store?.openLibrary();
     else if (shelf === 'craftable' || shelf === 'almost') store?.openLibrary({ show: [shelf] });
     else store?.openScreen(shelf);
+    void tick().then(() => focusOpenedPage(container));
+  }
+  function onOpenSystem(systemId) {
+    store?.openLibrary({ systemId });
+    void tick().then(() => focusOpenedPage(container));
   }
   // The first text typed opens Search results, and focus follows it to that page's own field.
   function onFindRecipe(query) {
@@ -500,7 +500,7 @@
             {browse}
             onSearch={onFindRecipe}
             {onViewAll}
-            onOpenSystem={(id) => store?.openLibrary({ systemId: id })}
+            {onOpenSystem}
             {onSelect}
           />
         {:else if screen === 'shopping'}
