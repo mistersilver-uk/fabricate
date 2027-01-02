@@ -11,6 +11,7 @@ const SOURCES = new Set([
   'situational',
   'advantage',
   'additionalDice',
+  'group',
 ]);
 
 /** The stable `code` of each guard that refuses a modifier placement. */

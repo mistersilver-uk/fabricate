@@ -389,7 +389,7 @@ Under sum/under the settled `targetDelta` raises or lowers the effective target 
 
 ### Advantage and Disadvantage
 
-A check's advantage rule (shape in `data-models/spec.md` § Check advantage record) acts only on the button the player chose, and only when its offer includes that button; any other decision rolls normally, whatever its transport — prompt, bulk `rollDecision`, companion forward or a prepared snapshot.
+A check's advantage rule (shape in `data-models/spec.md` § Check advantage record) acts only on the button the player chose, and only when its offer includes that button; any other decision rolls normally, whatever its transport — prompt, bulk `rollDecision`, companion forward or a prepared snapshot — except a forced group disadvantage (§ Forced Group Disadvantage).
 
 <!-- markdownlint-disable markdownlint-sentences-per-line -->
 | Evaluation | `keep` | `bonus` | counting |
@@ -405,8 +405,42 @@ It is mutated on the constructed `Roll` — `term.number`, a pushed keep modifie
 - A modified group (`1d6x`, `2d20kh1`) is refused rather than rewritten, because Foundry applies modifiers in array order and ranks a keep by raw face, never by success or `count`, so on a modified group the better keep would follow the comparator rather than the check's direction.
 - Later groups are never rewritten when the first is refused: there is no search past the first group, and a non-qualifying first group offers no keep at all.
 - The bonus expression must match the dice-and-numbers grammar (dice and numbers joined by `+`/`-`) and be proven rollable by the maximized evaluation (`formulaRolls`), never by `Roll.validate`, which `resolution-modes/spec.md` § Check Source already forbids as an evaluate-time predicate.
-- Odds, the simulator and the "avg" reading describe the Roll button only; an advantaged or disadvantaged roll is out of scope for them.
+- Odds, the simulator and the "avg" reading describe the Roll button only; an advantaged or disadvantaged roll is out of scope for them, except the group odds, which include forced disadvantage (§ Group Odds).
 - A versioned check answers by the advantage rule captured at prepare time, exactly as it answers by its other prepared snapshot fields.
+
+## Group Check Rolls
+
+A roll without a `group` option is unchanged: the same dice, in the same order, with the same evidence.
+A group roll passes one `group` option to the check engine, and every check roll honours it before any roll, count pool or dice-engine exit.
+
+### Group Check Modifier Subset and Help
+
+The GM takes a Group Stage's modifier subset from the snapshot, as the modifier ids the check context allows.
+Under a subset, the library keeps only those modifiers, and the check's default and subject modifier lists are narrowed to it, so every modifier policy selects inside the subset.
+An id outside the check's own eligible set is ignored, so a subset never widens what the check may use.
+A decision naming a modifier outside the subset has no effect, because the offered choice is built from the narrowed context.
+Help by modifier is a resolved scalar contribution with source `group`, placed after the Tool contributions as a Tool bonus is.
+Under sum/over it is appended to the rolled formula, under sum/under it raises the target, and on a count check it moves the pool or the threshold by `pool.modifierDestination`.
+Its executed evidence names a `group` term in the target terms and the count terms, and a summed result's Target row names it as group help.
+
+### Forced Group Disadvantage
+
+Forced disadvantage applies the check's own `advantage` record without consulting `offerDisadvantage` or the roller's choice:
+- A summed check whose `mode` is `off` applies it as `keep`, with the record's `extraDice`.
+- A count check removes `countDice` dice, whatever `countEnabled` says.
+- When the authored first dice group does not qualify for keep and `mode` is not `bonus`, the roll is made without disadvantage, and the result records that disadvantage did not apply.
+
+A prepared check validates the roller's decision first and applies the forced override afterwards, so choosing advantage under forced disadvantage has no effect.
+A forced roll takes its decision from the GM's transport; it opens no prompt of its own.
+
+### Combined Group Result
+
+A roll carrying a combined result replaces the roll: no dice are rolled, nothing is posted to chat, no roll handoff is returned and no additional dice are bought.
+- Its total is the combined total, and its dice groups are the ones given, none for a staged result, so dice triggers see only those dice and total triggers read the combined total.
+- On a summed roll-under check a target delta moves the graded target, and it is evidenced as one `group` benefit term; a roll-high check grades its own anchor.
+- On a count check the combined total is the net, graded against the rolling character's resolved pool and threshold, and the result is a zero pool only when the combined result says so.
+
+The combined result is graded by the existing pass/fail, routed and progressive graders, so a progressive count check spends max(0, combined).
 
 ## Check Evaluation Foundation
 

@@ -52,7 +52,6 @@ import { runFormulaPassFail, runFormulaProgressive, runFormulaRouted } from './c
 import {
   activeCheckEvaluation,
   actorRollData,
-  attributeTargetBasis,
   checkTargetRefusal,
   refusalMessage,
 } from './checkTarget.js';
@@ -196,6 +195,7 @@ import {
   settleSalvageRoll,
   validateSalvageTools,
 } from './salvagePipeline.js';
+import { salvageRollOptions } from './salvageRollOptions.js';
 import {
   resolvedComponentsFor,
   resolvedEssencesFor,
@@ -229,6 +229,7 @@ import {
   describeVersionedCheck,
   promptTargetBasis,
   resolvedTargetTerms,
+  withContributions,
 } from './versionedCheckDescriptor.js';
 import {
   alchemySystemUnavailableFailure,
@@ -6407,21 +6408,22 @@ export class CraftingEngine {
    * Run the salvage check for the active mode, dispatching on `(mode, checkUsable)` from
    * {@link resolveSalvageCheck}; a whitespace-only formula is "no check". Routed and
    * progressive with no formula fail loudly; other modes with none are a no-op success. The
-   * check-modifier context is built once here, with the component as subject.
+   * check-modifier context is built once here, with the component as subject, narrowed to an array
+   * `modifierIdsAllowed`; a group roll's `group` and resolved `contributions` pass to the runner.
    */
   async _runSalvageCraftingCheck(
     component,
     system,
     actor,
-    { interactive = false, toolItems = [], rollDecision = null } = {}
+    { modifierIdsAllowed = null, ...request } = {}
   ) {
     const { mode, config, checkUsable, requiresCheck, unsupportedMode } =
       resolveSalvageCheck(system);
     const runOptions = {
-      interactive,
-      toolItems,
-      rollDecision,
-      craftingModifier: buildCheckModifierContext(system, 'salvage', component),
+      ...request,
+      craftingModifier: buildCheckModifierContext(system, 'salvage', component, null, {
+        modifierIdsAllowed,
+      }),
     };
 
     // An unsupported mode is a GM config defect, reported like a missing required formula so
@@ -6489,70 +6491,23 @@ export class CraftingEngine {
     return Number.isFinite(dc) ? Math.trunc(dc) : 15;
   }
 
-  /**
-   * The roll-options bag every salvage runner passes: {@link buildInteractiveRollOptions} plus a
-   * pre-resolved `rollDecision` only when truthy, so a single-item bag is unchanged.
-   * `modifierChoice` comes from
-   * {@link CraftingEngine#_buildInteractiveModifierChoice}, so `playerPicks` matches crafting.
-   * A targeted runner passes its `check`, so a character-value target names its basis.
-   */
-  _salvageRollOptions({
-    interactive,
-    actor,
-    component,
-    check = null,
-    dc,
-    evaluation,
-    rollDecision = null,
-    formula = '',
-    craftingModifier = null,
-  }) {
-    const rollOptions = requestRollOptions({
-      interactive,
-      actor,
-      name: component?.name,
-      activity: 'Salvage',
-      img: component?.img,
-      dc,
-      targetBasis:
-        check &&
-        attributeTargetBasis(check, {
-          override: component?.salvage?.adjustmentOverride,
-          label: '',
-          readRollData: () => actorRollData(actor),
-        }),
-      evaluation,
-      modifierChoice: this._buildInteractiveModifierChoice(
-        formula,
-        craftingModifier,
-        actor,
-        interactive,
-        evaluation
-      ),
-    });
-    if (rollDecision) rollOptions.rollDecision = rollDecision;
-    return rollOptions;
+  /** {@link salvageRollOptions} with this engine's prompt options and modifier choice. */
+  _salvageRollOptions(input) {
+    const buildModifierChoice = (...args) => this._buildInteractiveModifierChoice(...args);
+    return salvageRollOptions({ ...input, requestRollOptions, buildModifierChoice });
   }
 
   /** Salvage simple pass/fail check: compare the rolled total against the resolved DC
    * (per-component override ?? default), honouring per-die crits via {@link runFormulaPassFail}. */
-  async _runSalvageSimpleCheck(
-    simple,
-    component,
-    actor,
-    { interactive = false, toolItems = [], rollDecision = null, craftingModifier = null } = {}
-  ) {
+  async _runSalvageSimpleCheck(simple, component, actor, run = {}) {
     const target = this._resolveSalvageTarget(simple, component, actor);
     if (!target.ok) return checkTargetRefusal(target.reason, 'Salvage', target);
     const dc = target.target;
     const evaluation = activeCheckEvaluation(simple);
-    // Tool bonuses append first and the modifier term after, as in crafting.
-    const preparedTools = await this._prepareToolCheckBonuses(
-      simple.rollFormula,
-      toolItems,
-      evaluation
-    );
-    const formula = preparedTools.formula;
+    // Tool bonuses append first, then any group help, and the modifier term after, as in crafting.
+    const preparedTools = await this._prepareSalvageBonuses(simple, run, evaluation);
+    const { formula } = preparedTools;
+    const { craftingModifier = null } = run;
     const result = await runFormulaPassFail({
       formula,
       dc,
@@ -6564,15 +6519,13 @@ export class CraftingEngine {
       craftingModifier,
       rollOptions: checkRollOptions(
         this._salvageRollOptions({
-          interactive,
+          ...run,
           actor,
           component,
           check: simple,
           dc,
           evaluation,
-          rollDecision,
           formula,
-          craftingModifier,
         }),
         preparedTools,
         simple
@@ -6583,21 +6536,13 @@ export class CraftingEngine {
 
   /** Salvage progressive check: the rolled total becomes the numeric `value` progressive salvage
    * awarding spends against result difficulties, via the shared {@link runFormulaProgressive}. */
-  async _runSalvageProgressiveCheck(
-    progressive,
-    component,
-    actor,
-    { interactive = false, toolItems = [], rollDecision = null, craftingModifier = null } = {}
-  ) {
+  async _runSalvageProgressiveCheck(progressive, component, actor, run = {}) {
     const evaluation = activeCheckEvaluation(progressive);
     const refusal = progressiveCheckRefusal(progressive, () => actorRollData(actor));
     if (refusal) return checkTargetRefusal(refusal.reason, 'Salvage', refusal);
-    const preparedTools = await this._prepareToolCheckBonuses(
-      progressive.rollFormula,
-      toolItems,
-      evaluation
-    );
-    const formula = preparedTools.formula;
+    const preparedTools = await this._prepareSalvageBonuses(progressive, run, evaluation);
+    const { formula } = preparedTools;
+    const { craftingModifier = null } = run;
     const result = await runFormulaProgressive({
       formula,
       triggers: progressive.checkBreakage?.triggers,
@@ -6606,15 +6551,7 @@ export class CraftingEngine {
       craftingModifier,
       // No `dc`: progressive has none, and the prompt must show no DC chip.
       rollOptions: checkRollOptions(
-        this._salvageRollOptions({
-          interactive,
-          actor,
-          component,
-          evaluation,
-          rollDecision,
-          formula,
-          craftingModifier,
-        }),
+        this._salvageRollOptions({ ...run, actor, component, evaluation, formula }),
         preparedTools,
         progressive
       ),
@@ -6627,22 +6564,14 @@ export class CraftingEngine {
    * `component.salvage.outcomeRouting`; a per-component `dcOverride` shifts every relative
    * threshold. Delegates to {@link runFormulaRouted}.
    */
-  async _runSalvageRoutedCheck(
-    routed,
-    component,
-    actor,
-    { interactive = false, toolItems = [], rollDecision = null, craftingModifier = null } = {}
-  ) {
+  async _runSalvageRoutedCheck(routed, component, actor, run = {}) {
     const target = this._resolveSalvageTarget(routed, component, actor);
     if (!target.ok) return checkTargetRefusal(target.reason, 'Salvage', target);
     const dc = target.target;
     const evaluation = activeCheckEvaluation(routed);
-    const preparedTools = await this._prepareToolCheckBonuses(
-      routed.rollFormula,
-      toolItems,
-      evaluation
-    );
-    const formula = preparedTools.formula;
+    const preparedTools = await this._prepareSalvageBonuses(routed, run, evaluation);
+    const { formula } = preparedTools;
+    const { craftingModifier = null } = run;
     const result = await runFormulaRouted({
       formula,
       dc,
@@ -6659,21 +6588,25 @@ export class CraftingEngine {
       clampToNearest: true,
       rollOptions: checkRollOptions(
         this._salvageRollOptions({
-          interactive,
+          ...run,
           actor,
           component,
           check: routed,
           dc,
           evaluation,
-          rollDecision,
           formula,
-          craftingModifier,
         }),
         preparedTools,
         routed
       ),
     });
     return this._markEngineEvaluated(result);
+  }
+
+  /** A salvage check's Tool bonuses, then the run's resolved `contributions` placed after them. */
+  async _prepareSalvageBonuses(check, { toolItems = [], contributions = [] }, evaluation) {
+    const tools = await this._prepareToolCheckBonuses(check.rollFormula, toolItems, evaluation);
+    return withContributions(tools, contributions, evaluation);
   }
 
   /** Build a minimal recipe-like view from a component's salvage data, as context for

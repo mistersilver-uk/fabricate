@@ -119,10 +119,11 @@ export function buildCheckModifierContext(
   system,
   activity,
   subject,
-  characterLibrariesStore = null
+  characterLibrariesStore = null,
+  { modifierIdsAllowed = null } = {}
 ) {
   const check = system?.[ACTIVITY_CHECK_KEYS.get(activity) ?? ''] ?? {};
-  return {
+  const context = {
     activity,
     // The world library; the retired `checkModifiers` keys get no read alias here.
     catalogue: resolveModifierLibrary(system, characterLibrariesStore),
@@ -131,6 +132,25 @@ export function buildCheckModifierContext(
     subjectModifierIds: readSubjectModifierIds(activity, subject),
     maxModifierPicks: check.maxModifierPicks,
     highestModifierCount: check.highestModifierCount,
+  };
+  return Array.isArray(modifierIdsAllowed)
+    ? narrowModifierContext(context, modifierIdsAllowed)
+    : context;
+}
+
+/**
+ * A Group Stage's modifier subset: the library keeps only `allowed` and both id lists are
+ * intersected with it, so every policy selects inside the subset and never widens the check's own
+ * eligible set. An absent id list stays absent.
+ */
+function narrowModifierContext(context, allowed) {
+  const ids = new Set(allowed.filter((id) => typeof id === 'string'));
+  const within = (list) => (Array.isArray(list) ? list.filter((id) => ids.has(id)) : list);
+  return {
+    ...context,
+    catalogue: context.catalogue.filter((entry) => ids.has(entry?.id)),
+    defaultModifierIds: within(context.defaultModifierIds),
+    subjectModifierIds: within(context.subjectModifierIds),
   };
 }
 

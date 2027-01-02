@@ -47,12 +47,16 @@ import {
   runCountProgressive,
   runCountRouted,
 } from './countCheckRoll.js';
+import { settleGroupRolled } from './groupCheck/settleGroupRoll.js';
 import {
   executedSumEvidence,
   fixedDc,
-  gradingFacts,
+  gradePreparedTotal,
   preparedCheckRefusal,
   preparedRollOptions,
+  rolledTierTerm,
+  routedTriggerEvidence,
+  targetTermsEvidence,
 } from './preparedCheckGrading.js';
 import { authorizedPreparedDecision, validatedPreparedDecision } from './preparedDecisionPolicy.js';
 
@@ -61,70 +65,6 @@ export { postCheckRollHandoff, rolledDiceGroups } from './checkRollOutput.js';
 
 const noRoll = () => ({ engine: false, total: 0, diceGroups: [], resolvedFormula: null });
 const cancelled = (data) => ({ success: false, cancelled: true, outcome: null, value: null, data });
-
-/**
- * `data.targetTerms` outside sum/over/fixed: the resolved target's terms, else its
- * anchor, then the rolled tier's step, then the settled scalar benefits. Folded in order with
- * `preRolls` they reproduce `data.target`. A term is `{ kind, value, source?, label? }`, `label`
- * naming the tier of an adjustment. `data.targetSource` names the anchor's source; a character
- * value also records its typed formula and the character's name, so results never re-read them.
- */
-function targetTermsEvidence({
-  grading,
-  target,
-  anchor,
-  baseTerms,
-  tierTerm = null,
-  rolled,
-  evaluation,
-  actor,
-}) {
-  if (target === null || (grading.direction === 'over' && grading.source === 'fixed')) return {};
-  const base =
-    Array.isArray(baseTerms) && baseTerms.length > 0
-      ? baseTerms
-      : [{ kind: 'anchor', value: anchor }];
-  const benefits = grading.direction === 'under' ? (rolled?.benefitTerms ?? []) : [];
-  return {
-    targetSource: grading.source,
-    ...attributeTargetFacts(grading, evaluation, actor),
-    targetTerms: [
-      ...base.map(({ kind, value, label }) => ({ kind, value, ...(label && { label }) })),
-      ...(tierTerm ? [tierTerm] : []),
-      ...benefits.map(({ kind, value, source }) => ({ kind, value, source })),
-    ],
-  };
-}
-
-/** A character-value target's typed formula and the name of the character it was read from. */
-function attributeTargetFacts(grading, evaluation, actor) {
-  if (grading.source !== 'attribute') return {};
-  const expression = String(evaluation?.target?.expression ?? '').trim();
-  const name = typeof actor?.name === 'string' ? actor.name.trim() : '';
-  return {
-    ...(expression && { targetExpression: expression }),
-    ...(name && { targetActor: name }),
-  };
-}
-
-/** The relative tier the roll matched, before forcing or steps, as its target term; its
- * threshold is the executed target, so forced and stepped outcomes keep it. */
-function rolledTierTerm(grading, classifyInput) {
-  const { matched } = classifyCheckTotal({ ...classifyInput, triggers: [], minOutcomeId: null });
-  if (!matched) return null;
-  const label = typeof matched.name === 'string' && matched.name ? { label: matched.name } : {};
-  if (grading.multiply) return { kind: 'multiplier', value: Number(matched.adjustment), ...label };
-  const step = Number(matched.dc);
-  return { kind: 'adjustment', value: grading.direction === 'under' ? 0 - step : step, ...label };
-}
-
-/** A routed result's trigger evidence: a forced disposition and a real tier step. */
-function routedTriggerEvidence({ forcedDisposition, tierStepApplied }) {
-  return {
-    ...(forcedDisposition && { forcedOutcome: forcedDisposition }),
-    ...(tierStepApplied && { tierStepApplied }),
-  };
-}
 
 /**
  * The formula this module actually rolls and its modifier placement: the retired-placeholder shim,
@@ -187,6 +127,18 @@ function resolveRolledCheck(
  * `advantage` is the check's normalized advantage rule, the normalizer's default when absent.
  */
 export async function evaluateCheckRoll(formula, actor, options = {}) {
+  if (options?.group) {
+    const roll = (next) => evaluateCheckRoll(formula, actor, { ...next, group: null });
+    const { group } = options;
+    return settleGroupRolled({
+      group,
+      evaluation: ownEvaluation(options),
+      formula,
+      options,
+      actor,
+      roll,
+    });
+  }
   // A count check rolls its structured pool, so its retained formula never reaches `Roll`.
   if (ownEvaluation(options).product === 'count') return evaluateCountCheckRoll(actor, options);
   if (typeof globalThis.Roll !== 'function') return noRoll();
@@ -344,101 +296,6 @@ export function preparedCheckKind(preparation) {
     return 'routed';
   }
   return 'simple';
-}
-
-/** Grades a prepared total as the matching runner does, against the captured anchor. */
-function gradePreparedTotal(
-  kind,
-  { config, evaluation, anchor, rolled, total, diceGroups, secret, actor }
-) {
-  const grading = sumGrading(evaluation);
-  const targetDelta = rolled.modifierPlacement?.targetDelta;
-  const triggers = config.checkBreakage?.triggers ?? config.triggers ?? [];
-  const comparison = config.thresholdMode === 'exceed' ? 'exceed' : 'meet';
-  const terms = (target, tierTerm) =>
-    secret
-      ? {}
-      : targetTermsEvidence({
-          grading,
-          target,
-          anchor,
-          baseTerms: config.targetTerms,
-          tierTerm,
-          rolled,
-          evaluation,
-          actor,
-        });
-  const facts = gradingFacts(kind, { config, grading, anchor, total, rolled });
-  if (kind === 'routed') {
-    const classifyInput = {
-      type: config.type,
-      total,
-      dc: anchor,
-      comparison,
-      relativeOutcomes: config.relativeOutcomes,
-      fixedOutcomes: config.fixedOutcomes,
-      triggers,
-      diceGroups,
-      clampToNearest: config.clampToNearest !== false,
-      minOutcomeId: config.minOutcomeId ?? null,
-      evaluation,
-      targetDelta,
-      conditionFacts: facts,
-    };
-    const classified = classifyCheckTotal(classifyInput);
-    const tierTerm = classified.target === null ? null : rolledTierTerm(grading, classifyInput);
-    return {
-      facts,
-      success: classified.success,
-      outcome: classified.matched?.name ?? null,
-      value: total,
-      data: {
-        type: config.type,
-        ...executedSumEvidence(total, classified.target, classified.comparison, grading.direction),
-        ...terms(classified.target, tierTerm),
-        outcomeId: classified.matched?.id ?? null,
-        success: classified.success,
-        breakTools: classified.breakTools,
-        ...routedTriggerEvidence(classified),
-        ...(classified.minTierFailed && {
-          minTierFailed: true,
-          blockedOutcomeId: classified.blockedOutcomeId,
-        }),
-      },
-    };
-  }
-  const forced = resolveForcedOutcome(triggers, { total, diceGroups, facts });
-  if (kind === 'progressive') {
-    let value = total;
-    if (forced?.disposition === 'success') value = Number.MAX_SAFE_INTEGER;
-    if (forced?.disposition === 'failure') value = 0;
-    return {
-      facts,
-      success: true,
-      outcome: null,
-      value,
-      data: {
-        ...executedSumEvidence(total, null, null),
-        value,
-        ...(forced && { forcedOutcome: forced.disposition }),
-      },
-    };
-  }
-  const target = effectiveTarget(Number(anchor), grading, targetDelta);
-  const success = forced
-    ? forced.disposition === 'success'
-    : compareToTarget(total, target, comparison, grading.direction);
-  return {
-    facts,
-    success,
-    outcome: success ? 'pass' : 'fail',
-    value: total,
-    data: {
-      ...executedSumEvidence(total, target, comparison, grading.direction),
-      ...terms(target, null),
-      ...(forced && { forcedOutcome: forced.disposition }),
-    },
-  };
 }
 
 /**
