@@ -2574,10 +2574,10 @@
           "Group": {
             "CheckDamaged": "Something is wrong with this group check, so nobody can roll for it. Ask your GM to close it.",
             "CheckClosed": "This group check has closed, so nothing more can be added to it.",
-            "CheckComplete": "Everyone this group check needs has already taken part.",
+            "CheckComplete": "All the rolls this group check needs are already in.",
             "CheckExpired": "This group check ran out of time, so it can’t take any more rolls.",
             "AlreadyContributed": "This character has already taken part in this group check.",
-            "SlotTaken": "Another character has already made this roll. If a stage is still open, they can roll that one instead.",
+            "SlotTaken": "Another character has already made this roll. If a stage is still open, this character can roll that one instead.",
             "NotEligible": "This character can’t take part in this group check. Ask your GM who can.",
             "NotAsked": "This character wasn’t asked to help with this group check, so they can’t help.",
             "HelperDeclined": "This character declined to help with this group check, so they can’t help now.",

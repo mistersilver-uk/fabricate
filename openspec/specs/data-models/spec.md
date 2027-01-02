@@ -4003,8 +4003,8 @@ In this section the host run is the run of the starter that carries `groupCheck`
    A sender the active GM cannot resolve is refused, and with no active GM the command answers `active-gm-missing` and nothing is written.
 4. A `contribute` or `decline` is guarded as an exception to the run-revision binding in § Authority Ledger and Recovery Boundary:
    - it is not bound to the host revision;
-   - under the claim, before any roll is evaluated, the GM reads the world time once, re-reads the host run and applies every rule in § Group Check Participation at that time, refusing with `check-closed` unless the check is open on an active run, and with `check-expired` once world time reaches `expiresAt`, or when `expiresAt` is set and world time cannot be read;
-   - a `contribute` is refused with `world-time-unknown`, before any roll, when world time cannot be read;
+   - under the claim, before any roll is evaluated, the GM reads the world time once, re-reads the host run and applies every rule in § Group Check Participation at that time, refusing with `check-closed` unless the check is open on an active run, and with `check-expired` once world time reaches `expiresAt`, or, for a `decline`, when `expiresAt` is set and world time cannot be read;
+   - a `contribute` is refused with `world-time-unknown`, before any roll, when world time cannot be read, whatever the check's state;
    - the rules are applied again, at the same world time, to the host run as re-read at the commit, and the write is bound to the revision that read found, so a check that expires while a roll resolves still takes that roll.
 
    A `finish` is likewise not bound to the host revision, and is refused with `check-damaged` or `check-closed` unless the check reads open on an active run.
