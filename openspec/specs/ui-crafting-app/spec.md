@@ -85,7 +85,7 @@ and the browse half is the one that scales with the corpus.
 
 - **The listing seam returns cheap summary rows.**
   `listCraftingForActor({ rememberedActorId, componentSourceActorIds, presentTools })` answers
-  `{ summaries, total, counts, recentlyCraftedIds }`, where each summary is the
+  `{ summaries, total, counts, components, recentlyCraftedIds }`, where each summary is the
   canonical recipe summary (`data-models/spec.md` § Summary Projections) for the viewer's
   audience.
   Search, the library filters and the A–Z sort
