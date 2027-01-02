@@ -1,26 +1,32 @@
 import { formatRelativeWorldTime } from '../../../util/formatDuration.js';
 
-const RECENT = 'FABRICATE.App.Crafting.Detail.Recent.';
-
 /** Each outcome's glyph, ink, the word a failure or cancellation says, and what it reads as with nothing made. */
 const OUTCOMES = Object.freeze({
   succeeded: {
     icon: 'fa-circle-check',
     ink: 'success',
     word: null,
-    empty: `${RECENT}NothingRecorded`,
+    empty: 'FABRICATE.App.Crafting.Detail.Recent.NothingRecorded',
   },
   failed: {
     icon: 'fa-circle-xmark',
     ink: 'danger',
-    word: { key: `${RECENT}Failed`, tone: 'danger', icon: 'fa-circle-xmark' },
-    empty: `${RECENT}NothingMade`,
+    word: {
+      key: 'FABRICATE.App.Crafting.Detail.Recent.Failed',
+      tone: 'danger',
+      icon: 'fa-circle-xmark',
+    },
+    empty: 'FABRICATE.App.Crafting.Detail.Recent.NothingMade',
   },
   cancelled: {
     icon: 'fa-ban',
     ink: 'neutral',
-    word: { key: `${RECENT}Cancelled`, tone: 'neutral', icon: 'fa-ban' },
-    empty: `${RECENT}NothingMade`,
+    word: {
+      key: 'FABRICATE.App.Crafting.Detail.Recent.Cancelled',
+      tone: 'neutral',
+      icon: 'fa-ban',
+    },
+    empty: 'FABRICATE.App.Crafting.Detail.Recent.NothingMade',
   },
 });
 

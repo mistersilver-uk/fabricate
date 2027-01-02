@@ -15,7 +15,6 @@ import {
 } from './labContent.js';
 import { seedCheckPreviewState } from './labCheckPreviews.js';
 import { DISCLOSURE_RESULT_ROW_STATES, seedDisclosureWorld } from './labDisclosure.js';
-import { RECENT_CRAFTS_RESULT_ROW_STATES, seedRecentCrafts } from './labRecentCrafts.js';
 import {
   holdGatheringModeUpgrade,
   restoreNonRegeneratingPoolAfterBoot,
@@ -30,6 +29,7 @@ import {
   stockJournalPrototype,
 } from './labJournalPrototype.js';
 import { LAB_MACRO_UUIDS, registerLabMacros } from './labMacros.js';
+import { RECENT_CRAFTS_RESULT_ROW_STATES, seedRecentCrafts } from './labRecentCrafts.js';
 import { recipeAndSystem } from './labRecipeLookup.js';
 import { ALL_OF_RESULT_ROW_STATES } from './labResultAllOf.js';
 import { installUpdateSemantics, makeGetFlag, seedFabricateFlag } from './labFlags.js';
