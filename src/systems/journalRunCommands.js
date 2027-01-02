@@ -1,6 +1,6 @@
 import { settleCardRolls } from './checkCardRolls.js';
 import { gatheringStartArgs, gatheringStartPayload } from './gatheringStartPayload.js';
-import { bindsRunRevision } from './groupCheck/groupCommandGuard.js';
+import { bindsRunRevision, grantsOwnCraft } from './groupCheck/groupCommandGuard.js';
 import { JOURNAL_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { settlePromptedCheck } from './journalCheckPrompt.js';
 import {
@@ -658,7 +658,7 @@ export function createJournalRunCommandService({
       requestId: request.requestId,
       senderId: request.senderId,
       sender: context.sender,
-      createExecutionGrant: helpers.createExecutionGrant, // a group finish grants its own craft
+      createExecutionGrant: grantsOwnCraft(request) ? helpers.createExecutionGrant : null,
     });
     const response = serializedOperationResult(result, {
       secret: secretCheck,

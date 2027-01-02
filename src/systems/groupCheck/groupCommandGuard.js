@@ -41,6 +41,9 @@ export const groupRefusal = (reason, detail = null) => ({
 export const releasesGroupRoll = (request) =>
   request?.action === 'releaseCheck' && request.payload?.releases === 'contribute';
 
+/** Whether the command's craft makes its own execution grants: a group contribute or finish. */
+export const grantsOwnCraft = (request) => ['contribute', 'finish'].includes(request?.action);
+
 /** The actions the host run's revision does not bind; a cancel is unbound on a host run only. */
 const UNBOUND_ACTIONS = new Set(['contribute', 'decline', 'finish']);
 export const bindsRunRevision = (request, run) =>
