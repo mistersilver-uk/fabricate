@@ -70,10 +70,13 @@ export async function cardOffer(checkResult, handoff, authorization) {
   return withOfferedHandoff(checkResult, handoff, request.requestId, request.senderId);
 }
 
+const ROLL_RECORDING_ACTIONS = new Set(['takeAction', 'contribute']);
+
 /** Evidence and the handoff share one entitlement: an unentitled initiator receives neither. */
 export async function withEntitledFacts(response, { check, handoff }, authorization) {
-  // A refused Iterative Attempt changed nothing, so its evaluated roll is never posted.
-  if (authorization.request?.action === 'takeAction' && response?.success !== true) return response;
+  // A refused Iterative Attempt or group roll changed nothing, so its evaluated roll is never posted.
+  const recordsRoll = ROLL_RECORDING_ACTIONS.has(authorization.request?.action);
+  if (recordsRoll && response?.success !== true) return response;
   if (!(handoff || check) || !(await initiatorEntitled(authorization))) return response;
   // A shown roll also names the routed tier its success went through.
   const outcomeId = check ? authorization.result?.checkResult?.data?.outcomeId : null;

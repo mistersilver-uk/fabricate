@@ -9,6 +9,8 @@ import { join, dirname } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { GROUP_COMMAND_REFUSALS } from '../src/systems/groupCheck/groupCommandGuard.js';
+import { GROUP_RULE_REFUSALS } from '../src/systems/groupCheck/openCheckRules.js';
 import * as ITERATIVE_REFUSALS from '../src/systems/iterative/iterativeRefusals.js';
 import { STAGE_BLOCKERS } from '../src/systems/stageReadiness.js';
 import {
@@ -40,6 +42,7 @@ const EDGE_SOURCES = [
   'src/systems/alchemyStartSelection.js',
   'src/systems/groupCheck/groupSettings.js',
   'src/systems/journalPreparedCheck.js',
+  'src/systems/journalExecutionReconstructor.js',
   'src/ui/SvelteFabricateApp.svelte.js',
   'src/systems/iterative/IterativeAttemptExecutor.js',
   'src/systems/iterative/iterativeRefusals.js',
@@ -52,7 +55,13 @@ const EDGE_SOURCES = [
   'src/systems/iterative/sessionSupply.js',
   'src/systems/iterative/iterativeRestSettlement.js',
   'src/systems/sessionAdjustAuthority.js',
+  'src/systems/groupCheck/groupCommandGuard.js',
+  'src/systems/groupCheck/craftingGroupOperations.js',
+  'src/systems/groupCheck/groupAuthorizer.js',
 ];
+
+// The group check's rules answer bare codes, and its commands mint theirs from one frozen group.
+const GROUP_CODES = [...GROUP_RULE_REFUSALS, ...Object.values(GROUP_COMMAND_REFUSALS)];
 
 function authoritySources() {
   const names = readdirSync(join(ROOT, AUTHORITY_SOURCE_DIR))
@@ -66,11 +75,11 @@ function authoritySources() {
   return [...names.map((name) => `${AUTHORITY_SOURCE_DIR}/${name}`), ...EDGE_SOURCES];
 }
 
-// A line that mentions `reason`, `unavailable(` or `failure(` carries a refusal code;
+// A line that mentions `reason`, `unavailable(`, `failure(` or `groupRefusal(` carries a code;
 // on such a line a HYPHENATED lower-case literal is one. Requiring the hyphen is what
 // keeps `'object'`, `'function'` and `'start'` — all of which sit on such lines — out,
 // and every code the authority returns is kebab-case with at least one hyphen.
-const REASON_LINE = /\breason\b|unavailable\(|failure\(/;
+const REASON_LINE = /\breason\b|unavailable\(|failure\(|groupRefusal\(/;
 const REASON_LITERAL = /'([a-z][a-z0-9]*(?:-[a-z0-9]+)+)'/g;
 // The builders and the describe envelope carry a code without the word `reason` on the line.
 const BUILDER_LINE = /\brefusalReply\(|\brefuse\(|\bblocked:/;
@@ -102,11 +111,12 @@ function strayCodeLines(name, text) {
 }
 
 function authorityReasons() {
-  const found = new Set(
-    iterativeGroups
+  const found = new Set([
+    ...iterativeGroups
       .filter(([name]) => !EXPRESSION_VOCABULARIES.includes(name))
-      .flatMap(([, group]) => Object.values(group))
-  );
+      .flatMap(([, group]) => Object.values(group)),
+    ...GROUP_CODES,
+  ]);
   for (const source of authoritySources()) {
     for (const line of readFileSync(join(ROOT, source), 'utf8').split(/\r?\n/)) {
       if (!REASON_LINE.test(line)) continue;

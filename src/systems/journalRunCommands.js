@@ -1,5 +1,6 @@
 import { settleCardRolls } from './checkCardRolls.js';
 import { gatheringStartArgs, gatheringStartPayload } from './gatheringStartPayload.js';
+import { bindsRunRevision } from './groupCheck/groupCommandGuard.js';
 import { JOURNAL_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { settlePromptedCheck } from './journalCheckPrompt.js';
 import {
@@ -11,8 +12,9 @@ import { cardOffer, executedCheckFor, withEntitledFacts } from './journalRollFac
 import { installEngineAuthority } from './journalRunAdapterGuard.js';
 import {
   CHECKED_ACTIONS,
+  boundOperation,
   commandAuthorizer,
-  releasedAction,
+  lookupRun,
   requestIdFor,
   validRequest,
 } from './journalRunCommandActions.js';
@@ -41,6 +43,7 @@ export {
 } from './journalRunReplyWaiter.js';
 
 export { journalRunDismissalKey, normalizeJournalRunDismissals } from './journalRunDismissals.js';
+export { createJournalExecutionReconstructor } from './journalExecutionReconstructor.js';
 
 function failure(reason, extra = {}) {
   return { success: false, reason, ...extra };
@@ -181,34 +184,6 @@ export async function executePublicCraft({
     })
   );
   return { ...settled, results: results.filter(Boolean) };
-}
-
-/**
- * Compose both run managers into the authority's reconstruction boundary, for exactly one scope, a
- * nonempty `operationId` or `orphaned: true`, which carries on the authority's `claimStillHeld`.
- */
-export function createJournalExecutionReconstructor({
-  getCraftingRunManager,
-  getGatheringRunManager,
-} = {}) {
-  return async ({ operationId = null, orphaned = false, claimStillHeld } = {}) => {
-    const operationScoped = validText(operationId);
-    const orphanScoped = orphaned === true;
-    if (operationScoped === orphanScoped) return failure('invalid-reconstruction-scope');
-    const managers = [getCraftingRunManager?.(), getGatheringRunManager?.()];
-    if (managers.some((manager) => typeof manager?.reconstructVersionedExecutions !== 'function')) {
-      return failure('reconstruction-unavailable');
-    }
-    const scope = { operationId: operationScoped ? operationId : null, orphaned: orphanScoped };
-    if (claimStillHeld) scope.claimStillHeld = claimStillHeld;
-    const results = [];
-    for (const manager of managers) {
-      const result = await manager.reconstructVersionedExecutions(scope);
-      if (result?.success !== true) return failure('reconstruction-failed');
-      results.push(result);
-    }
-    return { success: true, results };
-  };
 }
 
 /**
@@ -534,14 +509,13 @@ export function createJournalRunCommandService({
     if (!operation) return operationUnavailable();
     const replay = await operation.answerReplay?.({ actor, request, sender });
     if (replay) return { replay };
-    const run =
-      request.action === 'start' ? null : await operation.getRun?.({ actor, runId: request.runId });
+    const run = await lookupRun(operation, actor, request);
     if (request.action !== 'start' && !run) return failure('run-not-found');
     if (run && !commandAdmitsRun(run, request)) {
       return failure('unsupported-version');
     }
     const revision = currentRevision(run);
-    if (run && revision !== request.expectedRevision) {
+    if (run && bindsRunRevision(request) && revision !== request.expectedRevision) {
       return failure('stale-run', { currentRevision: revision });
     }
     if (
@@ -561,8 +535,7 @@ export function createJournalRunCommandService({
   async function executeOperation(request, context, helpers, spent) {
     const { actor, operation } = context;
     const binding = {
-      operation:
-        request.action === 'releaseCheck' ? releasedAction(request.payload) : request.action,
+      operation: boundOperation(request, context.run),
       actorUuid: request.actorUuid,
       runType: request.runType,
       runId: request.runId,

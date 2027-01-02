@@ -3766,8 +3766,10 @@ GroupSettings = {
    `modifierIds` is null (every check modifier) unless an array is stored; an array keeps its strings de-duplicated, pruned to the catalogue only when the valid-id basis is known, as `defaultModifierIds` is.
    At most 6 stages are kept, in order.
 6. `subjectsOff` keeps the trimmed, non-empty, de-duplicated strings of a stored array.
-7. The effective settings are derived each time they are needed and are never stored:
+7. The effective settings are derived each time they are needed and are never stored on the check; an Open Group Check keeps a snapshot of them (§ Open Group Check Record):
    - `help.method` reads `modifier` on a progressive check.
+     Only help on a one-roll progressive check is limited to modifiers: each helper adds their modifier and rolls nothing.
+     Named stages work on a progressive check: each stage is rolled as on any staged check, and the stage totals combine under `combine`.
    - `combine` reads `average` on a summed check that rolls under its target.
    - `stageModifiers` reads `shared` under the `bySubject` modifier policy, and under `shared` every stage's `modifierIds` reads null.
    - `rollShape` reads `oneRoll` when fewer than two stages are stored.
@@ -3856,6 +3858,192 @@ Refuse to craft or salvage a group subject with a single character when its effe
 
 - **WHEN** a timed salvage starts while its check is optional, and the check is then made required
 - **THEN** the salvage finishes when its time is up
+
+## Open Group Check Record
+
+### Purpose
+
+An Open Group Check is a group check in progress: it is `groupCheck` on the run of its starter, the character who began the craft or salvage.
+It records who was asked and every roll made toward it, so each later roll and the finish are judged from the record and the characters eligible at that moment.
+
+### Properties
+
+```js
+OpenGroupCheck = {
+  version: 1,
+  id: string,                                // non-empty
+  kind: "crafting" | "salvage",
+  status: "open" | "finished" | "cancelled" | "expired",
+  settings: GroupSettings,                   // the effective settings when it opened, with durationSeconds
+  openedAt: number,                          // world seconds
+  openedByUserId: string,                    // non-empty
+  expiresAt: number | null,                  // world seconds
+  asked: string[],                           // world actor uuids, never the starter
+  declined: string[],                        // world actor uuids
+  assignments: { [stageId]: string },        // a world actor uuid or "any"
+  starterOnly: boolean,
+  materialsTaken: boolean,
+  contributions: Contribution[],
+  closedAt: number | null,                   // world seconds
+  closeReason: "finished" | "cancelled" | "expired" | null,
+}
+
+Contribution = {
+  key: string,                               // "final", "stage:<stageId>" or "help:<actorUuid>"
+  role: "help" | "final" | "stage",
+  stageId: string | null,                    // a stage of `settings`, for a stage roll only
+  actorUuid: string,                         // the character who rolled
+  userId: string,
+  total: number,                             // finite; the net on a count check
+  private: boolean,
+  disadvantage: boolean,
+  recordedAt: number,                        // world seconds
+  passed?: boolean,
+  adds?: number,                             // finite, at least 0
+  target?: number,                           // finite
+  zeroPool?: boolean,
+  diceGroups?: DiceGroup[],                  // plain objects
+}
+```
+
+### Requirements
+
+1. The normalizer rebuilds the record from an allowlist, drops every unknown key, and never throws.
+2. A record it cannot rebuild reads as damaged, with the reason and the stored value kept untouched, and the id and kind when they can be read.
+   It is damaged when it is not an object, when `version` is not 1, when a field above is missing or of the wrong type, when its settings do not normalize or read `off`, or when `contributions` is not a list.
+   `asked` and `declined` must be lists of non-empty strings, and `assignments` an object whose every entry for a stage of the check is a non-empty string; anything else damages the record.
+   An absent `expiresAt`, `closedAt` or `closeReason` reads null.
+   A check stored `open` with a `closedAt` or `closeReason` is damaged, and so is a closed check whose `closeReason` is not its `status`.
+3. A damaged check takes no roll, no decline and no combine, and it holds its subject (requirement 11).
+4. `settings` holds the effective settings when the check opened, with `durationSeconds`; reading the record normalizes them again but never derives them again from the check, so a later edit to the check does not change it.
+5. `asked` and `declined` are de-duplicated.
+   Two entries are dropped quietly rather than damaging the record, because party changes and edits can cause them: the starter in `asked`, and, on a one-roll check, a `declined` character who is not in `asked`.
+6. A staged check assigns every stage: a stored character, else `any`.
+   An assignment naming an unknown stage is dropped, and a one-roll check keeps no assignments.
+7. A contribution's `role` must fit the roll shape: `help` and `final` on a one-roll check, `stage` on a staged one.
+   A stage contribution names a stage of the check's settings, and a `help` or `final` contribution that names a stage damages the record.
+   Its `key` must be the one its role, stage and character give.
+   Any contribution that breaks these rules, or whose required or present optional field is invalid, damages the record.
+8. Two contributions with one key keep the first.
+9. A private contribution never keeps `passed`, `adds` or `diceGroups`, and only a `final` contribution keeps `diceGroups`.
+   It keeps `target` and `zeroPool`, which says only that its total is 0.
+10. The status is derived when read:
+    - a damaged record reads `damaged`;
+    - a check whose stored `status` is `cancelled` or `expired` reads that status;
+    - any other check on a run that is no longer active reads `finished`;
+    - otherwise it reads its stored status.
+11. A starter holds at most one check per kind, crafting system and subject: one that reads `open`, or a damaged one on a run that is still active, until a GM closes it.
+    A run that carries no `groupCheck` holds nothing, and neither does a damaged check on a run that is no longer active.
+    A damaged check whose kind cannot be read holds the subject for both kinds.
+
+#### Scenario: A damaged record keeps its source
+
+- **WHEN** a run's `groupCheck` has `version` 2
+- **THEN** it reads as damaged, its stored value is unchanged, and it takes no rolls
+
+#### Scenario: A check on a finished run
+
+- **WHEN** a check stored `open` is on a run that is no longer active
+- **THEN** it reads `finished`
+
+## Group Check Participation
+
+### Requirements
+
+1. The eligible characters are derived on every call, from the actor collection, the Gathering Parties and the settings, and are never stored:
+   - under `party`, they are the other members of every enabled Gathering Party holding the starter, and a member naming no existing actor is left out; a disabled party gives none;
+   - under `anyCharacter`, they are every other world actor with a non-GM owner.
+
+   A synthetic token actor is never eligible.
+2. One-person counting is by character.
+3. At open:
+   - a one-roll check asks between max(1, `help.min`) and `help.max` eligible characters, and may not be opened `starterOnly`;
+   - on a staged check, an assignment names the starter, an eligible character or `any`, and an assignment naming one character for every stage is refused;
+   - every staged check that is not `starterOnly` needs at least one eligible character besides the starter, at every level;
+   - a required staged check may not be opened `starterOnly`;
+   - under `sameCharacter: refused`, assignments naming one character twice are refused, and so is `starterOnly`, and the check needs at least as many characters, the starter included, as it has stages.
+4. Every roll is refused once the check is damaged, closed, on a run that is no longer active, complete, or at or past `expiresAt` in world time.
+   A check with an `expiresAt` reads as expired when world time is not known.
+   A roll whose key is already filled answers `already-contributed` when the same character filled it, and `slot-taken` otherwise.
+5. Only an asked character who has not declined, and is still eligible, may help, once, while fewer than `help.max` have helped.
+   The starter never helps, and a staged check has no helpers.
+6. A helper counts toward `help.min` whether or not their help passed.
+   The starter's final roll is refused until `help.min` characters have helped, and recording it completes the check, closing it to everyone else.
+7. A stage is rolled by its assigned character, or by the starter or any eligible character when it is assigned to `any`.
+   An assignment naming a character who is no longer eligible reads `any`.
+   A `starterOnly` check is rolled only by the starter.
+8. Under `sameCharacter: refused`, a character rolls at most one stage.
+   On a required check, the last stage is refused to a character who rolled every other stage.
+9. A check is complete once its final roll, or every stage, is recorded.
+10. Any eligible character who has not taken part may decline, once; on a one-roll check only an asked character may.
+    On a staged check a decline is recorded only, and does not stop that character rolling a stage assigned to `any`.
+    A decline is never refused for leaving too few people to finish.
+    When too few can still take part, because people declined or the party shrank, the check waits, and the starter cancels it and asks someone else.
+11. Each refusal answers a stable code.
+12. A GM, assistants included, may answer for any eligible character, and the record stores the GM's user id.
+13. The rules are enforced on the active GM, under the command's claim, against the host run and the actors and Gathering Parties as read at that moment: once before any roll is evaluated and again at the commit (§ Group Check Commands).
+
+#### Scenario: A failed help still counts
+
+- **WHEN** `help.min` is 2 and two helpers have helped, both failing
+- **THEN** the starter may make the final roll
+
+## Group Check Commands
+
+In this section the host run is the run of the starter that carries `groupCheck`, and the host actor is the starter's actor, named by `payload.host.actorUuid`.
+
+### Requirements
+
+1. `openGroup`, `contribute`, `decline` and `finish` are Journal run actions of a crafting run, and `contribute` is a checked action.
+   `openGroup` and `finish` are reserved and answer `unsupported-operation`.
+2. `contribute` and `decline` are addressed to the rolling character's own world actor.
+   They send `expectedRevision: 0` and carry `payload.host.actorUuid` and the host `runId`, and a `contribute` also carries a `contributionKey`.
+   A `help` key always names the sender's addressed actor, whatever character the request names.
+3. Ownership is checked for the addressed actor against the attested sender, so a player who owns the character but not the host may contribute, and a contribute or decline addressed to a character the sender does not own is refused, whether or not that character is the starter.
+   A sender the active GM cannot resolve is refused, and with no active GM the command answers `active-gm-missing` and nothing is written.
+4. A `contribute` or `decline` is guarded as an exception to the run-revision binding in § Authority Ledger and Recovery Boundary:
+   - it is not bound to the host revision;
+   - under the claim, before any roll is evaluated, the GM reads the world time once, re-reads the host run and applies every rule in § Group Check Participation at that time, refusing with `check-closed` unless the check is open on an active run, and with `check-expired` once world time reaches `expiresAt`, or, for a `decline`, when `expiresAt` is set and world time cannot be read;
+   - a `contribute` is refused with `world-time-unknown`, before any roll, when world time cannot be read, whatever the check's state;
+   - the rules are applied again, at the same world time, to the host run as re-read at the commit, and the write is bound to the revision that read found, so a check that expires while a roll resolves still takes that roll.
+
+   A `finish` is likewise not bound to the host revision, and is refused with `check-damaged` or `check-closed` unless the check reads open on an active run.
+5. The host actor must be a world Actor: an Actor in the world's actor collection and not from a compendium.
+   Any other host, an Item carrying a run included, answers `host-not-found` and nothing further of it is read.
+6. The prepare token of a `contribute` binds the host run id, the check id and the `contributionKey`.
+   It also binds whether the record forces disadvantage on a stage roll, and on a final roll the help by modifier it takes, so a preparation the record has since moved is refused and prepared again before any roll.
+   Closing the roll prompt sends a `releaseCheck` carrying the same host and key, which releases that token under the same binding and answers `{ success: true, cancelled: true }`; it releases only a token prepared for the same character and sender.
+7. A roller who may not see the subject is prompted with the generic prompt of any redacted check: it names no subject, image, formula, target or modifier, and offers the same roll decisions.
+8. A key already filled by the same character answers `already-contributed`; it evaluates nothing, writes nothing and spends no dice.
+   A decline by a character who already took part also answers `already-contributed`.
+   Either names the total at the key, or for a decline the total of the character's first contribution, only when that contribution is public: a private total is never repeated.
+   A key filled by another character answers `slot-taken`.
+9. A contribution is recorded from the active GM's own evaluation alone: its total, verdict, help, role, key, dice and disadvantage are never read from the request.
+   Its `userId` is the attested sender's and its `recordedAt` the world time read under the claim before the roll.
+   A refused `contribute` answers no roll handoff and no check, so its evaluated roll is never posted.
+10. A contribution is public only when its check was not secret to the roller and its roll mode is `publicroll`; every other contribution is private, a roller who may not see the subject included.
+    A private contribution stores only its total, and on a roll-under check its own target.
+    A public contribution also stores whether it passed, a help roll what it adds, and a final roll its dice.
+    A roll-high contribution never stores a target, because that target is the subject's DC.
+    This is a disclosure limit, not confidentiality: the record is in the run's actor flags and reaches every client, but no Fabricate screen shows a private roll's total.
+11. Additional dice bought for a group roll are spent when the roll is settled, before the commit re-applies the rules.
+    A roll the commit then refuses keeps those dice spent, and its reply reports them as any refused checked action's does; a refusal before the roll, a replay or an expiry included, buys none.
+12. A `help` contribution under help by modifier rolls nothing, asks nothing and needs no preparation.
+    The active GM reads the helper's library-modifier contribution to the subject's check from the helper's own actor, and records it as `total`, and on a public contribution as `adds` with `passed` true.
+13. While a check is open, every other action on the host run is refused with `group-check-open`, a world-time execute included, except `chooseAward` and `releaseCheck`, which spend nothing.
+    `listDueVersionedRuns` skips a run holding an open check.
+14. A starter, or a character who rolls or declines, whose actor is a synthetic token actor is refused with `token-actor-refused`, and a host actor that no longer resolves answers `host-not-found`.
+15. Every refusal has a localized reason.
+
+#### Scenario: A repeated contribution names its own total
+
+- **WHEN** a character who rolled stages A and B sends stage B again
+- **THEN** it answers `already-contributed`, naming stage B's total when stage B was public, and nothing is rolled or written
+
+#### Scenario: A roll lands during another character's preparation
+
+- **WHEN** a character prepares a stage roll and, before it settles, another character records a roll to that stage
+- **THEN** the settle is refused with `slot-taken` before any roll is evaluated
 
 ## Versioned Run Lifecycle
 
@@ -4047,7 +4235,7 @@ A late success that carries an evaluated-roll handoff posts it once, as an on-ti
 The authority ledger MUST NOT be copied into actor flags or reply payloads.
 Initial prompt redaction MUST use the initiating viewer's current entitlement before returning protected identity, image, formula, DC or modifier information.
 Post-commit evaluated-roll handoff MUST independently recheck entitlement against the current actor, viewer and run; that later check cannot protect an already-disclosed initial prompt.
-Secret checks MUST use generic local prompts, GM private posting and sanitized transition replies without serialized roll data.
+Secret checks MUST use generic local prompts, GM private posting and sanitized transition replies without serialized roll data, except that a contribution records its total, and on a roll-under check its own target, under § Group Check Commands.
 Non-secret entitled handoffs carry already-evaluated roll data for initiating-client posting, never client-supplied authoritative totals or awards.
 
 ## CraftingRun
@@ -5602,7 +5790,7 @@ Errors thrown by a configured macro propagate unchanged to the owning Fabricate 
 
 A count check whose `pool.additionalDice` is enabled with `source: 'macro'` names a read macro and a spend macro (`resolution-modes/spec.md` § Additional Dice).
 Both must be `script` macros, checked at the call site before either runs: a read macro of any other type makes additional dice unavailable (`resourceMacroFailed`), and a spend macro of any other type refuses the spend (`spendRefused`) without running.
-Both run through the shared executor on the client that executes the roll: the acting player's for an immediate roll, bulk salvage included, the claim-holding GM authority for a prepared check, and the executing GM for a Standalone Check Roll.
+Both run through the shared executor on the client that executes the roll: the acting player's for an immediate roll, bulk salvage included, the claim-holding GM authority for a prepared check and every group roll, and the executing GM for a Standalone Check Roll.
 Each receives one payload object, exposed with identity as `scope`, `context` and `args`.
 Macros must read the payload.
 The executor binds only `scope`, `context` and `args`, unlike core `Macro#execute`, so a bare `actor`, `token`, `speaker` or `character` is not defined on any path and the macro throws.

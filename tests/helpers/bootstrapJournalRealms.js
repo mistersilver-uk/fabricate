@@ -3,7 +3,8 @@
  * default `createJournalAuthorityForFabricate`, joined by a socket relay. Each realm reads its own
  * `game` from an AsyncLocalStorage, so the GM's command runs as the GM while the player waits.
  * `startVersionedRun` stands in for the crafting engine the GM's `start` operation calls, and
- * `gm` and `player` add fields to each realm's crafting facade.
+ * `gm` and `player` add fields to each realm's crafting facade. `actors` are resolved by uuid
+ * beside the player's own, and `world` adds fields to each realm's `game`.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 
@@ -57,13 +58,17 @@ export function installGlobals(values) {
 /**
  * @returns {{traffic: Array, notices: Array, start: Function, send: Function, handled: Function,
  *   restore: Function, actor: object}} `traffic` lists each GM message as `[kind, acceptedByPlayer]`;
- *   `start()` sends the player's `start` command and `send(command)` any other; `handled()`
+ *   `start()` sends the player's `start` command and `send(command, options)` any other, not
+ *   interactive unless `options` says so, and `sendAsGm(command)` from the GM's client; `users`
+ *   is the user directory both realms read; `handled()`
  *   resolves once the GM has answered the last one.
  */
 export function bootstrapJournalRealms({
   startVersionedRun,
   gm: gmExtras = {},
   player: playerExtras = {},
+  actors: extraActors = [],
+  world = {},
 }) {
   const store = new AsyncLocalStorage();
   const player = { id: 'player', isGM: false };
@@ -93,9 +98,10 @@ export function bootstrapJournalRealms({
   };
   const i18n = { localize: (key) => key };
   const realms = {
-    player: { user: player, users, socket, i18n, journal: [] },
-    gm: { user: gm, users, socket, i18n, journal: [authorityLedger()] },
+    player: { ...world, user: player, users, socket, i18n, journal: [] },
+    gm: { ...world, user: gm, users, socket, i18n, journal: [authorityLedger()] },
   };
+  const known = [actor, ...extraActors];
   let ids = 0;
   const notify = (level) => (text) => {
     notices.push([level, text]);
@@ -104,7 +110,7 @@ export function bootstrapJournalRealms({
     game: { get: () => store.getStore() ?? realms.player },
     foundry: { value: { utils: { randomID: () => `id-${++ids}` } } },
     Hooks: { value: { callAll: () => true } },
-    fromUuid: { value: async (uuid) => (uuid === actor.uuid ? actor : null) },
+    fromUuid: { value: async (uuid) => known.find((entry) => entry.uuid === uuid) ?? null },
     ui: { value: { notifications: { info: notify('info'), warn: notify('warn') } } },
   });
   services.player = createJournalCommandsForFabricate({
@@ -137,10 +143,18 @@ export function bootstrapJournalRealms({
       },
       { interactive: false }
     );
-  const send = (command) =>
+  const send = (command, { interactive = false } = {}) =>
     services.player.executeJournalRunCommand(
       { actorUuid: actor.uuid, runType: 'crafting', ...command },
-      { interactive: false }
+      { interactive }
     );
-  return { traffic, notices, start, send, handled: () => handled, restore, actor };
+  /** `command` sent from the GM's own client, as a GM answering for a character does. */
+  const sendAsGm = (command) =>
+    store.run(realms.gm, () =>
+      services.gm.executeJournalRunCommand(
+        { actorUuid: actor.uuid, runType: 'crafting', ...command },
+        { interactive: false }
+      )
+    );
+  return { traffic, notices, start, send, sendAsGm, users, handled: () => handled, restore, actor };
 }
