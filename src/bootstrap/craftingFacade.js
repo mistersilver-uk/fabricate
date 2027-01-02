@@ -8,6 +8,7 @@ import { getSetting, setSetting, SETTING_KEYS } from '../config/settings.js';
 import { resolveAdvanceSources } from '../systems/advanceCraftingSources.js';
 import { postCheckRollHandoff, resolveCheckFormulaDisplay } from '../systems/checkRoll.js';
 import { withCraftDiscoveries } from '../systems/discoveredResults.js';
+import { craftingGroupCommand } from '../systems/groupCheck/craftingGroupCommand.js';
 import { executePublicCraft } from '../systems/journalRunCommands.js';
 import {
   canEditRecipeLists,
@@ -712,6 +713,23 @@ export const craftingFacade = {
       return { ...result, message: localizeGathering(key) };
     }
     return result;
+  },
+
+  /**
+   * One Open Group Check command on a crafting run, through the active GM (`craftingGroupCommand`):
+   * `actorId` acts, on the host run `runId` of `hostActorId`. See `docs/api/index.md`.
+   */
+  async craftingGroupCheck(
+    action,
+    { actorId, hostActorId = actorId, runId = '', ...options } = {}
+  ) {
+    this._requireReady();
+    const actor = game.actors?.get(actorId);
+    const host = game.actors?.get(hostActorId);
+    if (!actor || !host) return { success: false, reason: 'host-not-found' };
+    const hostRun = this.craftingRunManager?.getActiveRun(host, runId) ?? null;
+    const command = craftingGroupCommand(action, { actor, host, hostRun, runId, options });
+    return this.executeJournalRunCommand(command, { interactive: options.interactive === true });
   },
 
   /**

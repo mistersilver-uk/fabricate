@@ -933,6 +933,14 @@
       "length": 0
     },
     {
+      "name": "craftingGroupCheck",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 1
+    },
+    {
       "name": "creditCurrency",
       "enumerable": false,
       "writable": true,

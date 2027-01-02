@@ -233,6 +233,11 @@ Hooks.once('fabricate.ready', async () => {
   An action's effect dice always use Foundry's random generator (`CONFIG.Dice.randomUniform`) and bypass any configured dice fulfillment, such as manual or physical dice entry; they post no roll.
   A Crafting Session (an action whose `usesSession` is not `false`) spends one of the character's sessions for the run's system in the same actor write as the attempt, unless the system's session supply mode is `none`.
   An empty supply refuses `session-supply-empty`, and an unreadable policy refuses `session-supply-unavailable`, both before any check is prepared and with nothing spent; a replayed `attemptId` spends nothing, and sessions are never refunded.
+- `craftingGroupCheck(action, { actorId, hostActorId, runId, recipeId, group, contributionKey, interactive })` sends one group check command through the active-GM authority.
+  `open` starts `recipeId` for `actorId` as a group check, and `group` holds `asked`, `assignments` and `starterOnly`.
+  `openGroup` opens a check on a run whose timed stage is ready, and `finish` and `cancel` act on the host run `runId` of `hostActorId`, which defaults to `actorId`.
+  `contribute` rolls for `actorId` under `contributionKey` (`final`, `stage:<id>` or `help:<actorUuid>`), and `decline` declines, each on that host run.
+  It answers the command's reply; an `open` answers the new check's id as `detail.checkId`.
 - `adjustCraftingSessions({ systemId, requestId, adjustments })` adds or removes sessions per character, GM only.
   `adjustments` is a list of `{ actorId, delta }`, where `delta` is a non-zero whole number from -999 to 999; a negative delta removes sessions.
   Each delta is added to the character's current count, including any that time has accrued, floored at zero and never capped by the bank limit.
