@@ -327,10 +327,16 @@ Its importer is the published-component seam's runtime adapter, through which th
 
 ### Requirement: A parent-and-child hierarchy compared down columns renders through TreeTable
 
-A screen whose rows nest, two levels deep, and are compared down the same columns MUST render through `TreeTable`, the library's `<TreeTable>`, whose one implementation is `src/ui/svelte/components/TreeTable.svelte`.
+A screen whose rows nest, two or three levels deep, and are compared down the same columns MUST render through `TreeTable`, the library's `<TreeTable>`, whose one implementation is `src/ui/svelte/components/TreeTable.svelte`.
 It MUST be a `role="treegrid"` named by its required `ariaLabel`, its rows `role="row"` and its tree cell `role="rowheader"`.
-Each row MUST carry `aria-level`, 1 or 2, with `aria-posinset` and `aria-setsize` among its siblings, and a row with children MUST carry `aria-expanded`.
-A row is level 2 only when its `parentId` names a row that has no parent of its own; any other row, an orphan or a grandchild included, draws at level 1, so the tree never reaches a third level.
+Each row MUST carry `aria-level`, 1 to 3, with `aria-posinset` and `aria-setsize` among its siblings, and a row with children MUST carry `aria-expanded`.
+A row is level 2 only when its `parentId` names a row that has no parent of its own; any other row, an orphan or a grandchild included, draws at level 1, so the tree never reaches a third level unless `depth` is 3.
+At `depth` 3 a row whose `parentId` names a level-2 row draws after it at level 3, and a level-2 row with children opens and closes as a parent does, its chevron set in by the 11px child indent and each grandchild's glyph 11px in from its parent's.
+A three-level table draws no guide lines and offers no reorder, because a guide that crosses a grandchild and a move across three levels have no rule.
+A row's `img` draws its picture on a 30px tile, a rung of the art ladder, in place of its glyph, and its `sub` on a second line under its label, for a row that names an item by its picture, so the row grows past 30px to hold both.
+A row with a picture and no children has no chevron, so it takes no chevron track and steps in only by its level's indent.
+Ticked, such a row is a chosen card: it takes `--fab-surface-active` behind a 1px `--fab-accent-border` edge, as a selected row's ground and edge, and never the 3px bar, and keeps them under the pointer.
+Its second line inks `--fab-text-secondary`, clearing 4.5:1 on the ticked and hover grounds in all seven themes.
 A checked row's state is its box's: the check column's native checkbox carries it, named by the column's `checkLabel` and the row's label, because `role="row"` takes no `aria-checked`.
 A row in `mixedIds` draws its box part-ticked through the checkbox's native indeterminate state, for a parent with some of its children checked, and a press on it asks for checked.
 In a checkable table with no `onSelectRow`, a press anywhere on a row but its chevron checks it, and so does Enter, so the whole row is the box's target; it takes the pointer cursor and lights on hover in `--fab-surface-raised`, under text in `--fab-text` and `--fab-text-secondary`.
@@ -375,6 +381,12 @@ Its importer is the published-component seam's runtime adapter, through which a 
 
 - **WHEN** focus is on a closed parent row and Right is pressed
 - **THEN** `onToggle` is called once with the row's `id` and `true`, the row carries `aria-expanded="true"` and its children draw after it at `aria-level` 2
+
+#### Scenario: A grandchild at depth 3
+
+- **WHEN** a table given `depth` 3 holds a top-level row, a child under it and a row with an `img` under that child
+- **THEN** the last row draws at `aria-level` 3 while both rows above it are open, with no guide line and no grip
+- **AND** Left on it moves focus to the child, and it draws its picture in place of a glyph and its `sub` under its label
 
 #### Scenario: A checked row is not selected
 
@@ -3246,7 +3258,7 @@ A `chip` cell, and a `text` cell's `chip`, take an array of chips as well as one
 An available action's `description` is its accessible description, as an unavailable one's `disabledReason` is, and is never drawn as a tooltip.
 `onRowsDrawn(keys)` is called in a microtask after the flush that drew a mount's rows, or an update's that changed which rows are drawn or their order, outside any effect, with the key of every row drawn, in order, so a caller can reach each row's `<tr>` through the attributes its `data` writes; with no `onRowsDrawn` it does no work, and one first passed later hears the rows then drawn.
 Both are painted from the component's own style block, as `:global` rules rooted at `fabricate-data-table`, so the root's class and the family in the module sheet do not move.
-`TreeTable` is the shape where the rows nest to two levels; a flat record list is a `DataTable`.
+`TreeTable` is the shape where the rows nest to two or three levels; a flat record list is a `DataTable`.
 `IoTable`'s essence, tool and output groups in the crafting detail are tables, bounded and with no pager.
 The gathering task editor's drop rules are an ordered `SortableList` of `PickerRow`s, unpaged, with the opened rule shown by its own disclosure.
 The crafting detail's ingredient rail stays the requirement chooser's, and `OutcomeTierTable` is a ladder rather than a table, owned by `OutcomeLadder`.

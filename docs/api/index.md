@@ -3253,7 +3253,7 @@ The published components, in publication order:
 | `Caption` | 1 | `any` | `text` (required), `id`, `tone`, `icon` | yes |
 | `SortableList` | 1 | `fabricate` | `items` (required), `ariaLabel`, `numbered`, `removable`, `reorderable`, `onReorder` (callback), `onRemove` (callback, required when `removable`), `gripLabel`, `removeLabel`, `announcementTemplate`, `expandable`, `alwaysOpen`, `expandedId`, `onToggle` (callback), `body` (itemSlot), `row` (itemSlot) | yes |
 | `LinkField` | 1 | `fabricate` | `value`, `state`, `documentType`, `title`, `hint`, `subline`, `emptyIcon`, `compact`, `showUuid`, `disabled`, `copyLabel`, `unlinkLabel`, `relinkLabel`, `onDrop` (callback), `onCopy` (callback), `onUnlink` (callback), `onRelink` (callback), `actions`, `onAction` (callback) | no |
-| `TreeTable` | 1 | `fabricate` | `rows` (required), `columns`, `ariaLabel` (required), `expandedIds`, `onToggle` (callback), `selectedKey`, `onSelectRow` (callback), `checkable`, `checkedIds`, `mixedIds`, `onCheck` (callback), `checkLabel`, `childCountTemplate`, `lockedLabel`, `guides`, `heading`, `count`, `empty`, `onEmptyAction` (callback), `idStem`, `density`, `frame`, `reorderable`, `onReorder` (callback), `reparent`, `pinLocked`, `announcementTemplate`, `gripLabel`, `topDropHeadLabel`, `topDropLabel`, `topRefusedLabel`, `filtered`, `parentTemplate`, `search` (slot), `actions` (slot) | yes |
+| `TreeTable` | 1 | `fabricate` | `rows` (required), `columns`, `ariaLabel` (required), `expandedIds`, `onToggle` (callback), `selectedKey`, `onSelectRow` (callback), `checkable`, `checkedIds`, `mixedIds`, `onCheck` (callback), `checkLabel`, `childCountTemplate`, `lockedLabel`, `guides`, `heading`, `count`, `empty`, `onEmptyAction` (callback), `idStem`, `density`, `frame`, `depth`, `reorderable`, `onReorder` (callback), `reparent`, `pinLocked`, `announcementTemplate`, `gripLabel`, `topDropHeadLabel`, `topDropLabel`, `topRefusedLabel`, `filtered`, `parentTemplate`, `search` (slot), `actions` (slot) | yes |
 | `PageHeader` | 1 | `fabricate` | `kicker`, `title` (required), `subtitle`, `headingLevel`, `actions` (slot) | yes |
 | `KickerHeading` | 1 | `any` | `label`, `hint`, `tone` | yes |
 
@@ -7084,12 +7084,17 @@ The extra actions are additive at the entry's first version, so a Fabricate that
 
 ### TreeTable
 
-`TreeTable` draws the design system's tree table (`<TreeTable>` in the design-system library): parent and child rows two levels deep compared down columns, a `role="treegrid"` whose parents open and close, whose rows may carry a check, and whose locked rows say so in words.
+`TreeTable` draws the design system's tree table (`<TreeTable>` in the design-system library): parent and child rows two levels deep, or three, compared down columns, a `role="treegrid"` whose parents open and close, whose rows may carry a check, and whose locked rows say so in words.
 It is one `<div>` element, the only element Fabricate draws directly in `target`.
 Its rows come from Fabricate's module sheet, rooted at `.fabricate-tree-table`, so `target` needs a Fabricate window ancestor (`root: 'fabricate'`), and a target with none is refused (M16).
-`rows` is a required array of `{ id, parentId?, label, icon?, iconOpen?, locked?, checkLocked?, leaf?, muted?, sub? }`, flat and in drawn order, each row also holding its value under each column's `key`.
+`rows` is a required array of `{ id, parentId?, label, icon?, iconOpen?, img?, locked?, checkLocked?, leaf?, muted?, sub? }`, flat and in drawn order, each row also holding its value under each column's `key`.
 A row whose `parentId` names another row with no parent of its own draws after that row as its child, at level 2, and any other row draws at level 1; a row that is not a plain object, or whose `id` is blank or repeats an earlier one's, is not drawn.
+`depth` is `2` or `3` and defaults to `2`: at `3` a row whose `parentId` names a level-2 row draws after it at level 3, a level-2 row with children opens and closes as a parent does, no guide lines are drawn and `reorderable` is ignored; any other value is `2`.
+A Fabricate that predates `depth` refuses it with `"depth" is not a data attribute`, and `describe('TreeTable').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 A row's `label` is its words, `icon` its Font Awesome glyph on a 22px tile, `iconOpen` the glyph an open parent draws in its place, such as a folder-open, `locked` marks a fixed row, `checkLocked: true` draws the row's check checked and unavailable, `leaf: true` marks a row that takes no children, by a drop or by Alt+Right, `muted` draws the label and the glyph in the secondary ink, and `sub` is a muted note after the label.
+A row's `img` is a picture, such as an item's, drawn on a 30px tile in place of its glyph, and a row with one draws its `sub` on a second line under its label, so the row grows past its height to hold both.
+A row with a picture and no children has no chevron, so it takes no chevron track and steps in only by its level's indent.
+A ticked row with a picture takes the selected wash behind the accent edge, with no bar.
 `columns` is an array of `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }`, the `DataTable` column shape.
 The `rowHeader` column, else the first, draws the tree cell from each row's `label`, and every other column draws `row[key]` as its `cell`, `'text'`, `'chip'` or `'figure'`, in a track `width` wide, `'84px'` by default.
 A `'chip'` cell takes one chip or an array of them, drawn as a [`DataTable`](#datatable) chip cell draws them, a run wrapping in its track and the row growing to hold it.

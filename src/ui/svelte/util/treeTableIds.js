@@ -118,3 +118,18 @@ export const endClassOf = (column) =>
 
 /** Whether a table's heading or count gives its heading line words; its slots are the component's. */
 export const headShown = (heading, count) => Boolean(own(heading) || own(String(count ?? '')));
+
+/** A row's classes; a ticked row with a picture (`is-ticked`) takes the selected ground and edge. */
+export const rowClassOf = (node, selected, dragId, mark, checked = new Set()) =>
+  [
+    'fabricate-tree-table-row',
+    node.level > 1 && 'is-child',
+    node.level === 3 && 'is-grandchild',
+    selected && 'is-selected',
+    checked.has(node.id) && own(node.row.img) && 'is-ticked',
+    node.row.muted === true && 'is-muted',
+    node.id === dragId && 'is-dragging',
+    mark,
+  ]
+    .filter(Boolean)
+    .join(' ');

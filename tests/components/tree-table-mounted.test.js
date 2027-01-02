@@ -659,4 +659,71 @@ describe('TreeTable', () => {
       assert.equal(rowOf(target, 'work').id, 'cats-work');
     });
   });
+
+  describe('the TreeTable three levels deep', () => {
+    const DEEP = Object.freeze([
+      { id: 'parts', label: 'Creature parts', held: 3 },
+      { id: 'hides', parentId: 'parts', label: 'Hides', held: 1 },
+      { id: 'leather', parentId: 'hides', label: 'Leather', img: 'leather.webp', sub: '17 uses' },
+      { id: 'water', label: 'Water', held: 0 },
+    ]);
+    const deep = (props = {}) =>
+      harness.mount({
+        rows: DEEP,
+        columns: [{ key: 'label', label: 'Component', rowHeader: true }],
+        ariaLabel: 'Components',
+        depth: 3,
+        checkable: true,
+        ...props,
+      });
+
+    it('draws a grandchild at level 3 under an open child, with no guides and no grips', async () => {
+      const target = await deep({ reorderable: true });
+      assert.deepEqual(shownIds(target), ['parts', 'hides', 'leather', 'water']);
+      assert.deepEqual(
+        rowsOf(target).map((row) => row.getAttribute('aria-level')),
+        ['1', '2', '3', '1']
+      );
+      assert.ok(rowOf(target, 'leather').classList.contains('is-grandchild'));
+      assert.equal(rowOf(target, 'hides').getAttribute('aria-expanded'), 'true');
+      assert.ok(!target.querySelector('.fabricate-tree-table-guide'), 'no guide lines');
+      assert.ok(!target.querySelector('[data-tree-table-grip]'), 'no reorder at depth 3');
+    });
+
+    it('closes a child from the keyboard and steps back up to it from the grandchild', async () => {
+      const { calls, record } = recorder();
+      const target = await deep({ onToggle: record });
+      rowOf(target, 'leather').focus();
+      press(rowOf(target, 'leather'), 'ArrowLeft');
+      assert.equal(focusedRow(target), 'hides');
+      press(rowOf(target, 'hides'), 'ArrowLeft');
+      assert.deepEqual(calls, [['hides', false]]);
+      assert.deepEqual(shownIds(target), ['parts', 'hides', 'water']);
+    });
+
+    it('draws a row picture in place of the glyph and its note under the name', async () => {
+      const target = await deep();
+      const name = rowOf(target, 'leather').querySelector('.fabricate-tree-table-name');
+      const stack = name.querySelector(':scope > .fabricate-tree-table-stack');
+      assert.ok(Boolean(stack), 'the name and its note stack');
+      assert.ok(Boolean(stack.querySelector('.fabricate-tree-table-label')));
+      assert.ok(Boolean(stack.querySelector('.fabricate-tree-table-sub')));
+      const picture = name.querySelector('img');
+      assert.equal(picture?.getAttribute('src'), DEEP[2].img);
+      assert.equal(picture?.getAttribute('alt'), '');
+      assert.ok(!rowOf(target, 'water').querySelector('img'), 'a row without img draws none');
+    });
+
+    it('steps a picture row in with no chevron track, and gives it a ground once ticked', async () => {
+      const target = await deep({ checkedIds: ['leather', 'water'] });
+      const leather = rowOf(target, 'leather');
+      assert.ok(!leather.querySelector('.fabricate-tree-table-gutter'), 'no chevron track');
+      assert.ok(Boolean(leather.querySelector('.fabricate-tree-table-step')));
+      assert.ok(Boolean(rowOf(target, 'hides').querySelector('.fabricate-tree-table-step')));
+      assert.ok(!rowOf(target, 'parts').querySelector('.fabricate-tree-table-step'));
+      assert.ok(Boolean(rowOf(target, 'water').querySelector('.fabricate-tree-table-gutter')));
+      assert.ok(leather.classList.contains('is-ticked'));
+      assert.ok(!rowOf(target, 'water').classList.contains('is-ticked'), 'no picture, no ground');
+    });
+  });
 });
