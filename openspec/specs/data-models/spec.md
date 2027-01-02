@@ -4056,7 +4056,7 @@ It lives in the starter's salvage container beside the ordinary salvage runs.
 
 1. It is created and written only by the active GM, in the actor's salvage container.
    A write from any other client is refused with `ACTIVE_GM_REQUIRED` and writes nothing.
-2. It carries the run lifecycle fields (§ Versioned Run Lifecycle), at `runRevision` 0 and `completionMode: manual` when it opens, and every write advances `runRevision`.
+2. It carries the run lifecycle fields (§ Versioned Run Lifecycle), at `runRevision` 0 and `completionMode: manual` when it opens, and every later write advances `runRevision`.
    A salvage run carrying both `lifecycleVersion` and `groupCheck` is a Group Salvage Run, whatever either holds.
    An ordinary salvage run is never created with both.
 3. It records the starter's actor and user, so a GM who opens it for a player records the player.
@@ -4064,11 +4064,13 @@ It lives in the starter's salvage container beside the ordinary salvage runs.
 4. It keeps `termsSnapshot`, the salvage terms accepted at open: the component, and the system's salvage mode and salvage check as they stood then.
    A later edit to the component or the system changes no run already open, and a write never changes the terms.
    The terms are dropped when the run is archived, as a crafting run's are.
-5. It records its execution journal and uncertain receipts as a version-1 crafting run does, and the same guards refuse a stale, paused, recovering or journal-held write.
-6. `SalvageRunManager` implements `reconstructVersionedExecutions`, which succeeds and changes nothing for salvage runs without lifecycle fields.
-7. An ordinary salvage, a timed-salvage resume and the startup cleanup pass never reuse, complete, discard or prune a Group Salvage Run, active or archived.
-   The ordinary run reads of the salvage manager read as if it were absent, and history normalization keeps it unchanged.
-8. A GM delete of its crafting system or component removes it as it removes any active salvage run; an archived copy is one revision on.
+5. It records its execution journal and uncertain receipts as a version-1 crafting run does, and the same guards refuse a stale, paused, recovering or journal-held write, except that a paused run may end.
+6. `SalvageRunManager` provides `reconstructVersionedExecutions`, by the rule every run manager shares, which succeeds and changes nothing for salvage runs without lifecycle fields.
+7. An ordinary salvage, a timed-salvage resume, the startup cleanup pass and the discard of a phantom run never reuse, complete, discard or prune a Group Salvage Run, active or archived.
+   The salvage manager's lookups of one active run, by run id or by component, read as if it were absent, and history normalization keeps it unchanged.
+   Its lists of active and archived runs include it, so the Journal lists it, with no ordinary execute, pause, resume or cancel.
+8. A GM delete of its crafting system or component treats it, active or archived, as it treats any salvage run.
+   When the delete archives an active one, the archived copy is `cancelled` and one revision on.
 
 #### Scenario: A plain salvage beside an open group check
 
