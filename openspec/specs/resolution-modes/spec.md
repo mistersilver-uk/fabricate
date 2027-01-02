@@ -405,7 +405,7 @@ It is mutated on the constructed `Roll` โ€” `term.number`, a pushed keep modifie
 - A modified group (`1d6x`, `2d20kh1`) is refused rather than rewritten, because Foundry applies modifiers in array order and ranks a keep by raw face, never by success or `count`, so on a modified group the better keep would follow the comparator rather than the check's direction.
 - Later groups are never rewritten when the first is refused: there is no search past the first group, and a non-qualifying first group offers no keep at all.
 - The bonus expression must match the dice-and-numbers grammar (dice and numbers joined by `+`/`-`) and be proven rollable by the maximized evaluation (`formulaRolls`), never by `Roll.validate`, which `resolution-modes/spec.md` ยง Check Source already forbids as an evaluate-time predicate.
-- Odds, the simulator and the "avg" reading describe the Roll button only; an advantaged or disadvantaged roll is out of scope for them, except the group odds, which include forced disadvantage (ง Group Odds).
+- Odds, the simulator and the "avg" reading describe the Roll button only; an advantaged or disadvantaged roll is out of scope for them, except the group odds, which include forced disadvantage (ยง Group Odds).
 - A versioned check answers by the advantage rule captured at prepare time, exactly as it answers by its other prepared snapshot fields.
 
 ## Group Check Rolls
@@ -455,21 +455,35 @@ The combined result is graded by the existing pass/fail, routed and progressive 
 
 The group odds are the exact chance that a group check succeeds, found by convolving the listed outcomes of each roll.
 They never sample, and they ignore triggers.
-They are stated alone, with the fewest helpers and with full help, for one roll and for Group Stages.
 The previewed character's roll data and modifiers stand for every roller.
+A staged check combines several separate rolls, each of which is a stage.
+
+Each figure is stated four ways:
+
+- A single roll is one ordinary, unaided roll of the check, for a one-roll and a staged check alike.
+- One person is one person making the whole group check: the roll with no help, or every stage rolled by that person.
+- The fewest helpers assumes `help.min` helpers on a one-roll check.
+- Full help assumes `help.max` helpers on a one-roll check.
+
+On a staged check every stage is rolled by a different person for the fewest-helpers and full-help figures, which are then the same figure.
+One person has no figure where one person may not complete the check:
+
+- under `required`;
+- when the final roll waits for helpers;
+- under `sameCharacter: refused`.
+
+Under `sameCharacter: disadvantage` one person takes forced disadvantage on every stage, with the transform in ยง Forced Group Disadvantage.
 
 - A subject is graded at its own target: its difficulty tier for crafting, its override for salvage.
-- A check with no group subject switched on has no odds, and the answer is null, never 0.
 - The odds average evenly over the switched-on subjects.
+- A check with no switched-on subject has no odds, and the answer is null, never 0.
 - A macro target, a character-value target, or a formula that cannot be listed is unknown, and the subject is left out of the average.
-- A fixed-band check uses its lowest successful band as the pass mark, and a combined total outside every band is graded as the check grades it.
-- On a one-roll check a helper who passes adds the fixed amount or its margin, bounded by the help cap, as in ง Group Check Rolls.
-- "Fewest helpers" assumes `help.min` helpers and "full help" assumes `help.max`.
-- On a staged check the group figure assumes every Group Stage is rolled by a different character, and it is the same as the fewest and full figures.
-- On a staged check a character who rolls alone takes forced disadvantage on every stage under `sameCharacter: disadvantage`, with the transform in ง Forced Group Disadvantage, and has no odds alone under `refused`.
-- A progressive check has no chance to pass: its odds are the mean number of results recovered from an ordered list of result difficulties, averaged separately from the chances.
-- The work is bounded.
-  Past a stated limit of multiply-adds for one subject, the subject's odds are unknown.
+- A fixed-band check uses its lowest successful band as the pass mark.
+- A combined total above the top fixed band is in no band, and the engine grades it as no band, so help can lower the odds.
+- A helper who passes adds the fixed amount or its margin, bounded by the help cap, as in ยง Group Check Rolls.
+- A player-picks check is read at its best legal pick, and a check with no pick limit applies every eligible modifier.
+- A progressive check has no chance to pass: its odds are the mean number of results recovered from an ordered list of result difficulties, averaged apart from the chances.
+- The work is bounded, and a subject whose odds cost more than the stated limit of multiply-adds is unknown.
 
 ## Check Evaluation Foundation
 

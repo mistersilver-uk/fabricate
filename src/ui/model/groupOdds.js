@@ -1,7 +1,7 @@
 /**
  * The group odds (resolution-modes § Group Odds): the exact chance that a group check succeeds,
- * for one person alone, with the fewest helpers and with full help, for one roll or for Group
- * Stages. Every figure is a convolution of listed outcomes, never a sample, and triggers are
+ * for a single roll, for one person making the whole check, with the fewest helpers and with full
+ * help, for one roll or for stages (the separate rolls of a staged check). Every figure is a convolution of listed outcomes, never a sample, and triggers are
  * ignored. The previewed character's roll data and modifiers stand for every roller.
  *
  * The answer for a set of subjects averages evenly over the subjects that are switched on. A
@@ -93,7 +93,7 @@ function oneRollOdds({ context, settings, budget }) {
   const measureWith = (count) => {
     if (count === 0) return measure(spread.scores);
     if (help.method === 'modifier' || plan.kind === 'progressive') {
-      const per = helperScalar(plan, context.actor);
+      const per = helperScalar(plan, context.actor, context.Roll);
       const extra = Math.min(cap ?? Infinity, per * count);
       const helped = scoreSpread({
         context,
@@ -112,18 +112,32 @@ function oneRollOdds({ context, settings, budget }) {
           });
     return measure(join(spread.scores, helpTotal(each, count, cap, budget), budget));
   };
-  const alone = measure(spread.scores);
+  const single = measure(spread.scores);
   return {
     ok: true,
     measure: plan.kind === 'progressive' ? 'results' : 'chance',
-    alone,
+    single,
+    alone: onePersonCanFinish(settings) ? single : null,
     fewest: measureWith(help.min),
     full: measureWith(help.max),
   };
 }
 
+/**
+ * Whether one person can complete the whole group check: never under `required`, and never when
+ * the final roll waits for helpers.
+ */
+function onePersonCanFinish(settings) {
+  return settings.level !== 'required' && settings.help.min < 1;
+}
+
 function stageOdds({ context, settings, budget }) {
   const stages = settings.stages;
+  const lone = buildRollPlan({ context });
+  const singleSpread = scoreSpread({ context, built: lone, budget });
+  if (!singleSpread.ok) return singleSpread;
+  const singleMeasure = measurer(context, lone.plan, singleSpread.family);
+  if (!singleMeasure) return unknown('no-result-order');
   const spreadFor = (forced) => {
     const spreads = [];
     for (const stage of stages) {
@@ -146,7 +160,7 @@ function stageOdds({ context, settings, budget }) {
   const group = spreadFor(false);
   if (!group.ok) return group;
   let alone = group.value;
-  if (settings.sameCharacter === 'refused') alone = null;
+  if (settings.sameCharacter === 'refused' || settings.level === 'required') alone = null;
   else if (settings.sameCharacter === 'disadvantage') {
     const forced = spreadFor(true);
     if (!forced.ok) return forced;
@@ -156,6 +170,7 @@ function stageOdds({ context, settings, budget }) {
   return {
     ok: true,
     measure: first.kind === 'progressive' ? 'results' : 'chance',
+    single: singleMeasure(singleSpread.scores),
     alone,
     fewest: group.value,
     full: group.value,
@@ -164,8 +179,15 @@ function stageOdds({ context, settings, budget }) {
 
 /**
  * The odds of one subject's group check, from its effective settings:
- * `{ ok: true, measure, alone, fewest, full, work }` or `{ ok: false, reason, work }`.
- * `alone` is null where a lone character is refused. `workLimit` bounds the convolution cost.
+ * `{ ok: true, measure, single, alone, fewest, full, work }` or `{ ok: false, reason, work }`:
+ * - `single` is one ordinary, unaided roll of the check, for a one-roll and a staged check alike.
+ * - `alone` is one person making the whole group check: the roll with no help, or every stage
+ *   rolled by that person, who takes forced disadvantage on each stage under
+ *   `sameCharacter: disadvantage`. It is null when one person may not complete the check:
+ *   under `required`, when the final roll waits for helpers, and under `sameCharacter: refused`.
+ * - `fewest` and `full` assume `help.min` and `help.max` helpers on a one-roll check; on a staged
+ *   check every stage is rolled by a different person, and both equal that figure.
+ * `workLimit` bounds the convolution cost.
  */
 export function subjectGroupOdds({
   system,
@@ -214,6 +236,7 @@ function summarise(answers) {
   if (answers.length === 0) return null;
   return {
     subjects: answers.length,
+    single: average(answers.map((a) => a.single)),
     alone: average(answers.map((a) => a.alone)),
     fewest: average(answers.map((a) => a.fewest)),
     full: average(answers.map((a) => a.full)),
@@ -222,8 +245,8 @@ function summarise(answers) {
 
 /**
  * The odds across `subjects` (recipes or components) of a check:
- * `{ chance, results, unknown, off }`. `chance` averages the chance to pass and `results` the
- * mean results recovered; each is null when no subject gave one. `unknown` lists
+ * `{ chance, results, unknown, off }`. `chance` and `results` are each `{ subjects, single, alone, fewest, full }`.
+ * `chance` averages the chance to pass and `results` the mean results recovered; each is null when no subject gave one. `unknown` lists
  * `{ id, reason }` for each switched-on subject left out, and `off` the ids that are not group subjects.
  */
 export function groupOdds({ system, kind, subjects, actor = null, ...options }) {

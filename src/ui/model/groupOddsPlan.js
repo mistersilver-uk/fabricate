@@ -8,6 +8,7 @@
  */
 import { resolveAdvantageOffer } from '../../systems/checkAdvantage.js';
 import {
+  buildCheckModifierContext,
   makeRollDataExpressionResolver,
   resolveCheckModifierContribution,
 } from '../../systems/checkModifierResolver.js';
@@ -35,32 +36,10 @@ import {
 
 import { certain, join, keptFace } from './groupOddsMath.js';
 
-const CHECK_KEYS = Object.freeze({ crafting: 'craftingCheck', salvage: 'salvageCraftingCheck' });
 const PLAIN_INTEGER = /^[+-]?\s*\d+$/u;
 
 /** A refusal: the odds of this roll are unknown, for `reason`. */
 export const unknown = (reason) => ({ ok: false, reason });
-
-/** A check whose picks are the player's is read at its best: the highest picks, as many as allowed. */
-function withBestPicks(system, kind) {
-  const key = CHECK_KEYS[kind];
-  const check = system[key] ?? {};
-  if (check.defaultModifierPolicy !== 'playerPicks') return system;
-  const count = check.maxModifierPicks ?? 1;
-  return {
-    ...system,
-    [key]: { ...check, defaultModifierPolicy: 'highest', highestModifierCount: count },
-  };
-}
-
-/** The system with the check's eligible modifiers narrowed to a stage's subset (null keeps all). */
-function withModifierSubset(system, kind, modifierIds) {
-  if (!Array.isArray(modifierIds)) return system;
-  const key = CHECK_KEYS[kind];
-  const check = system[key] ?? {};
-  const kept = (check.defaultModifierIds ?? []).filter((id) => modifierIds.includes(id));
-  return { ...system, [key]: { ...check, defaultModifierIds: kept } };
-}
 
 /** The check's own advantage offer when disadvantage is forced, and whether it takes effect. */
 export function forcedOffer(draft, evaluation, Roll) {
@@ -87,12 +66,18 @@ export function buildRollPlan({ context, modifierIds = null, help = 0, forced = 
     activity: kind,
     mode: slot,
     draft: quiet,
-    system: withModifierSubset(withBestPicks(system, kind), kind, modifierIds),
+    system,
     subject,
     actor,
     record,
     toolTerms,
   });
+  if (Array.isArray(modifierIds)) {
+    const craftingModifier = buildCheckModifierContext(system, kind, subject, null, {
+      modifierIdsAllowed: modifierIds,
+    });
+    plan.args = { ...plan.args, craftingModifier };
+  }
   return { plan, offer };
 }
 
@@ -297,12 +282,13 @@ export function meanResults(scores, { difficulties, awardMode }, read = (x) => x
 }
 
 /** The scalar a helper's modifiers add: floored and at least 0, for the previewed actor. */
-export function helperScalar(plan, actor) {
+export function helperScalar(plan, actor, Roll = globalThis.Roll) {
   const modifier = plan.args?.craftingModifier;
   if (!modifier || !actor) return 0;
   const { scalar } = resolveCheckModifierContribution(
     modifier,
-    makeRollDataExpressionResolver(actor)
+    makeRollDataExpressionResolver(actor, Roll),
+    Roll
   );
   return Math.max(0, Math.floor(Number(scalar) || 0));
 }

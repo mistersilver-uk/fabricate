@@ -405,3 +405,95 @@ test('a forced bonus-mode disadvantage takes the bonus die off each stage of a l
     'group'
   );
 });
+
+test('a single roll is one ordinary roll, and one person may not finish a required check', () => {
+  const stages = [
+    { id: 'a', name: 'A' },
+    { id: 'b', name: 'B' },
+  ];
+  const d20 = uniform(20);
+  const ordinary = chance([d20], (s) => s >= 15);
+  const optional = one(system({ group: {} })).chance;
+  near(optional.single, ordinary, 'single');
+  near(optional.alone, ordinary, 'one person, no help needed');
+  const help = { min: 1, max: 2, method: 'roll', adds: 'fixed', amount: 2, cap: null };
+  const required = one(system({ group: { level: 'required', help } })).chance;
+  near(required.single, ordinary, 'single still answers');
+  assert.equal(required.alone, null);
+  const waiting = one(system({ group: { level: 'optional', help } })).chance;
+  assert.equal(waiting.alone, null, 'the final roll waits for helpers');
+  const staged = one(
+    system({ group: { level: 'required', rollShape: 'stages', stages, combine: 'sum' } })
+  ).chance;
+  near(staged.single, ordinary, 'a staged single is one ordinary roll, not the stages');
+  assert.equal(staged.alone, null);
+  near(
+    staged.full,
+    chance([d20, d20], (a, b) => a + b >= 15),
+    'the group still answers'
+  );
+});
+
+const LIBRARY = [
+  { id: 'low', label: 'Low', expression: '@low' },
+  { id: 'top', label: 'Top', expression: '@top' },
+  { id: 'mid', label: 'Mid', expression: '@mid' },
+];
+const MODIFIED = { name: 'Rook', getRollData: () => ({ low: 1, top: 9, mid: 5 }) };
+
+function modified(options, slot = { dc: 25 }) {
+  const sys = system({ slot, ...options });
+  sys.modifiers = LIBRARY;
+  sys.craftingCheck.defaultModifierIds = LIBRARY.map(({ id }) => id);
+  return sys;
+}
+
+const withActor = (sys) =>
+  groupOdds({ system: sys, kind: 'crafting', subjects: [recipe()], actor: MODIFIED, Roll }).chance;
+
+test('a player-picks check is read at the best legal pick, and an absent limit is unlimited', () => {
+  const d20 = uniform(20);
+  const at = (bonus) => chance([d20], (s) => s + bonus >= 25);
+  near(withActor(modified({ policy: 'playerPicks', group: {} })).single, at(15), 'no limit');
+  const two = modified({ policy: 'playerPicks', group: {} });
+  two.craftingCheck.maxModifierPicks = 2;
+  near(withActor(two).single, at(14), 'the two best');
+  const one_ = modified({ policy: 'playerPicks', group: {} });
+  one_.craftingCheck.maxModifierPicks = 1;
+  near(withActor(one_).single, at(9), 'the best one');
+});
+
+test('a stage narrows the check modifiers to its subset, as a real stage roll does', () => {
+  const stages = [
+    { id: 'a', name: 'A', modifierIds: ['low', 'mid'] },
+    { id: 'b', name: 'B', modifierIds: ['top'] },
+  ];
+  const sys = modified({
+    group: { rollShape: 'stages', stages, stageModifiers: 'perStage', combine: 'sum' },
+  });
+  const odds = withActor(sys);
+  const d20 = uniform(20);
+  near(
+    odds.full,
+    chance([d20, d20], (a, b) => a + 6 + (b + 9) >= 25),
+    'each stage its subset'
+  );
+  near(
+    odds.single,
+    chance([d20], (s) => s + 15 >= 25),
+    'a single roll uses every modifier'
+  );
+});
+
+test('a combined total above the top band is in no band, so help can lower the odds', () => {
+  const band = (id, start, end, success) => ({ id, name: id, success, start, end });
+  const sys = system({
+    mode: 'routedByCheck',
+    slot: { type: 'fixed', fixedOutcomes: [band('miss', 1, 10, false), band('hit', 11, 20, true)] },
+    group: { help: { min: 0, max: 1, method: 'roll', adds: 'fixed', amount: 15, cap: null } },
+  });
+  const { chance: odds } = one(sys);
+  near(odds.single, 0.5, 'alone');
+  // s <= 5 and a passing helper lands in the hit band; s >= 11 survives only when the helper fails.
+  near(odds.full, (5 / 20) * 0.5 + 0.5 * 0.5, 'above the top band fails');
+});
