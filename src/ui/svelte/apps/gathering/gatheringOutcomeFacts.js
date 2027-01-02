@@ -7,11 +7,10 @@
  * blind) keeps only its verdict. A wait that ran out says the result is not here yet.
  * Pure: `localize` is passed, and a sentence with a slot is given its values with its key.
  */
+import { isTerminalRunStatus } from '../../../../systems/runLifecycleState.js';
 import { formatList } from '../../util/foundryLocalize.js';
 import { gatheringCauseText, presentGatheringFacts } from '../journal/gatheringHistoryFacts.js';
 import { presentHistory } from '../journal/historyPresentation.js';
-
-const TERMINAL = new Set(['succeeded', 'failed', 'cancelled']);
 
 /** Each phase's head: its title key and glyph. A success names what it found, or that it found
  * nothing; a withheld one only that it succeeded. */
@@ -65,7 +64,7 @@ const list = (value) => (Array.isArray(value) ? value : []);
 function verdictOf(run, awarded, hidden) {
   if (run?.recoveryEvidence?.required === true) return 'recovery';
   const status = String(run?.status ?? '');
-  if (!TERMINAL.has(status)) return 'waiting';
+  if (!isTerminalRunStatus(status)) return 'waiting';
   if (status === 'cancelled') return 'closed';
   if (status === 'failed') return 'failed';
   if (hidden) return 'succeeded';
@@ -137,7 +136,8 @@ export function gatheringOutcomeView(
   }
   // The Journal leaves a finished run's facts out exactly where this viewer may not see them.
   const hidden =
-    run.redacted === true || (TERMINAL.has(String(run.status)) && run.gatheringFacts == null);
+    run.redacted === true ||
+    (isTerminalRunStatus(String(run.status)) && run.gatheringFacts == null);
   const account = hidden ? null : presentHistory(run, localize);
   const record = hidden ? null : presentGatheringFacts(run.gatheringFacts, localize);
   const awarded = account ? awardsOf(account) : [];
@@ -147,7 +147,7 @@ export function gatheringOutcomeView(
   if (hidden) return view;
   // A timed run's head says when it is ready, where the world clock can say it, and once its time
   // has come that it waits to be finished, as the Journal's run card does.
-  const availableAt = Number(run.timeGate?.availableAt ?? Number.NaN);
+  const availableAt = Number(run.timeGate?.availableAt ?? NaN);
   const ready = verdict === 'waiting' ? readyAt(availableAt) : '';
   if (verdict === 'waiting' && run.derivedStatus !== 'paused' && availableAt <= now) {
     view.title = localize(HEADS.ready.key);

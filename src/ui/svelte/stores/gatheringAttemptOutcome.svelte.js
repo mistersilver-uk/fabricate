@@ -55,6 +55,89 @@ const finishedReply = (reply) =>
   reply?.terminal === true || isTerminalStatus(reply?.status) || isTerminalStatus(reply?.runStatus);
 
 /**
+ * The wait for one run: it reads the Journal at once and on each write to the gatherer's runs, and
+ * answers what to draw through `show`. `live(turn)` says whether that attempt is still the newest,
+ * and `phase` what is drawn now. `halt` ends the wait.
+ */
+function createRunFollow({ services, wait, subscribe, live, phase, show }) {
+  let unwatch = null;
+  let timer = null;
+
+  function halt() {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+    unwatch?.();
+    unwatch = null;
+  }
+
+  /** A read that threw: the Journal alone, and one warning. */
+  function readFailed(error) {
+    halt();
+    show({ phase: 'lost' });
+    console.warn('Fabricate | the gathering outcome could not read the Journal', error);
+    notifyWarn(localize('FABRICATE.App.Gathering.Outcome.ReadFailed'));
+  }
+
+  const worldTime = () => Number(services()?.getWorldTime?.() ?? 0);
+
+  /** The run in the gatherer's Journal listing: settled, or running for a timed start. */
+  async function read(turn, target) {
+    let listing;
+    try {
+      listing = await services()?.listJournalForActor?.({ rememberedActorId: target.actorId });
+    } catch (error) {
+      if (live(turn)) readFailed(error);
+      return;
+    }
+    if (!live(turn) || !listing) return;
+    const named = (run) => sameId(run?.id, target.runId);
+    // A finished run still owing a pick is listed among the active runs until it is settled.
+    const owing = (run) =>
+      named(run) && run.awardChoicePending === true && isTerminalStatus(run.status);
+    const finished = (listing.history ?? []).find(named) ?? (listing.activeRuns ?? []).find(owing);
+    if (finished && !unsettled(finished)) {
+      halt();
+      show({ phase: 'found', run: finished });
+      return;
+    }
+    const running = target.finished ? null : (listing.activeRuns ?? []).find(named);
+    if (running) show({ phase: 'found', run: running, now: worldTime() });
+  }
+
+  /** Follow `target`, `{ runId, actorId, finished }`, for the attempt `turn`. */
+  function follow(turn, target) {
+    const unfollow = subscribe(() => void read(turn, target), {
+      isRelevantActor: (id) => sameId(id, target.actorId),
+    });
+    const untick = subscribeWorldTime(() => {
+      if (phase() === 'found') show({ now: worldTime() });
+    });
+    unwatch = () => (unfollow?.(), untick?.());
+    // Only a wait still busy turns lost; it is still followed, and turns to its verdict. A new
+    // turn starts with `clear`, which cancels this timer, so it never reaches a newer attempt.
+    timer = setTimeout(() => {
+      timer = null;
+      if (phase() === 'busy') show({ phase: 'lost' });
+    }, wait);
+    void read(turn, target);
+  }
+
+  return { follow, halt };
+}
+
+/** Say why an unstarted reply was refused; answers a GM's reasons to keep, or null. */
+function refuse(reply) {
+  if (reply.accepted === false) {
+    return reportRefusal(reply.blockedReasons, localize, notifyWarn, isGameMaster()) ?? null;
+  }
+  // A versioned start's refusal is `{success:false, reason}` with no `accepted` or `message`.
+  if (!reply.additionalDiceRefusal) {
+    notifyWarn(journalRefusalMessage(reply, localize, describeBlockedReasons(null, localize)));
+  }
+  return null;
+}
+
+/**
  * @param {object} options
  * @param {() => object|null} options.services the player services, read at each call
  * @param {number} [options.wait] the bound on the wait, in milliseconds
@@ -69,91 +152,28 @@ export function createGatheringAttemptOutcome({
   // refused.
   let current = $state.raw(null);
   let generation = 0;
-  let unwatch = null;
-  let timer = null;
-
-  function halt() {
-    if (timer !== null) clearTimeout(timer);
-    timer = null;
-    unwatch?.();
-    unwatch = null;
-  }
+  const run = createRunFollow({
+    services,
+    wait,
+    subscribe,
+    live: (turn) => turn === generation,
+    phase: () => current?.phase,
+    show: (fields) => {
+      current = { ...current, ...fields };
+    },
+  });
 
   function clear() {
     generation += 1;
-    halt();
+    run.halt();
     current = null;
-  }
-
-  /** A read that threw: the Journal alone, and one warning. */
-  function readFailed(error) {
-    halt();
-    current = { ...current, phase: 'lost' };
-    console.warn('Fabricate | the gathering outcome could not read the Journal', error);
-    notifyWarn(localize('FABRICATE.App.Gathering.Outcome.ReadFailed'));
-  }
-
-  const worldTime = () => Number(services()?.getWorldTime?.() ?? 0);
-
-  /** The run in the gatherer's Journal listing: settled, or running for a timed start. */
-  async function read(turn, target) {
-    let listing;
-    try {
-      listing = await services()?.listJournalForActor?.({ rememberedActorId: target.actorId });
-    } catch (error) {
-      if (turn === generation) readFailed(error);
-      return;
-    }
-    if (turn !== generation || !listing) return;
-    const named = (run) => sameId(run?.id, target.runId);
-    // A finished run still owing a pick is listed among the active runs until it is settled.
-    const owing = (run) =>
-      named(run) && run.awardChoicePending === true && isTerminalStatus(run.status);
-    const finished = (listing.history ?? []).find(named) ?? (listing.activeRuns ?? []).find(owing);
-    if (finished && !unsettled(finished)) {
-      halt();
-      current = { ...current, phase: 'found', run: finished };
-      return;
-    }
-    const running = target.finished ? null : (listing.activeRuns ?? []).find(named);
-    if (running) current = { ...current, phase: 'found', run: running, now: worldTime() };
   }
 
   /** Wait for the run the reply names; a reply naming none starts no wait. */
   function watch(turn, reply, actorId) {
     const runId = typeof reply?.runId === 'string' && reply.runId !== '' ? reply.runId : null;
-    if (!runId) {
-      current = null;
-      return;
-    }
-    const target = { runId, actorId, finished: finishedReply(reply) };
-    current = { ...current, runId, actorId };
-    const unfollow = subscribe(() => void read(turn, target), {
-      isRelevantActor: (id) => sameId(id, actorId),
-    });
-    const untick = subscribeWorldTime(() => {
-      if (current?.phase === 'found') current = { ...current, now: worldTime() };
-    });
-    unwatch = () => (unfollow?.(), untick?.());
-    // Only a wait still busy turns lost; it is still followed, and turns to its verdict. A new
-    // turn starts with `clear`, which cancels this timer, so it never reaches a newer attempt.
-    timer = setTimeout(() => {
-      timer = null;
-      if (current?.phase === 'busy') current = { ...current, phase: 'lost' };
-    }, wait);
-    void read(turn, target);
-  }
-
-  /** Say why an unstarted reply was refused; answers a GM's reasons to keep, or null. */
-  function refuse(reply) {
-    if (reply.accepted === false) {
-      return reportRefusal(reply.blockedReasons, localize, notifyWarn, isGameMaster()) ?? null;
-    }
-    // A versioned start's refusal is `{success:false, reason}` with no `accepted` or `message`.
-    if (!reply.additionalDiceRefusal) {
-      notifyWarn(journalRefusalMessage(reply, localize, describeBlockedReasons(null, localize)));
-    }
-    return null;
+    current = runId ? { ...current, runId, actorId } : null;
+    if (runId) run.follow(turn, { runId, actorId, finished: finishedReply(reply) });
   }
 
   /**

@@ -2,8 +2,11 @@
 // them beside it: the one shared focus-tooltip lifecycle for its users (`ListRow`'s, with the
 // tooltip context's key) and `Chip`'s root frame.
 import {
+  ATTEMPT_OUTCOME_MODULES,
+  GATHERING_CHECK_TARGET_MODULES,
   GATHERING_HISTORY_FACT_MODULES,
   GATHERING_RUN_FACT_MODULES,
+  ROUTED_ROUTER_MODULES,
 } from './gatheringHistoryFactModules.js';
 import {
   GATHERING_SETTINGS_DIR,
@@ -79,16 +82,6 @@ const YIELD_GROUP_MODULES = [
   'src/utils/objectPath.js',
   'src/utils/randomId.js',
   'src/utils/scalars.js',
-];
-// Gathering's target rule and what it reads: the task's placed biome check term and its rule.
-const GATHERING_CHECK_TARGET_MODULES = [
-  'src/systems/gatheringCheckTarget.js',
-  'src/systems/gatheringBiomeCheckTerm.js',
-  'src/systems/gatheringResolutionMode.js',
-  'src/systems/gatheringRules.js',
-  'src/systems/gatheringEventVisibility.js',
-  'src/utils/rollExpressionAverage.js',
-  'src/utils/rollFormulaRollability.js',
 ];
 // The manual radio keys a radio group of frames or cards roams by.
 const RADIO_ROAM_MODULE = 'src/ui/svelte/util/manualRadioRoam.js';
@@ -320,12 +313,6 @@ const GATHERING_TRIGGER_LIST_MODULES = Object.freeze([
   'src/ui/svelte/apps/manager/checks/gathering/gatheringTriggerPresets.js',
 ]);
 
-// The Routed router every reader of a tier's sets shares, and its closure.
-const ROUTED_ROUTER_MODULES = Object.freeze([
-  'src/systems/gatheringRoutedGroups.js',
-  ...['routedOutcomeKeywords', 'failureResultPolicy'].map((name) => `src/utils/${name}.js`),
-]);
-
 // A Progressive task's award steps in the player's task inspector: crafting's stage list, its
 // stacked row and the order store, which every tree that draws the inspector compiles.
 const TASK_STEP_MODULES = Object.freeze([
@@ -354,29 +341,6 @@ const TASK_STEP_MODULES = Object.freeze([
   // A clear row's biome fact lines.
   'src/ui/svelte/util/biomeTermFacts.js',
   `${COMPONENTS}/InfoStrip.svelte`,
-]);
-
-// The last attempt's outcome under the task header: its summary and the presenter it reads through.
-const ATTEMPT_OUTCOME_MODULES = Object.freeze([
-  'src/ui/svelte/apps/gathering/GatheringRollSummary.svelte',
-  'src/ui/svelte/apps/gathering/gatheringOutcomeFacts.js',
-  'src/ui/presenters/worldTimeLabel.js',
-  'src/ui/svelte/apps/journal/historyPresentation.js',
-  'src/ui/svelte/apps/crafting/detail/AwardPill.svelte',
-  `${COMPONENTS}/FactRow.svelte`,
-  'src/utils/ingredientOptionLeaves.js',
-  'src/ui/presenters/allOfLabel.js',
-  'src/ui/presenters/resultKindGlyphs.js',
-  'src/ui/svelte/apps/journal/runDetailPresentation.js',
-  'src/utils/checkAdjustmentFormat.js',
-  'src/utils/scalars.js',
-  'src/ui/presenters/allOfJoin.js',
-  'src/systems/countEvaluation.js',
-  'src/systems/checkEvaluation.js',
-  'src/systems/checkTarget.js',
-  'src/systems/expressionReader.js',
-  'src/systems/normalize/checkEvaluation.js',
-  ...GATHERING_HISTORY_FACT_MODULES,
 ]);
 
 export const IMPLIED_MODULES = Object.freeze(

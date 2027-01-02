@@ -259,7 +259,8 @@ describe('GatheringView shows the outcome of an attempt', () => {
     env.hooks.fire('updateWorldTime', world.now);
     await settle();
     assert.equal(phase(root), 'waiting');
-    assert.match(card(root).textContent, /Ready to finish|ReadyToFinish/);
+    const ready = localized('FABRICATE.App.Journal.Countdown.ReadyToFinish');
+    assert.ok(card(root).textContent.includes(ready));
   });
 
   it('keeps the attempt when the GM changes the data while the roll prompt is open', async () => {

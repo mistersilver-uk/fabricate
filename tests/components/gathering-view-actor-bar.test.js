@@ -21,10 +21,7 @@ import {
   createSvelteCompiler,
 } from '../helpers/svelte-component-harness.js';
 import { installFoundryBridgeEnv } from '../helpers/foundryBridgeEnv.js';
-import {
-  FOUNDRY_BRIDGE_RAW_MODULES,
-  LOCALIZE_OR_RAW_MODULES,
-} from '../helpers/foundryBridgeModules.js';
+import { FOUNDRY_BRIDGE_RAW_MODULES, LOCALIZE_OR_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 
@@ -33,6 +30,7 @@ let GatheringView;
 let createActorBarStore;
 let mounted;
 let target;
+
 
 const { writeCompiledSvelte } = createSvelteCompiler(repoRoot, () => tempRoot);
 
@@ -67,7 +65,7 @@ function environment(overrides = {}) {
     biomeTags: [],
     tasks: [],
     discoveredTasks: [],
-    ...overrides,
+    ...overrides
   };
 }
 
@@ -83,7 +81,7 @@ function makeGatheringServices(result) {
       calls.list.push(opts);
       return Promise.resolve(typeof result === 'function' ? result(opts) : result);
     },
-    startGatheringAttempt: () => Promise.resolve({ accepted: true }),
+    startGatheringAttempt: () => Promise.resolve({ accepted: true })
   };
   return { services, calls };
 }
@@ -95,7 +93,7 @@ function makeStore({ actors = [], seededId = '' } = {}) {
     listSelectableActors: () => actors,
     getSelectedActorId: () => seededId,
     setSelectedActorId: () => {},
-    getGatheringConditions: () => ({ weather: 'clear', timeOfDay: 'day' }),
+    getGatheringConditions: () => ({ weather: 'clear', timeOfDay: 'day' })
   };
   return createActorBarStore({ services: storeServices });
 }
@@ -122,7 +120,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     globalThis.Text = document.createTextNode('').constructor;
     globalThis.Comment = document.createComment('').constructor;
     globalThis.game = {
-      i18n: { localize: (key) => key, format: (key, data) => `${key}:${JSON.stringify(data)}` },
+      i18n: { localize: (key) => key, format: (key, data) => `${key}:${JSON.stringify(data)}` }
     };
     tempRoot = mkdtempSync(join(tmpdir(), 'fabricate-gathering-bar-'));
     symlinkSync(resolve(repoRoot, 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
@@ -132,8 +130,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     copyModule('src/ui/svelte/util/disclosurePhrase.js');
     copyModule('src/ui/svelte/util/gatheringFormat.js');
     copyModule('src/ui/svelte/util/gatheringConditionIcons.js');
-    for (const name of ['gatheringBlockedReasons.js', 'gatheringTaskRowReading.js'])
-      copyModule(`src/ui/svelte/apps/gathering/${name}`);
+    for (const name of ['gatheringBlockedReasons.js', 'gatheringTaskRowReading.js']) copyModule(`src/ui/svelte/apps/gathering/${name}`);
     // The authority-refusal wording GatheringView falls back to when a
     // versioned start is refused. Omitting it HANGS this suite (# cancelled).
     copyModule('src/ui/presenters/journalRunReasons.js');
@@ -216,14 +213,12 @@ describe('GatheringView ↔ actor bar wiring', () => {
     for (const primitive of PLAYER_APP_COMPILED_MODULES) writeCompiledSvelte(primitive);
     writeCompiledSvelte('src/ui/svelte/apps/gathering/GatheringView.svelte');
 
-    GatheringView = (
-      await import(
-        pathToFileURL(join(tempRoot, 'src/ui/svelte/apps/gathering/GatheringView.svelte.js'))
-      )
-    ).default;
-    createActorBarStore = (
-      await import(pathToFileURL(join(tempRoot, 'src/ui/svelte/stores/actorBarStore.svelte.js.js')))
-    ).createActorBarStore;
+    GatheringView = (await import(pathToFileURL(join(
+      tempRoot, 'src/ui/svelte/apps/gathering/GatheringView.svelte.js'
+    )))).default;
+    createActorBarStore = (await import(pathToFileURL(join(
+      tempRoot, 'src/ui/svelte/stores/actorBarStore.svelte.js.js'
+    )))).createActorBarStore;
   });
 
   afterEach(() => {
@@ -256,11 +251,8 @@ describe('GatheringView ↔ actor bar wiring', () => {
 
   it('re-fetches with the new rememberedActorId when the store selection changes', async () => {
     const store = makeStore({
-      actors: [
-        { id: 'a1', name: 'Aria', img: null },
-        { id: 'a2', name: 'Borin', img: null },
-      ],
-      seededId: 'a1',
+      actors: [{ id: 'a1', name: 'Aria', img: null }, { id: 'a2', name: 'Borin', img: null }],
+      seededId: 'a1'
     });
     store.loadSelectableActors();
     flushSync();
@@ -280,18 +272,12 @@ describe('GatheringView ↔ actor bar wiring', () => {
 
   it('first-load backstop adopts listing.selectedActorId once, only when present in the bar list', async () => {
     const store = makeStore({
-      actors: [
-        { id: 'a1', name: 'Aria', img: null },
-        { id: 'a2', name: 'Borin', img: null },
-      ],
-      seededId: '',
+      actors: [{ id: 'a1', name: 'Aria', img: null }, { id: 'a2', name: 'Borin', img: null }],
+      seededId: ''
     });
     // Deliberately leave the store seed empty (do NOT call loadSelectableActors's
     // fallback here): set the selectable list but keep selectedActorId empty.
-    store.selectableActors.push(
-      { id: 'a1', name: 'Aria', img: null },
-      { id: 'a2', name: 'Borin', img: null }
-    );
+    store.selectableActors.push({ id: 'a1', name: 'Aria', img: null }, { id: 'a2', name: 'Borin', img: null });
 
     const { services, calls } = makeGatheringServices(listing([environment()], 'a2'));
     services.actorBar = store;
@@ -299,11 +285,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     await mountView(services);
     await settle();
 
-    assert.equal(
-      store.selectedActorId,
-      'a2',
-      'adopts the in-list resolved actor on the empty seed'
-    );
+    assert.equal(store.selectedActorId, 'a2', 'adopts the in-list resolved actor on the empty seed');
     const adoptCalls = calls.list.length;
     assert.ok(adoptCalls >= 1);
 
@@ -331,13 +313,8 @@ describe('GatheringView ↔ actor bar wiring', () => {
     const registrations = [];
     const offCalls = [];
     globalThis.Hooks = {
-      on: (event, fn) => {
-        registrations.push({ event, fn });
-        return 'hook-canvas';
-      },
-      off: (event, id) => {
-        offCalls.push({ event, id });
-      },
+      on: (event, fn) => { registrations.push({ event, fn }); return 'hook-canvas'; },
+      off: (event, id) => { offCalls.push({ event, id }); }
     };
     try {
       const store = makeStore({ actors: [{ id: 'a1', name: 'Aria', img: null }], seededId: 'a1' });
@@ -350,7 +327,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
       assert.equal(calls.list.length, 1);
       // The view subscribes to canvasReady (scene change) alongside other hooks
       // (e.g. travel-marker token movement); assert canvasReady is among them.
-      const canvasReg = registrations.find((reg) => reg.event === 'canvasReady');
+      const canvasReg = registrations.find(reg => reg.event === 'canvasReady');
       assert.ok(canvasReg, 'subscribes to canvasReady');
 
       // Simulate the player navigating to / the GM activating a scene.
@@ -358,10 +335,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
       await settle();
       assert.equal(calls.list.length, 2, 'canvasReady triggers a listing re-fetch');
       // The populated grid stays mounted across the quiet refresh (no spinner swap).
-      assert.ok(
-        target.querySelector('[data-gathering-state="populated"]'),
-        'keeps the populated layout'
-      );
+      assert.ok(target.querySelector('[data-gathering-state="populated"]'), 'keeps the populated layout');
 
       unmount(mounted);
       mounted = null;
@@ -378,13 +352,8 @@ describe('GatheringView ↔ actor bar wiring', () => {
     const registrations = [];
     const offCalls = [];
     globalThis.Hooks = {
-      on: (event, fn) => {
-        registrations.push({ event, fn });
-        return `hook-${event}`;
-      },
-      off: (event, id) => {
-        offCalls.push({ event, id });
-      },
+      on: (event, fn) => { registrations.push({ event, fn }); return `hook-${event}`; },
+      off: (event, id) => { offCalls.push({ event, id }); }
     };
     try {
       const store = makeStore({ actors: [{ id: 'a1', name: 'Aria', img: null }], seededId: 'a1' });
@@ -396,7 +365,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
 
       await mountView(services);
       assert.equal(calls.list.length, 1);
-      const updateReg = registrations.find((reg) => reg.event === 'updateToken');
+      const updateReg = registrations.find(reg => reg.event === 'updateToken');
       assert.ok(updateReg, 'subscribes to updateToken for travel-marker movement');
 
       // A NON-marker token moving must not re-fetch (filtered by isTravelMarkerActor).
@@ -408,20 +377,13 @@ describe('GatheringView ↔ actor bar wiring', () => {
       updateReg.fn({ actor: { uuid: 'Actor.marker' } }, { x: 10 });
       await settle();
       assert.equal(calls.list.length, 2, 'travel-marker move re-fetches the listing');
-      assert.ok(
-        target.querySelector('[data-gathering-state="populated"]'),
-        'keeps the populated layout (quiet)'
-      );
+      assert.ok(target.querySelector('[data-gathering-state="populated"]'), 'keeps the populated layout (quiet)');
 
       // A token that only carries the marker's world-actor id (e.g. an unlinked
       // token) is matched via `Actor.<actorId>` and also re-fetches.
       updateReg.fn({ actorId: 'marker' });
       await settle();
-      assert.equal(
-        calls.list.length,
-        3,
-        're-fetches for a token referencing the marker world actor'
-      );
+      assert.equal(calls.list.length, 3, 're-fetches for a token referencing the marker world actor');
 
       unmount(mounted);
       mounted = null;
@@ -440,22 +402,15 @@ describe('GatheringView ↔ actor bar wiring', () => {
     await mountView(services);
 
     assert.equal(calls.list.length, 1, 'still fetches exactly once');
-    assert.equal(
-      calls.list[0].rememberedActorId,
-      null,
-      'rememberedActorId defaults to null without a store'
-    );
-    assert.ok(
-      target.querySelector('[data-gathering-state="populated"]'),
-      'renders the populated layout'
-    );
+    assert.equal(calls.list[0].rememberedActorId, null, 'rememberedActorId defaults to null without a store');
+    assert.ok(target.querySelector('[data-gathering-state="populated"]'), 'renders the populated layout');
   });
 
   // The attempt must run as the SAME actor the listing was computed for.
   function attemptableEnv() {
     return environment({
       conditionLabels: { weather: 'Ashfall', timeOfDay: 'Dusk' },
-      tasks: [{ id: 'task-1', name: 'Extract Ore', attemptable: true, blockedReasons: [] }],
+      tasks: [{ id: 'task-1', name: 'Extract Ore', attemptable: true, blockedReasons: [] }]
     });
   }
 
@@ -463,15 +418,9 @@ describe('GatheringView ↔ actor bar wiring', () => {
     const attempts = [];
     const services = {
       listGatheringForActor: () => Promise.resolve(listing([attemptableEnv()], 'a1')),
-      startGatheringAttempt: (opts) => {
-        attempts.push(opts);
-        return Promise.resolve({ accepted: true });
-      },
+      startGatheringAttempt: (opts) => { attempts.push(opts); return Promise.resolve({ accepted: true }); }
     };
-    const store = makeStore({
-      actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }],
-      seededId: 'a1',
-    });
+    const store = makeStore({ actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }], seededId: 'a1' });
     store.loadSelectableActors();
     flushSync();
     services.actorBar = store;
@@ -481,18 +430,10 @@ describe('GatheringView ↔ actor bar wiring', () => {
     await settle();
 
     assert.equal(attempts.length, 1, 'attempt fired once');
-    assert.equal(
-      attempts[0].rememberedActorId,
-      'a1',
-      'attempt uses the selected actor, not an engine fallback'
-    );
+    assert.equal(attempts[0].rememberedActorId, 'a1', 'attempt uses the selected actor, not an engine fallback');
     assert.equal(attempts[0].environmentId, 'env-meadow');
     assert.equal(attempts[0].taskId, 'task-1');
-    assert.deepEqual(
-      store.conditionVisibility.labels,
-      { weather: 'Ashfall', timeOfDay: 'Dusk' },
-      'the bar names the place’s conditions'
-    );
+    assert.deepEqual(store.conditionVisibility.labels, { weather: 'Ashfall', timeOfDay: 'Dusk' }, 'the bar names the place’s conditions');
   });
 
   // With no environment selected, the header condition chips still respect the active system's
@@ -503,20 +444,8 @@ describe('GatheringView ↔ actor bar wiring', () => {
     store.loadSelectableActors();
     flushSync();
     const envs = [
-      environment({
-        id: 'e1',
-        locked: true,
-        attemptable: false,
-        weatherEnabled: false,
-        timeOfDayEnabled: true,
-      }),
-      environment({
-        id: 'e2',
-        locked: true,
-        attemptable: false,
-        weatherEnabled: false,
-        timeOfDayEnabled: true,
-      }),
+      environment({ id: 'e1', locked: true, attemptable: false, weatherEnabled: false, timeOfDayEnabled: true }),
+      environment({ id: 'e2', locked: true, attemptable: false, weatherEnabled: false, timeOfDayEnabled: true })
     ];
     const { services } = makeGatheringServices(listing(envs));
     services.actorBar = store;
@@ -525,21 +454,9 @@ describe('GatheringView ↔ actor bar wiring', () => {
     await settle();
 
     // No environment is auto-selected when every environment is locked.
-    assert.equal(
-      store.conditionVisibility.weather,
-      false,
-      'weather chip hidden: every listed system disables weather'
-    );
-    assert.equal(
-      store.conditionVisibility.timeOfDay,
-      true,
-      'time-of-day chip still shown independently'
-    );
-    assert.equal(
-      store.conditionVisibility.labels,
-      null,
-      'no selection, so no place names the conditions'
-    );
+    assert.equal(store.conditionVisibility.weather, false, 'weather chip hidden: every listed system disables weather');
+    assert.equal(store.conditionVisibility.timeOfDay, true, 'time-of-day chip still shown independently');
+    assert.equal(store.conditionVisibility.labels, null, 'no selection, so no place names the conditions');
   });
 
   it('no selection (all envs locked) hides a system-disabled time-of-day chip, keeping weather', async () => {
@@ -547,13 +464,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     store.loadSelectableActors();
     flushSync();
     const envs = [
-      environment({
-        id: 'e1',
-        locked: true,
-        attemptable: false,
-        weatherEnabled: true,
-        timeOfDayEnabled: false,
-      }),
+      environment({ id: 'e1', locked: true, attemptable: false, weatherEnabled: true, timeOfDayEnabled: false })
     ];
     const { services } = makeGatheringServices(listing(envs));
     services.actorBar = store;
@@ -561,11 +472,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     await mountView(services);
     await settle();
 
-    assert.equal(
-      store.conditionVisibility.timeOfDay,
-      false,
-      'time-of-day chip hidden: the system disables it'
-    );
+    assert.equal(store.conditionVisibility.timeOfDay, false, 'time-of-day chip hidden: the system disables it');
     assert.equal(store.conditionVisibility.weather, true, 'weather chip still shown independently');
   });
 
@@ -574,20 +481,8 @@ describe('GatheringView ↔ actor bar wiring', () => {
     store.loadSelectableActors();
     flushSync();
     const envs = [
-      environment({
-        id: 'e1',
-        locked: true,
-        attemptable: false,
-        weatherEnabled: false,
-        timeOfDayEnabled: false,
-      }),
-      environment({
-        id: 'e2',
-        locked: true,
-        attemptable: false,
-        weatherEnabled: true,
-        timeOfDayEnabled: false,
-      }),
+      environment({ id: 'e1', locked: true, attemptable: false, weatherEnabled: false, timeOfDayEnabled: false }),
+      environment({ id: 'e2', locked: true, attemptable: false, weatherEnabled: true, timeOfDayEnabled: false })
     ];
     const { services } = makeGatheringServices(listing(envs));
     services.actorBar = store;
@@ -595,16 +490,8 @@ describe('GatheringView ↔ actor bar wiring', () => {
     await mountView(services);
     await settle();
 
-    assert.equal(
-      store.conditionVisibility.weather,
-      true,
-      'weather shown: e2 enables it even though e1 does not'
-    );
-    assert.equal(
-      store.conditionVisibility.timeOfDay,
-      false,
-      'time-of-day hidden: no listed system enables it'
-    );
+    assert.equal(store.conditionVisibility.weather, true, 'weather shown: e2 enables it even though e1 does not');
+    assert.equal(store.conditionVisibility.timeOfDay, false, 'time-of-day hidden: no listed system enables it');
   });
 
   // The header realm chip's baseline is the listing-level realm context
@@ -618,23 +505,16 @@ describe('GatheringView ↔ actor bar wiring', () => {
     // Every environment is realm-locked → none auto-selected.
     const envs = [
       environment({ id: 'e1', locked: true, attemptable: false }),
-      environment({ id: 'e2', locked: true, attemptable: false }),
+      environment({ id: 'e2', locked: true, attemptable: false })
     ];
-    const result = {
-      ...listing(envs),
-      realmContext: { enabled: true, realms: [], systemId: 'system-a' },
-    };
+    const result = { ...listing(envs), realmContext: { enabled: true, realms: [], systemId: 'system-a' } };
     const { services } = makeGatheringServices(result);
     services.actorBar = store;
 
     await mountView(services);
     await settle();
 
-    assert.equal(
-      store.realmContext.enabled,
-      true,
-      'chip enabled with no selection (no current realm)'
-    );
+    assert.equal(store.realmContext.enabled, true, 'chip enabled with no selection (no current realm)');
     assert.deepEqual(store.realmContext.realms, [], 'empty realm list ("No current realm")');
   });
 
@@ -649,13 +529,10 @@ describe('GatheringView ↔ actor bar wiring', () => {
         locked: false,
         attemptable: true,
         realmsEnabled: true,
-        currentRealms: [{ label: 'Verdant Expanse', placeholder: false }],
-      }),
+        currentRealms: [{ label: 'Verdant Expanse', placeholder: false }]
+      })
     ];
-    const result = {
-      ...listing(envs),
-      realmContext: { enabled: true, realms: [], systemId: 'system-a' },
-    };
+    const result = { ...listing(envs), realmContext: { enabled: true, realms: [], systemId: 'system-a' } };
     const { services } = makeGatheringServices(result);
     services.actorBar = store;
 
@@ -663,11 +540,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     await settle();
 
     assert.equal(store.realmContext.enabled, true);
-    assert.equal(
-      store.realmContext.realms.length,
-      1,
-      'selected env refines to its disclosed realm'
-    );
+    assert.equal(store.realmContext.realms.length, 1, 'selected env refines to its disclosed realm');
     assert.equal(store.realmContext.realms[0].label, 'Verdant Expanse');
   });
 
@@ -677,16 +550,12 @@ describe('GatheringView ↔ actor bar wiring', () => {
     try {
       const services = {
         listGatheringForActor: () => Promise.resolve(listing([attemptableEnv()], 'a1')),
-        startGatheringAttempt: () =>
-          Promise.resolve({
-            accepted: false,
-            blockedReasons: [{ code: 'NO_CURRENT_REALM' }],
-          }),
+        startGatheringAttempt: () => Promise.resolve({
+          accepted: false,
+          blockedReasons: [{ code: 'NO_CURRENT_REALM' }]
+        })
       };
-      const store = makeStore({
-        actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }],
-        seededId: 'a1',
-      });
+      const store = makeStore({ actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }], seededId: 'a1' });
       store.loadSelectableActors();
       flushSync();
       services.actorBar = store;
@@ -709,12 +578,9 @@ describe('GatheringView ↔ actor bar wiring', () => {
     try {
       const services = {
         listGatheringForActor: () => Promise.resolve(listing([attemptableEnv()], 'a1')),
-        startGatheringAttempt: () => Promise.resolve({ success: false, reason: 'ledger-missing' }),
+        startGatheringAttempt: () => Promise.resolve({ success: false, reason: 'ledger-missing' })
       };
-      const store = makeStore({
-        actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }],
-        seededId: 'a1',
-      });
+      const store = makeStore({ actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }], seededId: 'a1' });
       store.loadSelectableActors();
       flushSync();
       services.actorBar = store;
@@ -757,10 +623,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
       ],
       [
         { accepted: true, ...journalSpent },
-        [
-          '1 spent; the roll could not be completed.',
-          'FABRICATE.App.Journal.Reason.RollUnavailable',
-        ],
+        ['1 spent; the roll could not be completed.', 'FABRICATE.App.Journal.Reason.RollUnavailable'],
       ],
     ];
     assert.equal(cancelled, true);
@@ -771,28 +634,19 @@ describe('GatheringView ↔ actor bar wiring', () => {
           warns.push(msg);
         },
       };
-      Object.defineProperty(globalThis, 'ui', {
-        value: { notifications },
-        configurable: true,
-        writable: true,
-      });
+      Object.defineProperty(globalThis, 'ui', { value: { notifications }, configurable: true, writable: true });
       try {
         const services = {
           listGatheringForActor: () => Promise.resolve(listing([attemptableEnv()], 'a1')),
-          startGatheringAttempt: () => Promise.resolve(reply),
+          startGatheringAttempt: () => Promise.resolve(reply)
         };
-        const store = makeStore({
-          actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }],
-          seededId: 'a1',
-        });
+        const store = makeStore({ actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }], seededId: 'a1' });
         store.loadSelectableActors();
         flushSync();
         services.actorBar = store;
         await mountView(services);
 
-        target
-          .querySelector(':scope [data-gathering-task-detail] [data-gathering-attempt]')
-          .click();
+        target.querySelector(':scope [data-gathering-task-detail] [data-gathering-attempt]').click();
         await settle();
 
         assert.deepEqual(warns, expected, JSON.stringify(reply));
@@ -850,17 +704,9 @@ describe('GatheringView ↔ actor bar wiring', () => {
       const attempt = () =>
         target.querySelector(':scope [data-gathering-task-detail] [data-gathering-attempt]');
       assert.equal(attempt().dataset.gatheringAttemptBlocked, 'false');
-
       attempt().click();
-      // The outcome store answers the dismissal before the view reloads: wait for the reloaded
-      // inspector itself, bounded, rather than for a count of ticks.
-      for (
-        let turn = 0;
-        turn < 50 && attempt()?.dataset.gatheringAttemptBlocked !== 'true';
-        turn += 1
-      ) {
-        await settle();
-      }
+      // The view reloads after the store answers the dismissal: wait, bounded, for the new listing.
+      for (let turn = 0; turn < 50 && !attempt()?.disabled; turn += 1) await settle();
 
       assert.equal(listings, 2, 'the dismissal refreshed task and run state');
       assert.equal(
@@ -881,7 +727,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
       { success: false },
       { success: false, message: 42 },
       { success: false, reason: 'command-timeout' },
-      { success: false, reason: 'a-reason-nobody-mapped' },
+      { success: false, reason: 'a-reason-nobody-mapped' }
     ];
     for (const shape of shapes) {
       const warns = [];
@@ -889,12 +735,9 @@ describe('GatheringView ↔ actor bar wiring', () => {
       try {
         const services = {
           listGatheringForActor: () => Promise.resolve(listing([attemptableEnv()], 'a1')),
-          startGatheringAttempt: () => Promise.resolve(shape),
+          startGatheringAttempt: () => Promise.resolve(shape)
         };
-        const store = makeStore({
-          actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }],
-          seededId: 'a1',
-        });
+        const store = makeStore({ actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }], seededId: 'a1' });
         store.loadSelectableActors();
         flushSync();
         services.actorBar = store;
@@ -971,18 +814,13 @@ describe('GatheringView ↔ actor bar wiring', () => {
             }),
         };
         if (seam) services.getRetainedJournalClaim = () => state.claim;
-        const store = makeStore({
-          actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }],
-          seededId: 'a1',
-        });
+        const store = makeStore({ actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }], seededId: 'a1' });
         store.loadSelectableActors();
         flushSync();
         services.actorBar = store;
         await mountView(services);
         const click = async () => {
-          target
-            .querySelector(':scope [data-gathering-task-detail] [data-gathering-attempt]')
-            .click();
+          target.querySelector(':scope [data-gathering-task-detail] [data-gathering-attempt]').click();
           await new Promise((resolve) => setTimeout(resolve, 0));
           await settle();
         };
@@ -999,68 +837,45 @@ describe('GatheringView ↔ actor bar wiring', () => {
       ['an accepted start whose execute was refused', MERGED],
     ]) {
       it(`offers the GM the prompt on ${shape} and records a reconciled release`, async () => {
-        await inWorld(
-          { reply, answer: press('reconciled') },
-          async ({ dialogs, calls, notes, warns, click }) => {
-            await click();
-            assert.deepEqual(warns, ['FABRICATE.App.Journal.Actions.ClaimRetained']);
-            assert.equal(dialogs.length, 1);
-            assert.equal(dialogs[0].window.title, 'FABRICATE.App.Journal.Recovery.Title');
-            assert.equal(
-              dialogs[0].content,
-              '<p>FABRICATE.App.Journal.Recovery.ClaimDetail:{&quot;failure&quot;:&quot;No ledger&quot;}</p>' +
-                '<p>FABRICATE.App.Journal.Recovery.Inspect</p><p>FABRICATE.App.Journal.Recovery.Effect</p>'
-            );
-            assert.deepEqual(
-              dialogs[0].buttons.map(({ action, label, icon, default: isDefault }) => ({
-                action,
-                label,
-                icon,
-                isDefault,
-              })),
-              [
-                {
-                  action: 'reconciled',
-                  label: 'FABRICATE.App.Journal.Recovery.Reconciled',
-                  icon: 'fas fa-clipboard-check',
-                  isDefault: false,
-                },
-                {
-                  action: 'abandoned',
-                  label: 'FABRICATE.App.Journal.Recovery.Abandoned',
-                  icon: 'fas fa-ban',
-                  isDefault: false,
-                },
-                {
-                  action: 'cancel',
-                  label: 'FABRICATE.App.Journal.Recovery.Cancel',
-                  icon: 'fas fa-xmark',
-                  isDefault: true,
-                },
-              ],
-              'Cancel is the default, so Enter releases nothing'
-            );
-            assert.deepEqual(calls, [
-              ['list'],
-              ['start'],
-              ['reconcile', { claimId: 'claim-7', disposition: 'reconciled' }],
-              ['list'],
-            ]);
-            assert.deepEqual(notes, [
-              'FABRICATE.App.Journal.Recovery.Released:{"disposition":"FABRICATE.App.Journal.Recovery.Disposition.reconciled"}',
-            ]);
-          }
-        );
+        await inWorld({ reply, answer: press('reconciled') }, async ({ dialogs, calls, notes, warns, click }) => {
+          await click();
+          assert.deepEqual(warns, ['FABRICATE.App.Journal.Actions.ClaimRetained']);
+          assert.equal(dialogs.length, 1);
+          assert.equal(dialogs[0].window.title, 'FABRICATE.App.Journal.Recovery.Title');
+          assert.equal(
+            dialogs[0].content,
+            '<p>FABRICATE.App.Journal.Recovery.ClaimDetail:{&quot;failure&quot;:&quot;No ledger&quot;}</p>' +
+              '<p>FABRICATE.App.Journal.Recovery.Inspect</p><p>FABRICATE.App.Journal.Recovery.Effect</p>'
+          );
+          assert.deepEqual(
+            dialogs[0].buttons.map(({ action, label, icon, default: isDefault }) => ({ action, label, icon, isDefault })),
+            [
+              { action: 'reconciled', label: 'FABRICATE.App.Journal.Recovery.Reconciled', icon: 'fas fa-clipboard-check', isDefault: false },
+              { action: 'abandoned', label: 'FABRICATE.App.Journal.Recovery.Abandoned', icon: 'fas fa-ban', isDefault: false },
+              { action: 'cancel', label: 'FABRICATE.App.Journal.Recovery.Cancel', icon: 'fas fa-xmark', isDefault: true },
+            ],
+            'Cancel is the default, so Enter releases nothing'
+          );
+          assert.deepEqual(calls, [
+            ['list'],
+            ['start'],
+            ['reconcile', { claimId: 'claim-7', disposition: 'reconciled' }],
+            ['list'],
+          ]);
+          assert.deepEqual(notes, [
+            'FABRICATE.App.Journal.Recovery.Released:{"disposition":"FABRICATE.App.Journal.Recovery.Disposition.reconciled"}',
+          ]);
+        });
       });
     }
 
     it('records an abandoned release', async () => {
       await inWorld({ answer: press('abandoned') }, async ({ calls, notes, click }) => {
         await click();
-        assert.deepEqual(
-          calls.find(([name]) => name === 'reconcile'),
-          ['reconcile', { claimId: 'claim-7', disposition: 'abandoned' }]
-        );
+        assert.deepEqual(calls.find(([name]) => name === 'reconcile'), [
+          'reconcile',
+          { claimId: 'claim-7', disposition: 'abandoned' },
+        ]);
         assert.match(notes[0], /Recovery\.Released.*Disposition\.abandoned/);
       });
     });
@@ -1068,10 +883,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
     for (const [label, respond] of [
       ['Cancel', press('cancel')],
       ['closing the window', (options) => options.close?.()],
-      [
-        'Enter, which presses the default',
-        (options) => options.buttons.find((button) => button.default)?.callback?.(),
-      ],
+      ['Enter, which presses the default', (options) => options.buttons.find((button) => button.default)?.callback?.()],
     ]) {
       it(`records nothing on ${label}, and the refusal is still toasted`, async () => {
         await inWorld({ answer: respond }, async ({ dialogs, calls, notes, warns, click }) => {
@@ -1110,15 +922,12 @@ describe('GatheringView ↔ actor bar wiring', () => {
 
     for (const reason of ['claim-held', 'ledger-missing', 'reconstruction-failed']) {
       it(`offers no prompt for a ${reason} refusal, even with a claim cached`, async () => {
-        await inWorld(
-          { reply: { success: false, reason }, answer: press('reconciled') },
-          async ({ dialogs, calls, warns, click }) => {
-            await click();
-            assert.equal(dialogs.length, 0);
-            assert.equal(count(calls, 'reconcile'), 0);
-            assert.equal(warns.length, 1, 'only the refusal toast');
-          }
-        );
+        await inWorld({ reply: { success: false, reason }, answer: press('reconciled') }, async ({ dialogs, calls, warns, click }) => {
+          await click();
+          assert.equal(dialogs.length, 0);
+          assert.equal(count(calls, 'reconcile'), 0);
+          assert.equal(warns.length, 1, 'only the refusal toast');
+        });
       });
     }
 
@@ -1127,15 +936,12 @@ describe('GatheringView ↔ actor bar wiring', () => {
       ['a seam the bag does not carry', { seam: false }],
     ]) {
       it(`shows ${label} only the refusal toast`, async () => {
-        await inWorld(
-          { ...options, answer: press('reconciled') },
-          async ({ dialogs, calls, warns, click }) => {
-            await click();
-            assert.equal(dialogs.length, 0);
-            assert.equal(count(calls, 'reconcile'), 0);
-            assert.deepEqual(warns, ['FABRICATE.App.Journal.Actions.ClaimRetained']);
-          }
-        );
+        await inWorld({ ...options, answer: press('reconciled') }, async ({ dialogs, calls, warns, click }) => {
+          await click();
+          assert.equal(dialogs.length, 0);
+          assert.equal(count(calls, 'reconcile'), 0);
+          assert.deepEqual(warns, ['FABRICATE.App.Journal.Actions.ClaimRetained']);
+        });
       });
     }
 
@@ -1181,15 +987,7 @@ describe('GatheringView ↔ actor bar wiring', () => {
         selectionMode: 'blind',
         revealPolicy: 'onAttempt',
         attemptable: true,
-        tasks: [
-          {
-            action: 'blindGather',
-            label: 'Blind',
-            blind: true,
-            attemptable: true,
-            blockedReasons: [],
-          },
-        ],
+        tasks: [{ action: 'blindGather', label: 'Blind', blind: true, attemptable: true, blockedReasons: [] }],
       });
 
     /** Attempt once as a GM or a player and hand back what the client notified and logged. */
@@ -1215,17 +1013,12 @@ describe('GatheringView ↔ actor bar wiring', () => {
             Promise.resolve(listing([blind ? blindEnv() : attemptableEnv()], 'a1')),
           startGatheringAttempt: () => Promise.resolve(reply),
         };
-        const store = makeStore({
-          actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }],
-          seededId: 'a1',
-        });
+        const store = makeStore({ actors: [{ id: 'a1', uuid: 'Actor.a1', name: 'Bromm' }], seededId: 'a1' });
         store.loadSelectableActors();
         flushSync();
         services.actorBar = store;
         await mountView(services);
-        const button = blind
-          ? '[data-gathering-blind-attempt]'
-          : '[data-gathering-task-detail] [data-gathering-attempt]';
+        const button = blind ? '[data-gathering-blind-attempt]' : '[data-gathering-task-detail] [data-gathering-attempt]';
         target.querySelector(button).click();
         await settle();
         return { warns, logs };
@@ -1240,31 +1033,18 @@ describe('GatheringView ↔ actor bar wiring', () => {
       const errors = ['No roll formula.', 'Duplicate group "Herbs".', 'No item drop rows.'];
       const { warns, logs } = await refuse(refusal({ taskId: 'task-1', errors }), { gm: true });
       assert.deepEqual(warns, [
-        detailed(
-          `${MORE}:${JSON.stringify({ details: 'No roll formula.; Duplicate group "Herbs".', count: 1 })}`
-        ),
+        detailed(`${MORE}:${JSON.stringify({ details: 'No roll formula.; Duplicate group "Herbs".', count: 1 })}`),
       ]);
-      assert.deepEqual(logs, [
-        ['Fabricate | Gathering task needs configuration:', { taskId: 'task-1', errors }],
-      ]);
+      assert.deepEqual(logs, [['Fabricate | Gathering task needs configuration:', { taskId: 'task-1', errors }]]);
     });
 
     it('localizes the resolution-path diagnostics for a GM, from the merged execute reply', async () => {
-      const started = {
-        accepted: true,
-        requiresExecution: true,
-        canExecuteImmediately: true,
-        runId: 'run-1',
-        blockedReasons: [],
-      };
+      const started = { accepted: true, requiresExecution: true, canExecuteImmediately: true, runId: 'run-1', blockedReasons: [] };
       const settled = refusal({
         taskId: 'task-1',
         code: 'RESULT_PLAN_DIAGNOSTIC',
         diagnostics: [
-          {
-            code: 'RESULT_SOURCE_UNRESOLVED',
-            messageKey: 'FABRICATE.Gathering.Diagnostics.ResultSourceUnresolved',
-          },
+          { code: 'RESULT_SOURCE_UNRESOLVED', messageKey: 'FABRICATE.Gathering.Diagnostics.ResultSourceUnresolved' },
         ],
       });
       const { warns } = await refuse({ ...started, ...settled }, { gm: true });
@@ -1294,18 +1074,13 @@ describe('GatheringView ↔ actor bar wiring', () => {
     it('states only the generic reason when the GM reply carries no data (defensive)', async () => {
       const { warns, logs } = await refuse(refusal(null), { gm: true });
       assert.deepEqual(warns, [generic]);
-      assert.deepEqual(logs, [
-        ['Fabricate | Gathering task needs configuration:', { taskId: undefined, errors: [] }],
-      ]);
+      assert.deepEqual(logs, [['Fabricate | Gathering task needs configuration:', { taskId: undefined, errors: [] }]]);
     });
 
     it('states only the generic reason to a player, whatever the reply carries', async () => {
-      const { warns, logs } = await refuse(
-        refusal({ taskId: 'task-1', errors: ['No roll formula.'] }),
-        {
-          gm: false,
-        }
-      );
+      const { warns, logs } = await refuse(refusal({ taskId: 'task-1', errors: ['No roll formula.'] }), {
+        gm: false,
+      });
       assert.deepEqual(warns, [generic]);
       assert.deepEqual(logs, []);
     });
