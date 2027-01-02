@@ -49,3 +49,11 @@ test('the mode-world golden holds exactly the cases of the fixture', () => {
     assert.equal(GOLDEN[label].length, attempts.length, label);
   }
 });
+
+test('the released record loses its default reward selection, and a regenerated one is kept', () => {
+  const published = (task) => ({ published: [{ task }, { actor: 'a' }] });
+  const released = published({ id: 't', itemSelectionMode: 'highestRankedDrop' });
+  assert.deepEqual(withoutOwnRewardSelection(released), published({ id: 't' }));
+  assert.deepEqual(withoutOwnRewardSelection(published({ id: 't' })), published({ id: 't' }));
+  assert.throws(() => withoutOwnRewardSelection(published({ itemSelectionMode: 'allDrops' })));
+});

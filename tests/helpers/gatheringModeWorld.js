@@ -199,7 +199,8 @@ export async function runWorldAttempt(worldCase, attempt, index, upgrading = {})
  */
 export function withoutOwnRewardSelection(golden) {
   for (const entry of golden.published) {
-    if (!entry.task) continue;
+    // A golden regenerated since carries no such key, and is compared as it is.
+    if (!entry.task || !Object.hasOwn(entry.task, 'itemSelectionMode')) continue;
     if (entry.task.itemSelectionMode !== 'highestRankedDrop') {
       throw new Error(`the golden awards its best row, not ${entry.task.itemSelectionMode}`);
     }
