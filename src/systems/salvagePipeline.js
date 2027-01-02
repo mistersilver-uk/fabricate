@@ -107,7 +107,7 @@ function announceSalvage(engine, ctx, status, createdRecords) {
 export async function refuseSalvage(engine, ctx) {
   const { actor, options, refusal } = ctx;
   // A group refusal writes nothing, so it never ends a run, even one its `runId` names.
-  if (refusal.refused === true) return refusal;
+  if (refusal.reason === 'group-check-required') return refusal;
   const salvageRunManager = actor && options?.runId ? engine._getSalvageRunManager() : null;
   const salvageRun = salvageRunManager?.getActiveRun(actor, options.runId);
   if (!salvageRun) return refusal;

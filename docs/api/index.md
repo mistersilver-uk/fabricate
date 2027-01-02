@@ -203,7 +203,7 @@ Hooks.once('fabricate.ready', async () => {
   Exact craft-time validation is always authoritative, independent of what either listing phase reported.
   A group check is a check that several characters roll together, and a crafting system can mark one as required.
   A recipe whose crafting check is a required group check cannot be crafted by one character: the call answers `success: false` with `reason: 'group-check-required'` and a `message`, before anything is spent or rolled.
-  A craft already under way for that recipe is not refused.
+  A craft already under way for that recipe can still be advanced and finished.
 - `takeCraftingAction({ actorId, runId, actionId, expectedRevision, attemptId, interactive, presentTools, materialChoices })` takes one Iterative Attempt on an iterative run through the active-GM authority.
   It is owner-scoped like `cancelCraftingRun`: it resolves `game.actors.get(actorId)`, so only world actors can be addressed and a synthetic token actor cannot, and a viewer who does not own the actor and every component source gets the "needs owner" message.
   When the actor has no active run with that id and no `attemptId` was supplied, it answers the "no run" message before anything is sent.
