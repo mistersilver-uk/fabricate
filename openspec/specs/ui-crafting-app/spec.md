@@ -1028,17 +1028,19 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A recipe with no known time, and a redacted one, falls in no band, so it is listed only while no band is ticked.
 - Every option shows how many recipes choosing it would list with every other filter kept: a system or a band replaces its own group's choice, Craftable now or Almost craftable replaces the other, and Favourites joins whatever is ticked.
 - The groups combine with each other and with the search: a recipe is listed only when it passes every one.
-- Each active value is a removable tag above the list: one per Show tick, one for the category and one per run of neighbouring time bands, and one for the system on a scope page.
-  The library's system is named by the column's own rows, so it has no tag.
-  Clear all sits beside the tags while more than one thing narrows the list or the search or a Show tick is on.
+- Each active value is a removable tag between the search and the result count: one per Show tick, one for the system, one for the category and one per run of neighbouring time bands.
+  A scope page draws the same tags except Show, because its ready tabs are controls of their own.
+  Clear all sits beside the tags while more than one tag is drawn, or the search is not empty, or a ready tab or Show tick is on.
   Removing a tag moves focus to the next tag's remove control, else the previous, else the result count.
+  A tag for a system or category the listing no longer offers is not drawn.
 - While a time filter is on, each row states its time to make, and a redacted row never does.
 - When nothing matches, the list says no recipes match all of it, with a row for each narrowing that would bring recipes back and how many it would list, at most four, and Clear everything.
-  The search, the readiness ticks taken together, Favourites, the system, the category and the time bands are each one narrowing, and one that would still list nothing is left out.
+  The search, the readiness ticks taken together, Favourites, the system, the category and all the time bands together are each one narrowing, and one that would still list nothing is left out.
+  Pressing a row leaves focus on the result count.
   With no row to offer it says nothing matches and points to Clear everything.
   The counts come from the same filter that builds the list, so a redacted recipe is counted only as the list already shows it.
   Clear everything clears the search and every filter and moves focus to the search.
-- Below a content width of 960px the library's drawer button reads "Filters", or "Filters" with how many filters are on, in place of "Browse".
+- Below a content width of 960px the library's drawer button reads "Filters", or "Filters" with how many tags are drawn, in place of "Browse".
 - A redacted recipe is never Craftable now or Almost craftable and falls in no band, so no filter or count discloses its time or what it lacks.
 - The filters are session state per window and are not saved, and a change to any of them starts the list over.
   Changing the selected character keeps them, and Favourites then reads the new character's favourites.
@@ -1480,8 +1482,10 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   Each row shows how many of its recipes are craftable out of all it lists.
   The counts are the library's own, so a recipe the library does not list is not counted, and a redacted recipe counts in the whole but never as craftable.
   All recipes opens the library with no system chosen, a system row opens it filtered to that system with no other filter, and the current row is marked.
-  Below them sits "Filter recipes" (see Library Filters).
-  The filters are not drawn on the shopping page.
+- On the library the column is a region named for the recipe filters and holds only the Workshop row, a rule and "Filter recipes" (see Library Filters), with no row marked.
+  The pages, the Recipe library section and the system rows are drawn on every other page, and the drawer shows the same as the column.
+  Choosing another system is the "Crafting system" filter, whose options keep the counts of the recipes each would list.
+  The filters are not drawn on any other page.
 - The open page is per window and is not saved.
   The workshop is the page when the tab opens.
   Adding a recipe to the shopping list from a row does not change the page.
