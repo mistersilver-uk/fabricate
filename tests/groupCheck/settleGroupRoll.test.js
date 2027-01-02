@@ -149,7 +149,7 @@ describe('the seam contract', () => {
     );
   });
 
-  it('refuses a combined count result whose pool does not resolve for the character', async () => {
+  it('refuses a combined count result whose threshold does not resolve for the character', async () => {
     const evaluation = normalizeCheckEvaluation(countEvaluation({ threshold: '@skills.missing' }));
     const result = await withCountDice(() =>
       runFormulaPassFail({
@@ -310,6 +310,7 @@ describe('a combined result on each salvage runner', () => {
     progressive: (result) => [result.value, result.data.total],
   };
   const WANTED = { simple: [false, 13.5], routed: ['botch', 13.5], progressive: [13.5, 13.5] };
+  const WANTED_COUNT = { simple: [true, 2], routed: ['fine', 2], progressive: [2, 2] };
 
   for (const mode of MODES) {
     it(`replaces the summed roll: ${mode}`, async () => {
@@ -327,7 +328,7 @@ describe('a combined result on each salvage runner', () => {
         assert.deepEqual(countDice.constructed, []);
         return answer;
       });
-      assert.equal(result.data.total, 2);
+      assert.deepEqual(EXPECTED[mode](result), WANTED_COUNT[mode]);
     });
   }
 
@@ -353,6 +354,8 @@ describe('a combined result on each salvage runner', () => {
 });
 
 describe('each salvage runner without the group option', () => {
+  const MIDDLE_FACE = 11;
+
   /** The bags the runner built and its result, with `request` joined to the plain request. */
   async function traced(mode, request) {
     const engine = new CraftingEngine({}, null, {});
@@ -391,6 +394,11 @@ describe('each salvage runner without the group option', () => {
       assert.deepEqual(defaults.bags, plain.bags);
       assert.deepEqual(defaults.result, plain.result);
       assert.ok(!('group' in plain.bags[0]), 'no group key reaches the roll');
+      const { resolvedFormula, total } = plain.result.data;
+      assert.deepEqual(
+        [resolvedFormula, total],
+        [`1d20 + ${VALUE.flat}[Modifiers]`, MIDDLE_FACE + VALUE.flat]
+      );
     });
   }
 });

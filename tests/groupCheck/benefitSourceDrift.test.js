@@ -13,6 +13,7 @@ import { BENEFIT_SOURCES } from '../../src/systems/checkRollDecision.js';
 import { countPlacementTerms } from '../../src/systems/countDisplayEvidence.js';
 import { executedCheckDisplay, sanitizeTargetTerms } from '../../src/ui/presenters/checkDisplay.js';
 import { checkEvidenceRows } from '../../src/ui/presenters/checkEvidenceRows.js';
+import { countSummaryText } from '../../src/ui/presenters/countEvidenceRows.js';
 import { countEvaluation } from '../helpers/countFixtures.js';
 import { createKeyedI18n } from '../helpers/localizedCopy.js';
 
@@ -37,6 +38,22 @@ function targetRowText(source) {
   });
   const rows = checkEvidenceRows(display, createKeyedI18n({ fillSlots: true }).localize);
   return rows.find(({ id }) => id === 'target')?.text ?? '';
+}
+
+/** The zero-pool sentence of a count result whose pool `source` emptied. */
+function zeroPoolText(source) {
+  const display = {
+    evaluation: { product: 'count', direction: 'over' },
+    count: {
+      die: 10,
+      zeroPool: true,
+      pool: { base: 6, rolled: 0, terms: [{ source, value: 6 }] },
+    },
+  };
+  return countSummaryText(display, (key) => {
+    if (key?.endsWith('.SummaryZero')) return '{source}';
+    return key?.startsWith('FABRICATE.') ? key : 'NO WORD';
+  });
 }
 
 describe('the benefit source lists', () => {
@@ -66,6 +83,10 @@ describe('the benefit source lists', () => {
         targetRowText(null),
         `no Target row benefit group names ${source}, so its point is left off the row`
       );
+    });
+
+    it(`give ${source} its own word in a zero-pool sentence`, () => {
+      assert.match(zeroPoolText(source), /^FABRICATE\.Check\.CountEvidence\.Source\w+$/);
     });
   }
 });
