@@ -18,7 +18,8 @@ export const GATHERING_OUTCOME_STATES = Object.freeze({
   'gathering-outcome-timed': { timed: true },
   // The lab gatherer's place is already busy with a blind run, so the opaque record is stored.
   'gathering-outcome-blind': { blind: true },
-  // A reply naming a run the Journal never lists: the wait runs out, and the card says so.
+  // A Journal that cannot be read after the press: the wait ends at once in the lost card, the
+  // card a wait that runs out draws too, which the lab cannot sit out.
   'gathering-outcome-lost': { lost: true },
 });
 
@@ -145,8 +146,11 @@ export function seedGatheringOutcome(_world, state) {
       // The run manager caches the container; a real write goes through it.
       fabricate.gatheringRunManager?.invalidateCache?.(actor.uuid);
     };
-    if (spec.lost)
+    if (spec.lost) {
+      fabricate.listJournalForActor = () =>
+        Promise.reject(new Error('view lab: the Journal read failed'));
       return { accepted: true, terminal: true, status: 'succeeded', runId: 'lab-lost' };
+    }
     if (spec.timed) {
       const record = { ...timedRecord(options, actor), craftingSystemId: systemOf(options) };
       await store({

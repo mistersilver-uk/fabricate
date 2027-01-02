@@ -72,10 +72,15 @@ const STATES = Object.freeze({
       ' [data-gathering-outcome][data-gathering-outcome-hidden]' +
       `:not(:has([data-gathering-outcome-awarded]))`,
   },
-  // A wait that ran out: the card says the result is not here yet, beside Open in Journal.
+  // A Journal read that failed: the card says the result is not here yet, beside Open in Journal,
+  // as a wait that runs out does; the read's console warning and notice are the case's own.
   lost: {
     mode: 'simple-check-on',
     seeded: 'gathering-outcome-lost',
+    allowed: [
+      /the gathering outcome could not read the Journal/,
+      /this attempt.s result is not shown here/,
+    ],
     claim: `${OUTCOME('lost')}:has([data-gathering-outcome-message]):has([data-gathering-outcome-journal])`,
   },
   // A timed start waits, and says when the run is ready: the reply names its running record.
@@ -104,6 +109,7 @@ export function outcomeCase({ id, states = STATES }) {
     attempt = ATTEMPT,
     scrollTo,
     claim,
+    allowed,
   } = states[state];
   const position = POSITIONS[width];
   return playerCase({
@@ -127,6 +133,7 @@ export function outcomeCase({ id, states = STATES }) {
     ...(position && { position }),
     kinds: position ? ['player', 'gathering', 'responsive'] : ['player', 'gathering'],
     sourceMatches: OUTCOME_SOURCES,
+    ...(allowed && { allowedConsoleErrors: allowed }),
   });
 }
 
