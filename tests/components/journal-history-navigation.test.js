@@ -39,6 +39,19 @@ describe('opening a recipe history in the Journal', () => {
     });
   });
 
+  it('asks the Journal to focus its search, and copes with a missing journal service', async () => {
+    await withFabricateLifecycleReplay(async ({ loadModule }) => {
+      const { services, calls } = await buildServices(loadModule);
+      services.navigateToJournalHistory('Camp Hatchet');
+      assert.equal(services.journalSearchFocusPending, true);
+      services.journal = undefined;
+      services.journalSearchFocusPending = false;
+      services.navigateToJournalHistory('Camp Hatchet');
+      assert.equal(services.journalSearchFocusPending, true);
+      assert.deepEqual(calls.at(-1), ['tab', 'journal']);
+    });
+  });
+
   it('switches the Journal to the crafting character first when it lists another', async () => {
     await withFabricateLifecycleReplay(async ({ loadModule }) => {
       const { services, calls } = await buildServices(loadModule);

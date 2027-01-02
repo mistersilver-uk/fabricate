@@ -36,6 +36,11 @@ function refocusIfLost(root) {
   return lost;
 }
 
+// The tab's own place to land first (a recipe's details), else the shell when focus was lost.
+function land(host, entry) {
+  return host.returnFocus?.(entry.tab, host.shell) === true || refocusIfLost(host.shell);
+}
+
 /**
  * The player window's Back: records each tab, and each screen within a tab, the player leaves,
  * returns to it with the scroll position of every scrolled element, and binds Alt+Left and mouse
@@ -46,7 +51,8 @@ function refocusIfLost(root) {
  *   selectTab: ((tab: string) => void)|null, shell: HTMLElement|null, content: HTMLElement|null,
  *   screen?: string|null, selectScreen?: (tab: string, screen: string) => void,
  *   screenExists?: (tab: string, screen: string) => boolean,
- *   screenLabel?: (tab: string, screen: string) => string }} host
+ *   screenLabel?: (tab: string, screen: string) => string,
+ *   returnFocus?: (tab: string, shell: HTMLElement|null) => boolean }} host
  *   Read on every use, so each field is live. `screen` is the active tab's own screen, if it has
  *   several, and `screenLabel` names one for the Back button. `shell` is the shell root inside the
  *   application element; `content` is the scrolling panel.
@@ -108,8 +114,6 @@ export function createPlayerBackNavigation(host) {
     if (restoring === controller) restoring = null;
   }
 
-  const refocus = () => refocusIfLost(host().shell);
-
   async function goBack() {
     const entry = history.back(entryExists);
     if (!entry) return;
@@ -126,7 +130,7 @@ export function createPlayerBackNavigation(host) {
     await tick();
     changedByBack = null;
     if (press !== presses) return;
-    announceAfterFocusMove(refocus, () => (shown = textOf(entry)));
+    announceAfterFocusMove(land.bind(null, host(), entry), () => (shown = textOf(entry)));
     await restoreScrollPositions(entry.snapshot?.scrollers ?? []);
   }
 

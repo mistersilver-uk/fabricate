@@ -6,6 +6,7 @@ const OUTCOMES = Object.freeze({
     icon: 'fa-circle-check',
     ink: 'success',
     word: null,
+    status: 'FABRICATE.App.Journal.Status.succeeded',
     empty: 'FABRICATE.App.Crafting.Detail.Recent.NothingRecorded',
   },
   failed: {
@@ -14,8 +15,8 @@ const OUTCOMES = Object.freeze({
     word: {
       key: 'FABRICATE.App.Crafting.Detail.Recent.Failed',
       tone: 'danger',
-      icon: 'fa-circle-xmark',
     },
+    status: 'FABRICATE.App.Journal.Status.failed',
     empty: 'FABRICATE.App.Crafting.Detail.Recent.NothingMade',
   },
   cancelled: {
@@ -24,10 +25,18 @@ const OUTCOMES = Object.freeze({
     word: {
       key: 'FABRICATE.App.Crafting.Detail.Recent.Cancelled',
       tone: 'neutral',
-      icon: 'fa-ban',
     },
+    status: 'FABRICATE.App.Journal.Status.cancelled',
     empty: 'FABRICATE.App.Crafting.Detail.Recent.NothingMade',
   },
+});
+// A status this card has no word for reads as unknown, never as a success.
+const UNKNOWN = Object.freeze({
+  icon: 'fa-circle-question',
+  ink: 'neutral',
+  word: null,
+  empty: 'FABRICATE.App.Journal.Status.unknown',
+  status: 'FABRICATE.App.Journal.Status.unknown',
 });
 const UNDER_WAY = { icon: 'fa-hourglass-half', ink: 'info' };
 const REWARD = { icon: 'fa-gift', ink: 'info' };
@@ -80,19 +89,25 @@ function faceOf(craft, { localize, now, timeLabels, secondsPerDay }) {
       when: waitText(craft.wait, { localize, now }),
     };
   }
-  const outcome = OUTCOMES[craft.outcome] ?? OUTCOMES.succeeded;
+  const outcome = OUTCOMES[craft.outcome] ?? UNKNOWN;
   const made = madeText(craft, localize);
   const reward = craft.rewardPending === true;
   const text = reward
     ? [made, localize('FABRICATE.App.Crafting.Detail.Recent.RewardToChoose')]
         .filter(Boolean)
         .join(', ')
-    : made || localize(outcome.empty);
+    : craft.withheld === true
+      ? localize(outcome.status)
+      : made || localize(outcome.empty);
   return {
     ...(reward ? REWARD : outcome),
     text,
-    when: formatRelativeWorldTime(craft.finishedAt, now, { secondsPerDay, labels: timeLabels }),
-    word: reward ? null : outcome.word,
+    // No time is better than a wrong one: a missing finish or clock would read as day zero.
+    when:
+      Number.isFinite(craft.finishedAt) && Number.isFinite(now)
+        ? formatRelativeWorldTime(craft.finishedAt, now, { secondsPerDay, labels: timeLabels })
+        : '',
+    word: reward || craft.withheld === true ? null : outcome.word,
   };
 }
 
@@ -120,7 +135,6 @@ export function recentCraftRows(crafts, { localize, now = null, secondsPerDay = 
       ...(craft.tier && { sub: craft.tier }),
       ...(face.word && {
         outcome: {
-          icon: face.word.icon,
           label: localize(face.word.key),
           tone: face.word.tone,
           props: { 'data-recent-craft-outcome': craft.outcome },

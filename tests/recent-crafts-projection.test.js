@@ -18,6 +18,7 @@ const run = (id, finishedAt, overrides = {}) => ({
   status: 'succeeded',
   derivedStatus: 'succeeded',
   redacted: false,
+  historyEntitled: true,
   finishedAt,
   createdResults: [made('Hatchet', 1, { componentId: 'c1' })],
   ...overrides,
@@ -43,13 +44,11 @@ describe('projectRecentCrafts', () => {
     assert.deepEqual(ids(projectRecentCrafts(history, 'r1')), ['b', 'd', 'c']);
   });
 
-  it('leaves out runs of other kinds, redacted runs and runs still going', () => {
+  it('leaves out runs of other kinds, redacted runs and runs still settling', () => {
     const history = [
       run('salvage', 5, { runType: 'salvage' }),
       run('gathering', 5, { runType: 'gathering', recipeId: null }),
       run('hidden', 6, { redacted: true }),
-      run('going', 7, { status: 'inProgress', derivedStatus: 'inProgress' }),
-      run('waiting', 8, { derivedStatus: 'waiting' }),
       run('settling', 9, { recoveryEvidence: { status: 'planned' } }),
       run('ok', 1),
     ];
@@ -200,6 +199,18 @@ describe('crafts under way and rewards to choose', () => {
     assert.deepEqual(ids(project([], active)), ['mine']);
   });
 
+  it('reads a closed run with no known status as unknown, never a success', () => {
+    const odd = run('odd', 5, { status: 'mystery', derivedStatus: 'mystery' });
+    assert.equal(projectRecentCrafts([odd], 'r1')[0].outcome, 'unknown');
+  });
+
+  it('keeps a run awaiting a pick, whose results are withheld, marked as both', () => {
+    const pick = run('pick', 30, { awardChoicePending: true, historyEntitled: false });
+    const [entry] = project([], [pick]);
+    assert.equal(entry.rewardPending, true);
+    assert.equal(entry.withheld, true);
+  });
+
   it('marks a finished craft that owes a reward pick', () => {
     const pick = run('pick', 30, { awardChoicePending: true });
     const [entry] = project([], [pick]);
@@ -208,6 +219,7 @@ describe('crafts under way and rewards to choose', () => {
   });
 });
 
+const TIERS = [{ id: 't1', ids: ['t1'], names: ['Masterwork'] }];
 const ACTOR = { id: 'actor-1', uuid: 'Actor.actor-1', name: 'Akra' };
 const SYSTEM = { id: 'sys-1', name: 'Smithing', resolutionMode: 'simple' };
 const RECIPE = { id: 'r1', name: 'Camp Hatchet', getExecutionSteps: () => [{ id: 's0' }] };
@@ -221,15 +233,25 @@ const record = (id, finishedAt, results) => ({
   steps: [{ stepId: 's0', index: 0, status: 'succeeded', createdResults: results }],
 });
 
-function journalListing({ visible, viewer, records, active = [] }) {
+function journalListing({
+  visible,
+  viewer,
+  records,
+  active = [],
+  dismissed = [],
+  recipeVisibility = { evaluateRecipeAccess: () => ({ visible }) },
+  options = {},
+  recipes = [RECIPE],
+}) {
   const builder = new RunJournalBuilder({
     craftingRunManager: { getActiveRuns: () => active, getRunHistory: () => records },
-    recipeManager: { getRecipe: (id) => (id === RECIPE.id ? RECIPE : null) },
+    recipeManager: { getRecipe: (id) => recipes.find((recipe) => recipe.id === id) ?? null },
     resolutionModeService: { getMode: () => 'simple' },
-    recipeVisibility: { evaluateRecipeAccess: () => ({ visible }) },
+    getDismissedRunKeys: () => dismissed,
+    recipeVisibility,
     getSystem: (id) => (id === SYSTEM.id ? SYSTEM : null),
   });
-  return builder.buildListing({ actor: ACTOR, viewer });
+  return builder.buildListing({ actor: ACTOR, viewer, ...options });
 }
 
 const journalHistory = (options) => journalListing(options).history;
@@ -262,6 +284,73 @@ describe('the Journal decides what a viewer may see', () => {
     assert.deepEqual(projectRecentCrafts([], 'r1', { active: hidden.activeRuns }), []);
     const gm = listing(false, true);
     assert.equal(projectRecentCrafts([], 'r1', { active: gm.activeRuns }).length, 1);
+  });
+
+  it('keeps the run and withholds its results when the evaluator is missing or throws', () => {
+    const gone = { evaluateRecipeAccess: undefined };
+    const broken = {
+      evaluateRecipeAccess: () => {
+        throw new Error('no access');
+      },
+    };
+    for (const recipeVisibility of [gone, broken]) {
+      const player = journalHistory({ viewer: { isGM: false }, records, recipeVisibility });
+      assert.equal(player[0].redacted, false);
+      assert.equal(player[0].historyEntitled, false);
+      const [entry] = projectRecentCrafts(player, 'r1', { outcomeIds: { a: 't1' }, tiers: TIERS });
+      assert.equal(entry.withheld, true);
+      assert.deepEqual(entry.made, []);
+      assert.ok(!('tier' in entry), 'no tier for a viewer the Journal does not entitle');
+      const gm = journalHistory({ viewer: { isGM: true }, records, recipeVisibility });
+      assert.equal(gm[0].historyEntitled, true);
+      const [seen] = projectRecentCrafts(gm, 'r1', { outcomeIds: { a: 't1' }, tiers: TIERS });
+      assert.equal(seen.tier, 'Masterwork');
+      assert.ok(!('withheld' in seen));
+    }
+  });
+
+  it('lists a run the viewer dismissed in the Journal, and still hides a redacted one', () => {
+    const dismissed = [JSON.stringify([ACTOR.uuid, 'crafting', 'a'])];
+    const kept = (visible, options) =>
+      journalListing({ visible, viewer: { isGM: false }, records, dismissed, options }).history;
+    assert.equal(kept(true, {}).length, 0, 'the Journal itself hides it');
+    const shown = kept(true, { includeDismissed: true });
+    assert.deepEqual(ids(projectRecentCrafts(shown, 'r1')), ['a']);
+    const hidden = kept(false, { includeDismissed: true });
+    assert.equal(hidden[0].redacted, true);
+    assert.deepEqual(projectRecentCrafts(hidden, 'r1'), []);
+  });
+
+  it('builds only the asked recipe and reads visibility once per run of it', () => {
+    const other = { ...RECIPE, id: 'r2', name: 'Other' };
+    const many = [
+      record('a', 20, []),
+      { ...record('b', 30, []), recipeId: 'r2' },
+      { ...record('c', 40, []), recipeId: 'r2' },
+    ];
+    let asked = 0;
+    const recipeVisibility = {
+      evaluateRecipeAccess: () => {
+        asked += 1;
+        return { visible: true };
+      },
+    };
+    const listing = (recipeId) =>
+      journalListing({
+        viewer: { isGM: false },
+        records: many,
+        recipeVisibility,
+        recipes: [RECIPE, other],
+        options: { recipeId },
+      });
+    assert.deepEqual(
+      listing('r1').history.map((run) => run.recipeId),
+      ['r1']
+    );
+    assert.equal(asked, 1);
+    asked = 0;
+    assert.equal(listing('r2').history.length, 2);
+    assert.equal(asked, 2);
   });
 
   it('draws a multi-step run as one entry with every step made', () => {
@@ -305,15 +394,16 @@ describe('hydrateCraftingRecipe', () => {
       configurable: true,
       writable: true,
     });
-    const reads = { history: 0 };
+    const reads = { history: 0, args: [] };
     const facade = Object.assign(Object.create(craftingFacade), {
       _requireReady() {},
       recipeManager: {},
       _resolveCraftingSources: () => ({ craftingActor: actor, componentSourceActors: [] }),
       _getCraftingListingBuilder: () => ({ buildRecipeDetail: () => detail }),
       _getRunJournalBuilder: () => ({
-        buildListing: () => {
+        buildListing: (args) => {
           reads.history += 1;
+          reads.args.push(args);
           return { history, activeRuns: active, worldTime: 500 };
         },
       }),
@@ -346,6 +436,7 @@ describe('hydrateCraftingRecipe', () => {
       recorded: [
         {
           id: 'done',
+          recipeId: 'r1',
           steps: [{ status: 'succeeded', lastCheckResult: { data: { outcomeId: 't1' } } }],
         },
       ],
@@ -355,15 +446,37 @@ describe('hydrateCraftingRecipe', () => {
     assert.equal(crafts[1].tier, 'Masterwork');
   });
 
-  it('answers an empty list with no crafting character, and survives a Journal failure', () => {
+  it('answers an empty list with no crafting character', () => {
     const none = facadeWith({ detail: { id: 'r1' }, history: [], actor: null });
     assert.deepEqual(none.facade.hydrateCraftingRecipe({ recipeId: 'r1' }).recentCrafts, []);
+  });
+
+  it('draws no card, and warns once, when the Journal cannot be read', (t) => {
+    const warn = t.mock.method(console, 'warn', () => {});
     const broken = facadeWith({ detail: { id: 'r1' }, history: [] });
     broken.facade._getRunJournalBuilder = () => ({
       buildListing: () => {
         throw new Error('boom');
       },
     });
-    assert.deepEqual(broken.facade.hydrateCraftingRecipe({ recipeId: 'r1' }).recentCrafts, []);
+    for (let read = 0; read < 2; read += 1) {
+      const detail = broken.facade.hydrateCraftingRecipe({ recipeId: 'r1' });
+      assert.ok(!('recentCrafts' in detail), 'not an empty list, which would say never crafted');
+    }
+    assert.ok(warn.mock.callCount() <= 1);
+  });
+
+  it('reads the Journal for the one recipe, dismissed runs included, each time', () => {
+    const { facade, reads } = facadeWith({ detail: { id: 'r1' }, history: [] });
+    facade.hydrateCraftingRecipe({ recipeId: 'r1' });
+    facade._getCraftingListingBuilder = () => ({ buildRecipeDetail: () => ({ id: 'r2' }) });
+    facade.hydrateCraftingRecipe({ recipeId: 'r2' });
+    assert.deepEqual(
+      reads.args.map(({ recipeId, includeDismissed }) => [recipeId, includeDismissed]),
+      [
+        ['r1', true],
+        ['r2', true],
+      ]
+    );
   });
 });

@@ -116,6 +116,64 @@ describe('The recent crafts card', () => {
     assert.ok(!row('pick').textContent.includes('Masterwork'));
   });
 
+  it('shows no time for a craft without a finish time or a world clock', async () => {
+    const crafts = [
+      craft('dated', 'succeeded', [{ name: 'Sheath', quantity: 1 }], 90),
+      craft('undated', 'succeeded', [{ name: 'Hatchet', quantity: 1 }], null),
+    ];
+    const whenOf = (target, id) =>
+      (
+        target.querySelector(`[data-recent-craft-run="${id}"] .fab-log-list-when`)?.textContent ??
+        ''
+      ).trim();
+    const clocked = await harness.mount({
+      recipe: recipe({ recentCrafts: crafts }),
+      craftability: craftability(),
+      worldClock: { now: 90 + 86_400 * 3, secondsPerDay: 86_400 },
+    });
+    assert.notEqual(whenOf(clocked, 'dated'), '');
+    assert.equal(whenOf(clocked, 'undated'), '', 'a missing finish time is not day zero');
+    const clockless = await harness.mount({
+      recipe: recipe({ recentCrafts: crafts }),
+      craftability: craftability(),
+      worldClock: null,
+    });
+    assert.equal(whenOf(clockless, 'dated'), '', 'a missing clock is not today');
+  });
+
+  it('words a run whose results are withheld, and an unknown status, neutrally', async () => {
+    const crafts = [
+      { ...craft('hidden', 'succeeded', [], 90), withheld: true },
+      craft('odd', 'unknown', [], 80),
+      { ...craft('lost', 'failed', [], 70), withheld: true },
+    ];
+    const target = await harness.mount({
+      recipe: recipe({ recentCrafts: crafts }),
+      craftability: craftability(),
+      worldClock: { now: 100, secondsPerDay: 86_400 },
+    });
+    const row = (id) => target.querySelector(`[data-recent-craft-run="${id}"]`);
+    assert.ok(row('hidden').innerHTML.includes('fa-circle-check'));
+    assert.ok(!row('hidden').textContent.includes('Nothing recorded'));
+    assert.ok(row('odd').innerHTML.includes('fa-circle-question'), 'not a success tick');
+    assert.ok(!row('odd').innerHTML.includes('fa-circle-check'));
+    assert.ok(
+      row('lost').querySelector('[data-recent-craft-outcome]') === null,
+      'no chip when withheld'
+    );
+  });
+
+  it("draws a failed row's glyph once", async () => {
+    const target = await harness.mount({
+      recipe: recipe({ recentCrafts: [craft('f', 'failed', [], 10)] }),
+      craftability: craftability(),
+      worldClock: { now: 100, secondsPerDay: 86_400 },
+    });
+    const row = target.querySelector('[data-recent-craft-run="f"]');
+    assert.equal(row.querySelectorAll('.fa-circle-xmark').length, 1);
+    assert.ok(Boolean(row.querySelector('[data-recent-craft-outcome="failed"]')), 'the word stays');
+  });
+
   it('is the last card of every recipe body', async () => {
     for (const modeToken of MODES) {
       const target = await harness.mount({

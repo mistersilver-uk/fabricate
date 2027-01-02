@@ -74,19 +74,28 @@ function tierNamesOf(groups) {
 /** The entry for one of the recipe's runs, or `null` when the run is not one the card lists. */
 function entryOf(run, { listed, now, outcomeIds, tierNames }) {
   const status = statusOf(run);
-  const finished = isTerminalRunStatus(status);
+  const terminal = isTerminalRunStatus(status);
+  // A run the Journal closed is finished even when its status is none of the three terminal ones.
+  const finished = terminal || listed === 'history';
   if (finished && run.recoveryEvidence?.status === 'planned') return null;
-  if (!finished && listed === 'history') return null;
   const startedAt = finiteOrNull(run.startedAt);
-  const finishedAt = finiteOrNull(run.finishedAt);
   const entry = {
     runId: String(run.id ?? ''),
-    outcome: finished ? status : 'underWay',
+    outcome: finished ? (terminal ? status : 'unknown') : 'underWay',
     made: madeOf(run),
     startedAt,
-    finishedAt: finished ? finishedAt : null,
+    finishedAt: finished ? finiteOrNull(run.finishedAt) : null,
   };
   if (!finished) return { ...entry, wait: waitOf(run, now) };
+  // Only a viewer the Journal entitles to the run's evidence is told what it made or reached.
+  if (run.historyEntitled !== true) {
+    return {
+      ...entry,
+      made: [],
+      withheld: true,
+      ...(run.awardChoicePending === true && { rewardPending: true }),
+    };
+  }
   const tier = tierNames.get(outcomeIds[entry.runId]);
   return {
     ...entry,
@@ -105,8 +114,9 @@ function entryOf(run, { listed, now, outcomeIds, tierNames }) {
  * @param {{ limit?: number, active?: object[], now?: number, outcomeIds?: Record<string, string>,
  *   tiers?: object[] }} [options] `active` is the Journal's active
  *   run models, `outcomeIds` the outcome each run recorded, `tiers` the recipe's current merged tier groups.
- * @returns {object[]} Entries `{ runId, outcome: succeeded|failed|cancelled|underWay, made,
- *   startedAt, finishedAt, rewardPending?, tier?, wait? }`.
+ * @returns {object[]} Entries `{ runId, outcome: succeeded|failed|cancelled|unknown|underWay, made,
+ *   startedAt, finishedAt, rewardPending?, withheld?, tier?, wait? }`. `withheld` marks a run whose
+ *   results the Journal keeps from this viewer.
  */
 export function projectRecentCrafts(
   history,
@@ -149,15 +159,20 @@ export function recordedOutcomeIds(runs) {
 
 /**
  * `detail` with its `recentCrafts`, reading the runs only for a recipe shown in full: a redacted
- * teaser is answered unchanged, and `readRuns` is never called for it. The tier a run reached is
- * named from the recipe's current tiers, so a tier since removed names nothing.
+ * teaser is answered unchanged, and `readRuns` is never called for it. Runs that could not be read
+ * (`null`) leave the detail without a list, so the card does not claim the recipe was never crafted.
+ * The tier a run reached is named from the recipe's current tiers, so a tier since removed names
+ * nothing.
  *
  * @param {object|null} detail
- * @param {() => { history: object[], active: object[], now: number, outcomeIds: object }} readRuns
+ * @param {(recipeId: string) => ({ history: object[], active: object[], now: number|null,
+ *   outcomeIds: object }|null)} readRuns
  */
 export function withRecentCrafts(detail, readRuns) {
   if (!detail || detail.redaction?.redacted === true) return detail;
-  const { history, active, now, outcomeIds } = readRuns();
+  const runs = readRuns(detail.id);
+  if (!runs) return detail;
+  const { history, active, now, outcomeIds } = runs;
   const tiers = Array.isArray(detail.outcomeTiers) ? detail.outcomeTiers : [];
   return {
     ...detail,

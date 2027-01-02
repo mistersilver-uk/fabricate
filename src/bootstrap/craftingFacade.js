@@ -89,6 +89,9 @@ const COLLECTION_WRITES = Object.freeze({
   restore: restoreCollection,
 });
 
+// One warning per session: the card draws nothing while the Journal cannot be read.
+let recentCraftsWarned = false;
+
 export const craftingFacade = {
   _getCraftingListingBuilder() {
     this._craftingListingBuilder ??= createCraftingListingBuilder(this, this.recipeManager);
@@ -154,27 +157,34 @@ export const craftingFacade = {
       componentSourceActors,
       viewer: game.user,
     });
-    return withRecentCrafts(detail, () => this._journalRunsFor(craftingActor));
+    return withRecentCrafts(detail, (recipeId) => this._journalRunsFor(craftingActor, recipeId));
   },
 
   /**
-   * The Journal's active and finished runs for `actor`, read through its own builder so its
-   * redaction applies, with the outcome each finished run recorded.
+   * The Journal's runs of `recipeId` for `actor`, read through its own builder so its redaction and
+   * entitlement apply, dismissed runs included, with the outcome each finished run recorded.
+   * `null` when they could not be read.
    */
-  _journalRunsFor(actor) {
-    const none = { history: [], active: [], now: 0, outcomeIds: {} };
-    if (!actor) return none;
+  _journalRunsFor(actor, recipeId) {
+    if (!actor) return { history: [], active: [], now: null, outcomeIds: {} };
     try {
-      const listing = this._getRunJournalBuilder().buildListing({ actor, viewer: game.user });
-      const recorded = this.craftingRunManager?.getRunHistory?.(actor);
+      const listing = this._getRunJournalBuilder().buildListing({
+        actor,
+        viewer: game.user,
+        includeDismissed: true,
+        recipeId,
+      });
+      const recorded = this.craftingRunManager?.getRunHistory?.(actor) ?? [];
       return {
         history: listing.history,
         active: listing.activeRuns,
         now: listing.worldTime,
-        outcomeIds: recordedOutcomeIds(Array.isArray(recorded) ? recorded : [...(recorded ?? [])]),
+        outcomeIds: recordedOutcomeIds([...recorded].filter((run) => run?.recipeId === recipeId)),
       };
-    } catch {
-      return none;
+    } catch (error) {
+      if (!recentCraftsWarned) console.warn('Fabricate | Recent crafts could not be read', error);
+      recentCraftsWarned = true;
+      return null;
     }
   },
 

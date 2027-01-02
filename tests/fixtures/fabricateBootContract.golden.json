@@ -578,7 +578,7 @@
       "writable": true,
       "configurable": true,
       "accessor": false,
-      "length": 1
+      "length": 2
     },
     {
       "name": "_mergeBulkRows",

@@ -36,15 +36,20 @@ function journalRunNavigator(services, selectTab) {
     });
 }
 
-/** Open the Journal with its search set to `recipeName` and every run kind shown, and no status filter, so that recipe's crafts are listed, under way or finished. */
+/**
+ * Open the Journal with its search set to `recipeName`, every run kind shown and no status filter,
+ * so that recipe's crafts are listed, under way or finished, and ask the Journal to put focus in its
+ * search field.
+ */
 function journalHistoryNavigator(services, selectTab) {
   return (recipeName, actorId = services.getSelectedCraftingActorId?.() || null) =>
     inJournalOf(services, actorId, () => {
-      const { kindFilter = RUN_KINDS, toggleKind } = services.journal ?? {};
-      for (const kind of RUN_KINDS) if (!kindFilter.includes(kind)) toggleKind(kind);
-      if (services.journal?.activeStatusFilter !== 'all')
-        services.journal?.setActiveStatusFilter?.('all');
-      services.journal?.setSearch?.(recipeName);
+      const journal = services.journal;
+      const shown = journal?.kindFilter ?? RUN_KINDS;
+      for (const kind of RUN_KINDS) if (!shown.includes(kind)) journal?.toggleKind?.(kind);
+      if (journal?.activeStatusFilter !== 'all') journal?.setActiveStatusFilter?.('all');
+      journal?.setSearch?.(recipeName);
+      services.journalSearchFocusPending = true;
       selectTab('journal');
     });
 }
