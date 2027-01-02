@@ -21,6 +21,13 @@ export const GROUP_COMMAND_REFUSALS = Object.freeze({
   tokenActor: 'token-actor-refused',
   hostNotFound: 'host-not-found',
   worldTimeUnknown: 'world-time-unknown',
+  alreadyOpen: 'already-open',
+  ineligible: 'group-check-ineligible',
+  durationUnavailable: 'group-duration-unavailable',
+  stageNotReady: 'group-stage-not-ready',
+  recovering: 'check-recovering',
+  incomplete: 'check-incomplete',
+  materialsUnavailable: 'materials-unavailable',
 });
 
 /** A group refusal as a command reply; `detail` is present only when given. */
@@ -34,10 +41,12 @@ export const groupRefusal = (reason, detail = null) => ({
 export const releasesGroupRoll = (request) =>
   request?.action === 'releaseCheck' && request.payload?.releases === 'contribute';
 
-/** The actions the host run's revision does not bind. */
+/** The actions the host run's revision does not bind; a cancel is unbound on a host run only. */
 const UNBOUND_ACTIONS = new Set(['contribute', 'decline', 'finish']);
-export const bindsRunRevision = (request) =>
-  !UNBOUND_ACTIONS.has(request?.action) && !releasesGroupRoll(request);
+export const bindsRunRevision = (request, run) =>
+  !UNBOUND_ACTIONS.has(request?.action) &&
+  !releasesGroupRoll(request) &&
+  !(request?.action === 'cancel' && holdsGroupCheck(run));
 
 /** The requests that name a host run they are not addressed to. */
 export const addressedAcrossRuns = (request) =>
@@ -96,11 +105,11 @@ export function groupBoundOperation(request, run) {
 }
 
 /**
- * `group-check-open` for an action on a run holding a check, other than the group actions,
- * `chooseAward`, and the release of a prepared roll, which spends nothing.
+ * `group-check-open` for an action on a run holding a check, other than the group actions, a
+ * cancel, which closes the check, `chooseAward`, and the release of a prepared roll.
  */
 export function hostRunRefusal(request, run) {
   if (!holdsGroupCheck(run) || GROUP_COMMAND_ACTIONS.includes(request.action)) return null;
-  if (request.action === 'chooseAward' || request.action === 'releaseCheck') return null;
+  if (['chooseAward', 'releaseCheck', 'cancel'].includes(request.action)) return null;
   return groupRefusal(GROUP_COMMAND_REFUSALS.checkOpen);
 }

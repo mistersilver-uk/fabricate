@@ -9,8 +9,13 @@ import {
   eligibleCharacters,
   finalRollRefusal,
   helpRefusal,
+  isCheckComplete,
   stageRollRefusal,
 } from './openCheckRules.js';
+
+/** Whether the run's execution journal is mid-operation or needs recovery, as after a lost take. */
+export const journalUnsettled = (run) =>
+  run?.executionJournal != null && run.executionJournal.status !== 'committed';
 
 /** The rule a contribution's key answers to. */
 function contributionRefusal(context, parsed) {
@@ -19,10 +24,11 @@ function contributionRefusal(context, parsed) {
   return helpRefusal(context);
 }
 
-/** A `finish` is taken only on a check that reads open. */
+/** A `finish` is taken only on a complete check that reads open. */
 function finishRefusal({ check, runActive }) {
   if (isDamagedGroupCheck(check)) return 'check-damaged';
-  return check.status === 'open' && runActive === true ? null : 'check-closed';
+  if (check.status !== 'open' || runActive !== true) return 'check-closed';
+  return isCheckComplete(check) ? null : GROUP_COMMAND_REFUSALS.incomplete;
 }
 
 function ruleRefusal(action, context, parsed) {
@@ -64,6 +70,7 @@ export function groupCommandRefusal({
   }
   if (!starter) return groupRefusal(GROUP_COMMAND_REFUSALS.hostNotFound);
   if (run?.groupCheck == null) return groupRefusal('check-closed');
+  if (journalUnsettled(run)) return groupRefusal(GROUP_COMMAND_REFUSALS.recovering);
   const starterUuid = starter.uuid;
   const check = normalizeOpenGroupCheck(run.groupCheck, { starterUuid });
   const settings = isDamagedGroupCheck(check) ? null : check.settings;

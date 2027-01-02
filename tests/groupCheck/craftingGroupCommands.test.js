@@ -301,7 +301,6 @@ describe('the host run while its check is open', () => {
     ['execute', { trigger: 'manual' }],
     ['execute', { trigger: 'worldTime' }],
     ['setSelection', { stepIndex: 0, selectionPlan: { selectedIngredientSetId: 'set' } }],
-    ['cancel', {}],
     ['pause', {}],
     ['takeAction', { actionId: 'hammer', attemptId: 'attempt-1' }],
     ['settleRest', {}],
@@ -354,14 +353,12 @@ describe('the host run while its check is open', () => {
     assert.equal(world.runs.writes, 0);
   });
 
-  for (const action of ['openGroup', 'finish']) {
-    it(`answers ${action} unsupported-operation until checks can open and finish`, async () => {
-      open({ hostOwner: 'player' });
-      const reply = await host(action, { host: { actorUuid: HOST } });
-      assert.equal(reply.reason, 'unsupported-operation');
-      assert.equal(world.runs.writes, 0);
-    });
-  }
+  it('refuses a finish while the check still waits for rolls, writing nothing', async () => {
+    open({ hostOwner: 'player' });
+    const reply = await host('finish', { host: { actorUuid: HOST } });
+    assert.equal(reply.reason, 'check-incomplete');
+    assert.equal(world.runs.writes, 0);
+  });
 });
 
 describe('a stage assignment', () => {

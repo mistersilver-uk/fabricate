@@ -45,9 +45,7 @@ export {
 export { journalRunDismissalKey, normalizeJournalRunDismissals } from './journalRunDismissals.js';
 export { createJournalExecutionReconstructor } from './journalExecutionReconstructor.js';
 
-function failure(reason, extra = {}) {
-  return { success: false, reason, ...extra };
-}
+const failure = (reason, extra = {}) => ({ success: false, reason, ...extra });
 
 function currentRevision(run) {
   const value = Number(run?.runRevision);
@@ -515,7 +513,7 @@ export function createJournalRunCommandService({
       return failure('unsupported-version');
     }
     const revision = currentRevision(run);
-    if (run && bindsRunRevision(request) && revision !== request.expectedRevision) {
+    if (run && bindsRunRevision(request, run) && revision !== request.expectedRevision) {
       return failure('stale-run', { currentRevision: revision });
     }
     if (
@@ -660,6 +658,8 @@ export function createJournalRunCommandService({
       requestId: request.requestId,
       senderId: request.senderId,
       sender: context.sender,
+      // A group check's finish makes its craft's own grants in this claimed command.
+      createExecutionGrant: helpers.createExecutionGrant,
     });
     const response = serializedOperationResult(result, {
       secret: secretCheck,
