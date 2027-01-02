@@ -22,7 +22,7 @@ import {
 /** The version the rows store before each reload, and the one the upgrade must leave. */
 export const OLD_VERSION = '1.37.0';
 /** The version a reload stores: the last registered migration's. */
-export const UPGRADED_VERSION = '1.40.0';
+export const UPGRADED_VERSION = '1.41.0';
 
 const drop = (id, item, dropRate) => ({ id, item, quantity: 1, dropRate, enabled: true });
 const success = (id, resultId, item) => [

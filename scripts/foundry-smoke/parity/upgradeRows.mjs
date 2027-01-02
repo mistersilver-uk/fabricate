@@ -49,6 +49,7 @@ import {
   missingAuthored,
   noticeCopy,
   noticeDetails,
+  ownRewardSelections,
   noticeFrame,
   runState,
   sameWorld,
@@ -303,8 +304,9 @@ const d100Row = {
         'the world was stored at 1.37.0 before the reload': snapshot.version === OLD_VERSION,
         'the stored version is the latest': after.version === UPGRADED_VERSION,
         'every system stores a valid mode and check switch': stored.length === 0,
-        'every task is stored as before, bar its own mode, and every one that was on is on':
+        'every task is stored as before, bar its own mode and reward selection, and every one that was on is on':
           changed.length === 0,
+        'no task keeps its own reward selection': ownRewardSelections(after).length === 0,
         ...noNotice(reload),
       },
       'the d100 world after its upgrade'

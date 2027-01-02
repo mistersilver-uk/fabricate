@@ -62,15 +62,23 @@ export function missingAuthored(before, after) {
   return problems;
 }
 
+/** The tasks still storing their own reward selection, which 1.41.0 drops. */
+export const ownRewardSelections = (world) =>
+  Object.values(slicesOf(world))
+    .flatMap((slice) => list(slice?.tasks))
+    .filter((task) => task?.itemSelectionMode !== undefined)
+    .map((task) => task.id);
+
 /** Each task of `before` stored the same in `after` apart from its own mode, which 1.38.0 drops,
- * and its sets' tier ids, which 1.39.0 writes; and on as before when it was on. */
+ * its sets' tier ids, which 1.39.0 writes, and its own reward selection, which 1.41.0 drops; and
+ * on as before when it was on. */
 export function changedTasks(before, after) {
   const now = slicesOf(after);
   const unlisted = (group) => {
     const { checkOutcomeIds: _ids, ...rest } = group ?? {};
     return rest;
   };
-  const strip = ({ resolutionMode: _own, resultGroups, ...rest }) =>
+  const strip = ({ resolutionMode: _own, itemSelectionMode: _selection, resultGroups, ...rest }) =>
     JSON.stringify({
       ...rest,
       ...(resultGroups && { resultGroups: list(resultGroups).map(unlisted) }),
