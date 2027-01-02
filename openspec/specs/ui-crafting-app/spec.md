@@ -1114,7 +1114,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - A crafting system card shows the system's picture (a glyph when it has none) on the left with its name and description beside it, "No description" in muted words when it has none, and how many of its recipes are craftable out of all it lists.
   Only a system with a listed recipe is drawn, so no system is named that no recipe has shown.
   Opening it opens the library filtered to that system with no other filter.
-  The same picture stands as the system's glyph in a recipe row's filing line.
+  The same picture stands as the system's glyph in a recipe row's filing line and in its Recipe library row.
 - **Craftable now** and **Almost craftable** list the craftable and the almost craftable recipes, the character's favourites first and then A to Z.
 - **View all** opens the matching page: Newly learned and Favourites their scope pages, Working towards the shopping list, Craftable now and Almost craftable the library with that Show tick, and Crafting systems the library with no filter.
 - Committing text in "Find any recipe" opens **Search results**, a scope page over every recipe the library lists, A to Z, with the text in its search field and focus in that field.
@@ -1461,9 +1461,15 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   The column holds the pages and, while the recipe library is open, the recipe filters.
   The main page is the workshop, the recipe library, a scope page or the shopping list.
   There is no right-hand column.
-- The column's pages are **Workshop** (a house), **Favourites**, **Shopping list**, **Newly learned** (a scroll) and **All recipes**, in that order, drawn as the shared navigation's labelled rows with the current page marked.
+- The column's pages are **Workshop** (a house), **Favourites**, **Shopping list** and **Newly learned** (a scroll), in that order, drawn as the shared navigation's labelled rows with the current page marked.
   The Favourites, shopping and Newly learned rows show how many recipes they hold.
   Search results has no row of its own and keeps Workshop marked.
+- Under the pages, a **Recipe library** section is headed "Craftable / all" and holds **All recipes**, then, when the listing has more than one crafting system, one row per system with its picture (a glyph when it has none).
+  Each row shows how many of its recipes are craftable out of all it lists.
+  The counts are the library's own, so a recipe the library does not list is not counted, and a redacted recipe counts in the whole but never as craftable.
+  All recipes opens the library with no system chosen, a system row opens it filtered to that system with no other filter, and the current row is marked.
+  Below them sits "Filter recipes" (see Library Filters).
+  The filters are not drawn on the shopping page.
 - The open page is per window and is not saved.
   The workshop is the page when the tab opens.
   Adding a recipe to the shopping list from a row does not change the page.

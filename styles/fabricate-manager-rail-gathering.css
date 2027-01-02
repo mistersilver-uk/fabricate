@@ -90,6 +90,16 @@
   font-size: 12px;
 }
 
+/* A row that carries a picture draws it at the glyph's size, cropped to fill. */
+.fabricate-nav :is(.manager-nav-button, .manager-nav-subitem) > .manager-nav-img {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: var(--fab-space-1);
+  object-fit: cover;
+  font-size: 12px;
+}
+
 .fabricate-nav .manager-nav-button:hover:not(:disabled) {
   color: var(--fab-text);
   background: var(--fab-surface-raised);

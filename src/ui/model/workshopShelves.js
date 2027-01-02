@@ -37,7 +37,7 @@ function ready(summaries, kind, favourites) {
 }
 
 /** One card per system: its picture, words, and how many of its recipes are craftable. */
-function systemCards(summaries, systems) {
+export function systemCards(summaries, systems) {
   const known = Array.isArray(systems) && systems.length > 0 ? systems : listedSystems(summaries);
   const counts = new Map();
   for (const summary of summaries) {
@@ -55,6 +55,20 @@ function systemCards(summaries, systems) {
       img: system.img ?? null,
       ...counts.get(system.id),
     }));
+}
+
+/**
+ * The recipe library's counts for the column: how many recipes are craftable out of all the
+ * listing holds, and the same for each system. The whole is the library's own count, so it holds
+ * no recipe the library does not list, and a redacted recipe is never craftable.
+ */
+export function libraryCounts(summaries, systems) {
+  const rows = Array.isArray(summaries) ? summaries : [];
+  return {
+    craftable: rows.filter((summary) => readinessOf(summary) === 'craftable').length,
+    total: rows.length,
+    systems: systemCards(rows, systems),
+  };
 }
 
 /**

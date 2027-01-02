@@ -478,4 +478,49 @@ describe('The workshop on the mounted crafting view', () => {
     assert.equal(store.scope.view.ready, 'craftable', 'newly learned, then favourites, then back');
     assert.equal(store.scope.view.search, '');
   });
+
+  it('counts the recipe library in the column, and opens it filtered from a system row', async () => {
+    const teaser = make('secret', {
+      systemId: 'cooking',
+      systemName: 'Cooking',
+      browseStatus: 'discovery',
+      description: '',
+      requirementGap: null,
+      redaction: { redacted: true, hiddenFields: ['description'] },
+    });
+    const { target, store } = await mountWorkshop([
+      craftable('a'),
+      craftable('b'),
+      make('far'),
+      craftable('c', { systemId: 'cooking', systemName: 'Cooking' }),
+      teaser,
+    ]);
+    const count = (node) => node.querySelector('.manager-nav-count').textContent.trim();
+    const all = target.querySelector(':scope [data-crafting-page-link="library"]');
+    assert.ok(count(all).startsWith('3 / 5'), 'three craftable of the five the library lists');
+    const cooking = target.querySelector(':scope [data-crafting-system-link="cooking"]');
+    assert.ok(count(cooking).startsWith('1 / 2'), 'the teaser is listed but never craftable');
+    assert.ok(
+      count(target.querySelector(':scope [data-crafting-system-link="alchemy"]')).startsWith(
+        '2 / 3'
+      )
+    );
+    assert.ok(
+      target.querySelector(':scope [data-crafting-system-link="alchemy"] .manager-nav-img') !==
+        null,
+      'a system with a picture draws it'
+    );
+    await press(cooking);
+    assert.deepEqual([store.screen, store.systemFilter], ['library', 'cooking']);
+    const current = target.querySelector(':scope [aria-current="page"]');
+    assert.equal(current.dataset.craftingSystemLink, 'cooking');
+    await press(target.querySelector(':scope [data-crafting-page-link="library"]'));
+    assert.deepEqual([store.screen, store.systemFilter], ['library', null]);
+  });
+
+  it('draws no system rows when the library holds one system', async () => {
+    const { target } = await mountWorkshop([craftable('a')]);
+    assert.ok(target.querySelector(':scope [data-crafting-page-link="library"]') !== null);
+    assert.ok(target.querySelector(':scope [data-crafting-system-link]') === null);
+  });
 });

@@ -47,7 +47,7 @@
   import { createFavouriteUndo, favouriteKey } from './favouriteUndo.js';
   import { scopeSummaries } from '../../../model/recipeScopeList.js';
   import { isScopeScreen, screenOrLibrary } from '../../../model/craftingScreens.js';
-  import { newlyLearned, workshopShelves } from '../../../model/workshopShelves.js';
+  import { libraryCounts, newlyLearned, workshopShelves } from '../../../model/workshopShelves.js';
   import UndoNoticeHost from './UndoNoticeHost.svelte';
 
   // `startingSelection` is the window's `show()` request; only its `recipeId` is read here.
@@ -413,6 +413,7 @@
   });
 
   const newly = $derived(newlyLearned(summaries, worldClock));
+  const libraryNumbers = $derived(libraryCounts(summaries, listing?.systems));
   const shelves = $derived(
     screen === 'workshop'
       ? workshopShelves({
@@ -475,6 +476,14 @@
           shoppingCount={shoppingEntries.length}
           newlyCount={newly.length}
           {filters}
+          library={libraryNumbers}
+          onLibrary={(systemId) => {
+            if (systemId === null) {
+              store?.setSystemFilter(null);
+              store?.setScreen('library');
+            } else store?.openLibrary({ systemId });
+            closeDrawer();
+          }}
           onScreen={(id) => {
             openPage(id);
             closeDrawer();
