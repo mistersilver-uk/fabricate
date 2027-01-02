@@ -111,10 +111,10 @@ export async function startAsPlayer({ actorId, environmentId, taskId }) {
   };
 }
 
-/** In-page (GM): the gatherer's stored stamina in `systemId`, or null. */
-export function storedPool({ systemId, actorId }) {
+/** In-page (GM): the gatherer's stamina in `systemId`; an untouched pool stores none and is `full`. */
+export function storedPool({ systemId, actorId, full }) {
   const state = game.actors.get(actorId).getFlag('fabricate', 'gatheringState');
-  return state?.stamina?.[systemId]?.current ?? null;
+  return state?.stamina?.[systemId]?.current ?? full;
 }
 
 /**
@@ -186,7 +186,7 @@ function refusedRunRow(id, { hidden = null } = {}) {
       return restoring(c, after, async () => {
         await c.gm.evaluate(storeFailureCosts, { ...where, cost: COST, pool: POOL, nodes: NODES });
         itemId = await c.gm.evaluate(storePick, { ...where, pick: PICK, hidden });
-        const before = await c.gm.evaluate(storedPool, where);
+        const before = await c.gm.evaluate(storedPool, { ...where, full: POOL });
         const start = await c.player.evaluate(startAsPlayer, {
           actorId: c.ids.actorId,
           environmentId: hidden?.id ?? SPEC.environmentId,
@@ -214,7 +214,7 @@ function refusedRunRow(id, { hidden = null } = {}) {
         const spentRow = hidden
           ? {
               'neither Journal shows a Spent row':
-                player.facts?.stamina === null && gm.facts?.stamina === null,
+                (player.facts?.stamina ?? null) === null && (gm.facts?.stamina ?? null) === null,
             }
           : {
               'with the stamina its start spent': player.facts?.stamina === COST,

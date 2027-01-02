@@ -333,7 +333,7 @@ If the completion result is:
 - `failed`: show failure feedback and any special-outcome text or macro result summary
 - `cancelled`: show that the run became invalid due to missing references or destructive change
 
-A run Fabricate closed, for a missing reference or a change that left it unable to finish, reads that Fabricate closed it, never that the player cancelled it.
+A run Fabricate closed, for a missing reference or because it could not finish, reads that Fabricate closed it, never that the player cancelled it.
 
 A completion's chat card states the net stamina the attempt cost, after any failure refund, including 0.
 A completion that left a reward to pick lists it last among the awards, "A reward is waiting to be chosen in the Journal", as crafting's card does, and so never reads as having found nothing.

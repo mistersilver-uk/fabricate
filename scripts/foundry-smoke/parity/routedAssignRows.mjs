@@ -27,6 +27,18 @@ import { expectFacts, expectState } from './rowState.mjs';
 import { awaitRunSettled, spentState } from './upgradeProbes.mjs';
 import { finishInJournal } from './upgradeRows.mjs';
 
+const historyOf = (state) => JSON.parse(state).history;
+
+/** A `spentState` reading without the gatherer's run records: a refused attempt leaves one. */
+const withoutRuns = (state) => {
+  const { history: _history, ...rest } = JSON.parse(state);
+  const { gatheringRuns: _runs, ...flags } = rest.actor?.flags?.fabricate ?? {};
+  return JSON.stringify({
+    ...rest,
+    actor: { ...rest.actor, flags: { ...rest.actor?.flags, fabricate: flags } },
+  });
+};
+
 const TASK = 'parity-gather-moss';
 const SAVE_TASK = `${M} [data-gathering-task-back] ~ button:has(.fa-save)`;
 const POPOVER_OPTION = '.fabricate-route-sources-popover [role="option"]';
@@ -265,7 +277,9 @@ const replacedTierRow = routedRow('GA109', async (c, where) => {
       'the other set keeps its outcome': listed['ga109-set-steady'] === 'ga109-steady',
       'after an edit, Validation blocks Save on the new outcome': saveOff.includes('"Rich"'),
       'the attempt on the new outcome is refused': !refused.accepted,
-      'it spent nothing': before === afterState,
+      'it spent nothing': withoutRuns(before) === withoutRuns(afterState),
+      'and the Journal keeps it, closed':
+        refused.status === 'cancelled' && historyOf(afterState) === historyOf(before) + 1,
     },
     'an outcome replaced by a new one of the same name'
   );
