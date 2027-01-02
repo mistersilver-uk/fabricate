@@ -30,8 +30,9 @@ export const GATHERING_SYSTEM_RULES_VERSION = '1.41.0';
 
 /**
  * Whether a world at `migrationVersion` still awaits the migration that settles every system's
- * gathering rules, so a write keeps what that migration reads. A value that is no version, as in a
- * world that never stored one, counts as upgraded: a fresh world runs every pass at its first load.
+ * gathering rules, so a write keeps what that migration reads. A value that is no version,
+ * which only a missing setting reads, counts as upgraded; a fresh world reads `0.0.0`, and waits
+ * only until its first load has run every pass.
  */
 export function awaitsGatheringRulesUpgrade(migrationVersion) {
   if (!isExportVersion(migrationVersion)) return false;

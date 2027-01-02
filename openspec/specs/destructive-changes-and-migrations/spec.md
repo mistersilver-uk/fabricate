@@ -1397,8 +1397,8 @@ Its version is the one constant `GATHERING_SYSTEM_RULES_VERSION`, which the regi
    When the config leg itself fails nothing was saved, the GM is told only of the deferral, and the next pass runs in full, because no write before it reaches `1.41.0` spoils what it votes on.
    A pass is deferred by a corpus it cannot read, a leg that fails to write, or a fatal error in an earlier pending pass, and Fabricate still loads and saves meanwhile.
    So the keys follow the world's version (`awaitsGatheringRulesUpgrade`, beside `awaitsGatheringModeUpgrade`): while the stored `migrationVersion` is below `1.41.0`, every write keeps a place's six keys and a task's `itemSelectionMode` as stored, neither defaulted nor validated, and leaves a slice that stored no `rules` without them, or with its Progressive events switch alone.
-   A rule the GM edits in that state is stored, as the GM's own, and the next pass keeps it.
-   A world whose setting holds no version counts as upgraded, as a fresh world runs every pass at its first load.
+   A rule the GM edits in that state is stored, as the GM's own, and the next pass keeps that system's rules as they stand and takes no vote for it.
+   A value that is no version, which only a missing setting reads, counts as upgraded; a fresh world reads `0.0.0`, and waits only until its first load has run every pass.
    Nothing at runtime reads a kept value: a composed place carries none of them, and the runtime task projection never carries `itemSelectionMode`.
    So the `1.38.0` election reads the same slice before and after such a write.
    A pass that cannot finish throws a `FatalMigrationError`, so the runner rolls back and the version stays below `1.41.0`.

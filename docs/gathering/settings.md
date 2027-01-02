@@ -244,6 +244,7 @@ Those applied only until a system's rules were first saved, and changing the wea
 
 The first time a GM loads an upgraded world, each system that never saved its rules takes them from its environments and d100 tasks.
 If that cannot finish, Fabricate tries again at the next load, and anything you save in between keeps those values for it.
+If you change a system's rules in between, your rules stand instead.
 Each rule takes the value most of them used, and a tie takes the default.
 Environments and tasks then lose their own values.
 An environment or task that used a different value now follows its system's rules, and the GM sees one message, with each of them listed in the browser console.
