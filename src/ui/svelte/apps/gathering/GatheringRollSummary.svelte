@@ -4,7 +4,8 @@
   salvage's `SalvageRollSummary` is: the verdict as its head, then the cause sentence, the roll,
   the check's evidence rows and what came back as award pills. Below them is what the attempt
   spent and used up, the events that fired and the tools that broke, each on one line. A timed
-  start's head says when its run is ready. Every fact comes from the Journal's record of the run,
+  start's head says when its run is ready, then that it is ready to finish. A hidden place's
+  outcome names the place, so it is not read as the selected task's. Every fact comes from the Journal's record of the run,
   through `gatheringOutcomeView`. A withheld record keeps its verdict and Open in Journal. A wait
   that ran out says the result is not here yet, beside Open in Journal. Only the head and the
   message are a polite live region; focus stays where it was and nothing scrolls. There is no Back
@@ -60,6 +61,9 @@
         >
           <i class={view.icon} aria-hidden="true"></i><span>{view.title}</span>
         </p>
+        {#if view.place}<p class="gathering-outcome-text" data-gathering-outcome-place>
+            {view.place}
+          </p>{/if}
         {#if view.message}<p class="gathering-outcome-text" data-gathering-outcome-message>
             {view.message}
           </p>{/if}

@@ -9,11 +9,12 @@
  * - GA131: Wildwood stores Progressive, two steps of DC 20 and a roll of 20 (GA116's world); the
  *   inspector's steps carry the Journal's state chips, one Reached and one Not reached.
  * - GA132: Dig Bitterroot takes an hour under d100; the outcome waits with its Ready at head, the
- *   GM then edits the task's description, and after the GM advances the hour the outcome turns to
- *   the run's verdict without a reload: the data change lets the wait go on.
+ *   GM then edits the task's description, and after the GM advances the hour the head says it is
+ *   ready to finish; the player finishes the run and the outcome turns to its verdict without a
+ *   reload: the data change lets the wait go on.
  * - GA133: the blind place Bramble Hollow over the moss, which the gatherer has already found
  *   there, so the place lists it and selects it; the blind attempt's outcome is the place's, marked
- *   hidden, over the selected moss, with the Journal link, no task, item or cost in its text or
+ *   hidden and naming the place, over the selected moss, with the Journal link, no task, item or cost in its text or
  *   markup, and no tier of the moss marked.
  * - GA134: GA65's world, a Simple check no roll can pass and the moss costing 4 stamina; the outcome
  *   reads failed, says why, states what it spent and lists no created item, and again only once
@@ -75,6 +76,7 @@ export function outcomeFacts({ secrets = [] } = {}) {
     roll: has('data-gathering-outcome-roll') || has('data-gathering-outcome-rolled'),
     spent: has('data-gathering-outcome-spent'),
     awarded: has('data-gathering-outcome-awarded'),
+    place: card.querySelector('[data-gathering-outcome-place]')?.textContent.trim() ?? null,
     readyAt: has('data-gathering-outcome-ready-at'),
     evidence: [...card.querySelectorAll('[data-check-evidence]')].map(
       (row) => row.dataset.checkEvidence
@@ -112,6 +114,25 @@ export function watchVerdict({ actorId }) {
 export function verdictNote() {
   const note = document.documentElement.dataset.fabricateVerdictNote;
   return note ? JSON.parse(note) : null;
+}
+
+/** In-page (player): finish the gatherer's newest waiting run as the Journal's button does, which
+ * unlike pressing it leaves the gathering view, and the outcome it is drawing, open. */
+export async function finishNewestRun({ actorId }) {
+  const actor = game.actors.get(actorId);
+  const run = game.fabricate.getGatheringRunManager().getActiveRuns(actor).at(-1);
+  const reply = await game.fabricate.executeJournalRunCommand(
+    {
+      actorUuid: actor.uuid,
+      runType: 'gathering',
+      runId: run?.id,
+      expectedRevision: run?.runRevision ?? 0,
+      action: 'execute',
+      payload: {},
+    },
+    { interactive: false }
+  );
+  return { success: reply?.success !== false, reason: reply?.reason ?? reply?.code ?? null };
 }
 
 /** In-page (GM): edit `taskId`'s description, a gathering data change the player's view hears. */
@@ -316,17 +337,27 @@ const timedRow = outcomeRow('GA132', {
     await c.gm.evaluate((seconds) => game.time.advance(seconds), ONE_HOUR + 60);
     await expectState(
       c.player,
+      `${PLAYER_APP} [data-gathering-outcome="waiting"]:not(:has([data-gathering-outcome-ready-at]))`,
+      'the ready head after the hour'
+    );
+    const ready = await c.player.evaluate(outcomeFacts, {});
+    const finish = await c.player.evaluate(finishNewestRun, { actorId: c.ids.actorId });
+    if (!finish.success) throw new Error(`the finish was refused: ${finish.reason}`);
+    await expectState(
+      c.player,
       `${PLAYER_APP} [data-gathering-outcome]:not([data-gathering-outcome="waiting"])`,
-      'the verdict after the hour'
+      'the verdict after the finish'
     );
     const done = await c.player.evaluate(outcomeFacts, {});
     return expectFacts(
-      { waiting, edited, done },
+      { waiting, edited, ready, done },
       {
         'the timed start waits, its head saying when it is ready, with the Journal':
           waiting.phase === 'waiting' && waiting.readyAt && waiting.journal,
         'the GM’s edit leaves it waiting': edited.phase === 'waiting',
-        'after the hour it reads the run’s verdict, with no reload':
+        'after the hour it waits to be finished, and no longer says when it is ready':
+          ready.phase === 'waiting' && !ready.readyAt && ready.journal,
+        'once finished it reads the run’s verdict, with no reload':
           ['succeeded', 'failed'].includes(done.phase) && !done.readyAt,
       },
       'a timed d100 outcome in the player app'
@@ -356,6 +387,7 @@ const blindRow = outcomeRow('GA133', {
       {
         'the outcome stays, over the found moss': facts.phase !== null && selected === 1,
         'it is marked hidden and offers the Journal': facts.hidden && facts.journal,
+        'it names its place': facts.place === BLIND.name,
         'it marks none of the moss’s tiers': facts.reached.length === 0,
         'it names no task, item or cost in its text or markup': facts.named.length === 0,
         'it draws no roll, Spent, award or cause':

@@ -19,6 +19,7 @@ const HEADS = Object.freeze({
   busy: { key: 'FABRICATE.App.Gathering.Outcome.Busy', icon: 'fas fa-spinner fa-spin' },
   lost: { key: 'FABRICATE.App.Gathering.Outcome.Lost', icon: 'fas fa-circle-info' },
   waiting: { key: 'FABRICATE.App.Gathering.Outcome.Waiting', icon: 'fas fa-hourglass-half' },
+  ready: { key: 'FABRICATE.App.Journal.Countdown.ReadyToFinish', icon: 'fas fa-hourglass-end' },
   gathered: { key: 'FABRICATE.App.Gathering.Outcome.Gathered', icon: 'fas fa-circle-check' },
   nothing: { key: 'FABRICATE.Chat.GatherNothing', icon: 'fas fa-circle-minus' },
   succeeded: { key: 'FABRICATE.App.Gathering.Outcome.Succeeded', icon: 'fas fa-circle-check' },
@@ -41,6 +42,22 @@ const CAUSES = Object.freeze({
   eventUnnamed: 'FABRICATE.App.Gathering.Outcome.Cause.EventUnnamed',
   trigger: 'FABRICATE.App.Gathering.Outcome.Cause.Trigger',
 });
+
+/** A d100 attempt's causes, by the face it showed, as its chat card states them. */
+const D100_CAUSES = Object.freeze({
+  d100Natural1: 'FABRICATE.Chat.GatherReason.D100Natural1',
+  d100Below: 'FABRICATE.Chat.GatherReason.D100Below',
+  trigger: 'FABRICATE.Chat.GatherReason.D100Trigger',
+});
+
+/** Why a failed run failed, its cause alone, or '' where its record names none. */
+function causeText(cause, localize) {
+  const d100 = D100_CAUSES[cause?.code];
+  if (d100 && (cause.code !== 'trigger' || cause.face != null)) {
+    return localize(d100, { face: cause.face ?? '', below: cause.below ?? '' });
+  }
+  return gatheringCauseText(cause, localize, CAUSES);
+}
 
 const list = (value) => (Array.isArray(value) ? value : []);
 
@@ -96,14 +113,21 @@ function oneRoll(run) {
 /**
  * The outcome card's model for `phase` (`busy`, `lost` or `found`) and the run the Journal lists.
  *
- * @param {{phase: string, run?: object|null}} state
+ * @param {{phase: string, run?: object, blind?: boolean, place?: string, now?: number}} state
+ *   `place` names the place of a `blind` attempt, which is never the selected task's; `now` is the
+ *   world time a running run is read at
  * @param {{localize: Function, readyAt?: (at: number) => string}} options
  */
-export function gatheringOutcomeView({ phase, run = null }, { localize, readyAt = () => '' }) {
+export function gatheringOutcomeView(
+  { phase, run = null, blind = false, place = '', now = 0 },
+  { localize, readyAt = () => '' }
+) {
+  const at = blind ? { place } : {};
   if (phase !== 'found' || !run) {
     const lost = phase !== 'busy';
     const head = lost ? HEADS.lost : HEADS.busy;
     return {
+      ...at,
       verdict: lost ? 'lost' : 'busy',
       hidden: false,
       title: localize(head.key),
@@ -119,18 +143,22 @@ export function gatheringOutcomeView({ phase, run = null }, { localize, readyAt 
   const awarded = account ? awardsOf(account) : [];
   const verdict = verdictOf(run, awarded, hidden);
   const head = HEADS[verdict];
-  const view = { verdict, hidden, title: localize(head.key), icon: head.icon };
+  const view = { ...at, verdict, hidden, title: localize(head.key), icon: head.icon };
   if (hidden) return view;
-  // A timed run's head says when it is ready, where the world clock can say it.
-  const ready = verdict === 'waiting' ? readyAt(Number(run.timeGate?.availableAt)) : '';
-  if (ready) {
+  // A timed run's head says when it is ready, where the world clock can say it, and once its time
+  // has come that it waits to be finished, as the Journal's run card does.
+  const availableAt = Number(run.timeGate?.availableAt ?? Number.NaN);
+  const ready = verdict === 'waiting' ? readyAt(availableAt) : '';
+  if (verdict === 'waiting' && run.derivedStatus !== 'paused' && availableAt <= now) {
+    view.title = localize(HEADS.ready.key);
+    view.icon = HEADS.ready.icon;
+  } else if (ready) {
     view.title = localize('FABRICATE.App.Gathering.Outcome.ReadyAt', { time: ready });
     view.readyAt = ready;
   }
   return {
     ...view,
-    message:
-      verdict === 'failed' ? gatheringCauseText(run.gatheringFacts?.cause, localize, CAUSES) : '',
+    message: verdict === 'failed' ? causeText(run.gatheringFacts?.cause, localize) : '',
     roll: oneRoll(run),
     rolled: ['simple', 'progressive'].includes(account.mode) ? account.gatheringCheck : '',
     check: record?.check ?? null,

@@ -261,8 +261,8 @@
       const gatherer = listing?.selectedActorId; // The actor the listing, and so the run, is for.
       const [blind, actorName] = [taskId == null, store?.selectedActor?.name];
       const key = blind ? `${gatherer}|${environmentId}` : `${gatherer}|${environmentId}|${taskId}`;
-      const actorId = gatherer ?? rememberedActorId;
-      await outcome.attempt({ key, blind, actorId, actorName, start });
+      const [actorId, place] = [gatherer ?? rememberedActorId, selectedEnvironment?.name];
+      await outcome.attempt({ key, blind, place, actorId, actorName, start });
       await load();
     } finally {
       busy = false;

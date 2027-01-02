@@ -138,6 +138,15 @@ describe('the gathering attempt outcome', () => {
     assert.equal(phase(), 'found');
   });
 
+  it("stays busy while a legacy run's settlement is still pending", async () => {
+    // Break: read only the execution journal, which a legacy run has none of.
+    w.state.listing = UNTIMED.legacyPlanned;
+    await press(UNTIMED.reply).release();
+    assert.equal(phase(), 'busy');
+    await w.write(UNTIMED.listing);
+    assert.equal(phase(), 'found');
+  });
+
   it('reads a secret settle laid over its start as finished, though it says not terminal', async () => {
     // Break: decide "finished" from `terminal` alone, and the run still active counts as arrived.
     const { secretReply } = UNTIMED;
@@ -301,6 +310,62 @@ describe('the gathering attempt outcome', () => {
     await settle();
     assert.equal(outcome.forKey(KEY), null);
     assert.equal(phase('Actor.a|env-1|t2'), 'busy', 'the second attempt still waits');
+  });
+
+  it("leaves a newer attempt busy when an older one's refusal lands", async () => {
+    // Break: draw the late refusal, and the newer attempt's busy head goes.
+    const older = press({ accepted: false, blockedReasons: [{ code: 'NOT_AVAILABLE' }] });
+    const newer = press(UNTIMED.reply);
+    await older.release();
+    assert.equal(phase(), 'busy');
+    assert.equal(env.notifications.warn.length, 1, 'the refusal is still said');
+    await newer.release();
+  });
+
+  it("leaves a newer attempt waiting when an older one's Journal read fails", async () => {
+    // Break: act on any failed read, and the newer attempt turns lost and stops following.
+    const fails = [];
+    w.services.listJournalForActor = () => new Promise((_done, fail) => fails.push(fail));
+    await press(UNTIMED.reply).release();
+    await press({ ...UNTIMED.reply, runId: 'run-2' }).release();
+    fails[0](new Error('late'));
+    await settle();
+    assert.equal(phase(), 'busy');
+    assert.equal(w.state.handlers.length, 1, 'the newer attempt is still followed');
+    assert.equal(env.notifications.warn.length, 0);
+  });
+
+  it('waits for the finished run of a start that finished unexecuted', async () => {
+    // Break: read only `terminal` and `status`, and the running record counts as its outcome.
+    const runId = TIMED.started.runId;
+    w.state.listing = TIMED.before;
+    await press({ success: true, runId, runStatus: 'succeeded' }).release();
+    assert.equal(phase(), 'busy');
+    await w.write(TIMED.listing);
+    assert.equal(status(), 'succeeded');
+  });
+
+  it('does not count a running run flagged for a pick as finished', async () => {
+    // Break: read the flag alone, and a run still going shows as the finished one.
+    const [run] = TIMED.before.activeRuns;
+    w.state.listing = { history: [], activeRuns: [{ ...run, awardChoicePending: true }] };
+    await press({ success: true, runId: run.id, terminal: true }).release();
+    assert.equal(phase(), 'busy');
+  });
+
+  it('follows the world time for a running run, and stops with the wait', async () => {
+    // Break: read the clock once, and a run whose time comes still says when it will be ready.
+    let clock = 100;
+    w.services.getWorldTime = () => clock;
+    w.state.listing = TIMED.before;
+    await press(TIMED.started).release();
+    assert.equal(outcome.forKey(KEY).now, 100);
+    clock = 5000;
+    env.hooks.fire('updateWorldTime', clock);
+    assert.equal(outcome.forKey(KEY).now, 5000);
+    outcome.clear();
+    env.hooks.fire('updateWorldTime', clock);
+    assert.equal(outcome.forKey(KEY), null);
   });
 
   it('stops the wait when another task or character is selected', async () => {

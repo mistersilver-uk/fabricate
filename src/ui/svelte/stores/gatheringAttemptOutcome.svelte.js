@@ -4,11 +4,12 @@
  * place selects. An attempt shows a busy state at once. Its reply is used only to refuse, to stop
  * or to name the run: the outcome is read from the Journal's own listing (ruling 3), again on each
  * write to the gatherer's runs. A finished reply waits for the run in history with its awards
- * settled; a timed start counts its running run as arrived and follows it until it settles. After
- * `wait` an unarrived run shows `lost`, the Journal alone, and is still followed; a Journal read
- * that throws ends the wait in `lost` at once and warns once. A new attempt, another selection or
- * `clear` ends the wait, and a read that lands after any of them draws nothing. A refusal keeps
- * its reasons for the selection refused until a data change drops them (`stop`).
+ * settled; a timed start counts its running run as arrived and follows it until it settles, with
+ * the world time (`now`), since a run whose time has come waits to be finished in the Journal.
+ * After `wait` an unarrived run shows `lost`, the Journal alone, and is still followed; a Journal
+ * read that throws ends the wait in `lost` at once and warns once. A new attempt, another
+ * selection or `clear` ends the wait, and a read that lands after any of them draws nothing. A
+ * refusal keeps its reasons for the selection refused until a data change drops them (`stop`).
  */
 import { notifyAdditionalDice } from '../../presenters/additionalDicePrompt.js';
 import { journalRefusalMessage } from '../../presenters/journalRunReasons.js';
@@ -22,6 +23,7 @@ import {
   localize,
   notifyWarn,
   subscribeActorRunFlagChange,
+  subscribeWorldTime,
 } from '../util/foundryBridge.js';
 
 /** How long an attempt waits for its run to reach the Journal before it offers the Journal. */
@@ -63,7 +65,8 @@ export function createGatheringAttemptOutcome({
   wait = OUTCOME_WAIT_MS,
   subscribe = subscribeActorRunFlagChange,
 } = {}) {
-  // `{ key, blind, phase, run?, runId?, actorId?, reasons? }`: busy, found, lost or refused.
+  // `{ key, blind, place, phase, run?, now?, runId?, actorId?, reasons? }`: busy, found, lost or
+  // refused.
   let current = $state.raw(null);
   let generation = 0;
   let unwatch = null;
@@ -90,7 +93,9 @@ export function createGatheringAttemptOutcome({
     notifyWarn(localize('FABRICATE.App.Gathering.Outcome.ReadFailed'));
   }
 
-  /** The run in the gatherer's Journal listing, settled in history, or running for a timed start. */
+  const worldTime = () => Number(services()?.getWorldTime?.() ?? 0);
+
+  /** The run in the gatherer's Journal listing: settled, or running for a timed start. */
   async function read(turn, target) {
     let listing;
     try {
@@ -111,7 +116,7 @@ export function createGatheringAttemptOutcome({
       return;
     }
     const running = target.finished ? null : (listing.activeRuns ?? []).find(named);
-    if (running) current = { ...current, phase: 'found', run: running };
+    if (running) current = { ...current, phase: 'found', run: running, now: worldTime() };
   }
 
   /** Wait for the run the reply names; a reply naming none starts no wait. */
@@ -123,9 +128,13 @@ export function createGatheringAttemptOutcome({
     }
     const target = { runId, actorId, finished: finishedReply(reply) };
     current = { ...current, runId, actorId };
-    unwatch = subscribe(() => void read(turn, target), {
+    const unfollow = subscribe(() => void read(turn, target), {
       isRelevantActor: (id) => sameId(id, actorId),
     });
+    const untick = subscribeWorldTime(() => {
+      if (current?.phase === 'found') current = { ...current, now: worldTime() };
+    });
+    unwatch = () => (unfollow?.(), untick?.());
     // Only a wait still busy turns lost; it is still followed, and turns to its verdict. A new
     // turn starts with `clear`, which cancels this timer, so it never reaches a newer attempt.
     timer = setTimeout(() => {
@@ -151,12 +160,13 @@ export function createGatheringAttemptOutcome({
    * Make one attempt through `start`, which answers the engine's reply, and follow its run. Every
    * notice is sent; what is drawn is dropped when the selection moved first. A dismissed prompt
    * draws nothing, and a refusal keeps a GM's reasons for the selection it refused. `blind`, an
-   * attempt naming no task, keys the outcome to its place: `key` is then `actor|place`.
+   * attempt naming no task, keys the outcome to its place, whose name is `place`: `key` is then
+   * `actor|place`.
    */
-  async function attempt({ key, blind = false, actorId, actorName = '', start }) {
+  async function attempt({ key, blind = false, place = '', actorId, actorName = '', start }) {
     clear();
     const turn = generation;
-    current = { key, blind, phase: 'busy' };
+    current = { key, blind, place, phase: 'busy' };
     let reply;
     try {
       reply = await start();

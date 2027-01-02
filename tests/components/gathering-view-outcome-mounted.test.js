@@ -160,6 +160,7 @@ describe('GatheringView shows the outcome of an attempt', () => {
         ? Promise.reject(new Error('read'))
         : Promise.resolve(world.journal);
     },
+    getWorldTime: () => world.now ?? 0,
     getWorldTimeComponents: (at) => ({ day: 2, hour: Math.floor(at / 60), minute: 0 }),
     getGatheringDropBreakdown: () =>
       Promise.resolve({ drops: [], awardMode: null, awardLimit: 1, eventPolicy: null }),
@@ -252,6 +253,13 @@ describe('GatheringView shows the outcome of an attempt', () => {
     await attempt(root);
     assert.equal(phase(root), 'waiting');
     assert.equal(count(root, 'data-gathering-outcome-ready-at'), 1);
+    assert.equal(count(root, 'data-gathering-outcome-place'), 0, 'an ordinary task names no place');
+    // Break: stop following the clock, and the head names a moment that has passed.
+    world.now = TIMED.before.activeRuns[0].timeGate.availableAt;
+    env.hooks.fire('updateWorldTime', world.now);
+    await settle();
+    assert.equal(phase(root), 'waiting');
+    assert.match(card(root).textContent, /Ready to finish|ReadyToFinish/);
   });
 
   it('keeps the attempt when the GM changes the data while the roll prompt is open', async () => {
@@ -398,6 +406,10 @@ describe('GatheringView shows the outcome of an attempt', () => {
       assert.equal(phase(root), 'succeeded');
       // Break: mark the selected task's ladder, and its pass tier claims the place's roll.
       assert.equal(root.querySelectorAll(':scope [data-outcome-rolled="true"]').length, 0);
+      // Break: leave the place out, and the card reads as the found task's own outcome.
+      const place = root.querySelector(':scope [data-gathering-outcome-place]');
+      assert.equal(place?.textContent.trim(), HIDDEN.name);
+      assert.equal(card(root).textContent.includes(HIDDEN.discoveredTasks[0].name), false);
     });
   });
 

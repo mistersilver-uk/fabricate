@@ -23,6 +23,15 @@ function awardsPlanned(run) {
   return { ...run, executionJournal: { ...journal, status: 'planned', effects } };
 }
 
+/** The run as a legacy attempt is held then: no lifecycle version or
+ * execution journal, its settlement pending. */
+function legacyPending(run) {
+  const legacy = { ...run };
+  delete legacy.lifecycleVersion;
+  delete legacy.executionJournal;
+  return { ...legacy, historySettlement: { awards: 'pending' } };
+}
+
 /** The player's Journal listing of `world`'s gatherer, each history run passed through `mutate`. */
 function playerListing(world, mutate = (run) => run) {
   // The player owns the gatherer, as a player's own character is.
@@ -55,8 +64,9 @@ function playerListing(world, mutate = (run) => run) {
  * One real attempt under `economyWorld(options)`.
  *
  * @returns {Promise<{started: object, reply: object, secretReply: object, before: object,
- *   listing: object, planned: object}>} the start reply, the executed reply and its secret form,
- *   and the listing before the execute, after it, and while its awards are planned
+ *   listing: object, planned: object, legacyPlanned: object}>} the start reply, the executed reply and its secret form,
+ *   and the listing before the execute, after it, and while its awards are planned, under each
+ *   stored shape
  */
 export async function realOutcomeShapes(options = {}) {
   const economy = economyWorld(options);
@@ -72,6 +82,7 @@ export async function realOutcomeShapes(options = {}) {
     before,
     listing: playerListing(world),
     planned: playerListing(world, awardsPlanned),
+    legacyPlanned: playerListing(world, legacyPending),
   };
   return JSON.parse(JSON.stringify(shapes));
 }

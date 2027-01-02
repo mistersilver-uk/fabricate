@@ -116,7 +116,67 @@ describe('the verdict', () => {
   });
 });
 
+describe('why a d100 attempt failed', () => {
+  // The Journal's own cause codes (`gatheringRunFacts`), set on a real failed row.
+  const because = (cause) =>
+    view({ ...FAILED, gatheringFacts: { ...FAILED.gatheringFacts, cause } }).message;
+  const CHAT = 'FABRICATE.Chat.GatherReason.';
+
+  it('says a natural 1 failed it', () => {
+    // Break: leave the code out, and the card says it failed with no reason.
+    assert.match(
+      because({ code: 'd100Natural1', face: 1 }),
+      /^FABRICATE\.Chat\.GatherReason\.D100Natural1/
+    );
+  });
+
+  it('says the face was below the limit, with both numbers', () => {
+    // Break: pass no numbers, and the sentence holds empty slots.
+    assert.equal(
+      because({ code: 'd100Below', face: 12, below: 20 }),
+      `${CHAT}D100Below{"face":12,"below":20}`
+    );
+  });
+
+  it('says which face a trigger failed it on, and keeps the plain sentence with no face', () => {
+    // Break: read it as the Journal's cause alone, which leaves a trigger's face unsaid.
+    assert.equal(
+      because({ code: 'trigger', face: 13 }),
+      `${CHAT}D100Trigger{"face":13,"below":""}`
+    );
+    assert.match(because({ code: 'trigger' }), /Outcome\.Cause\.Trigger/);
+  });
+});
+
+describe("a blind attempt's place", () => {
+  it('names the place of a blind attempt at every phase, and never for an ordinary one', () => {
+    // Break: leave the place out, and the card reads as the selected task's.
+    const at = (state) =>
+      gatheringOutcomeView({ place: 'Shadow Thicket', ...state }, { localize, readyAt }).place;
+    assert.equal(at({ phase: 'busy', blind: true }), 'Shadow Thicket');
+    assert.equal(at({ phase: 'lost', blind: true }), 'Shadow Thicket');
+    assert.equal(at({ phase: 'found', run: BLIND, blind: true }), 'Shadow Thicket');
+    assert.equal(at({ phase: 'found', run: PASSED, blind: false }), undefined);
+  });
+});
+
 describe('a timed run', () => {
+  it('heads Ready to finish once its time has come, unless it is paused', () => {
+    // Break: keep the Ready at head, and it names a moment that has passed.
+    const at = TIMED.timeGate.availableAt;
+    const head = (now, fields = {}) =>
+      gatheringOutcomeView(
+        { phase: 'found', run: { ...TIMED, ...fields }, now },
+        { localize, readyAt }
+      );
+    assert.match(head(at - 1).title, /ReadyAt/);
+    assert.equal(head(at).title, 'FABRICATE.App.Journal.Countdown.ReadyToFinish');
+    assert.equal(head(at).verdict, 'waiting', 'it is still unfinished');
+    assert.match(head(at, { derivedStatus: 'paused' }).title, /ReadyAt/);
+    // A run with no ready time is never ready by reading the missing time as zero.
+    assert.doesNotMatch(head(at, { timeGate: null }).title, /ReadyToFinish/);
+  });
+
   it('heads with when it is ready, and is not hidden', () => {
     // Break: treat a running run as finished, and it reads Nothing; or keep the row, and the time
     // is said twice.
