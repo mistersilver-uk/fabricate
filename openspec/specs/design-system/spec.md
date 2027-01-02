@@ -350,7 +350,10 @@ A hidden column leaves the accessibility tree and the grid together, so the head
 A parent's child count chip is drawn whole or not at all, and is not drawn where the tree cell is under 200px wide.
 The tree column's track is never under 152px, enough for a child's indent, glyph and a readable name beside the check track, so at the narrowest widths the other columns keep their widths and the table scrolls sideways.
 A compact table's check track is 28px and its tree column's floor 96px, so it fits a side column 220px wide.
-A `frame="plain"` table MUST draw no border, ground or row rules, sitting on its container's ground with each row's hover and focus ring at a 7px corner; it MUST keep its column header in the accessibility tree while not drawing it, draw no child count chip, and give each row's label its full text as a tooltip, so a name the column clips can still be read; any other `frame` draws the default.
+A `frame="plain"` table MUST draw no border, ground or row rules, sitting on its container's ground with each row's hover and focus ring at a 7px corner.
+It MUST keep its column header in the accessibility tree while not drawing it, and draw no child count chip.
+It MUST give each row's label its full text as a tooltip, so a name the column clips can still be read.
+Any other `frame` draws the default.
 A figure column's `cellLabel` may be a function of the value and the row, whose answer is read in place of the drawn figure, which is hidden from assistive technology.
 The search slot is never narrower than the search field's own 180px, or the head line's width when that is less, so the count and actions wrap beneath the field and are never drawn over it.
 Reorder is offered only for unlocked rows of a `reorderable` table, by pointer grip or by Alt with an arrow, and each move is announced through a polite live region by the shared reorder sentence.
