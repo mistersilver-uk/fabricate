@@ -36,6 +36,7 @@ import {
 import { AlchemyListingBuilder } from '../ui/presenters/AlchemyListingBuilder.js';
 import { CraftingListingBuilder } from '../ui/presenters/CraftingListingBuilder.js';
 import { InventoryListingBuilder } from '../ui/presenters/InventoryListingBuilder.js';
+import { withRecentCrafts } from '../ui/presenters/recentCraftsProjection.js';
 import { resolveAlchemySubmissions } from '../utils/alchemySubmissions.js';
 import { findMatchingComponent } from '../utils/essenceResolver.js';
 
@@ -147,12 +148,23 @@ export const craftingFacade = {
       rememberedActorId: actorId,
       componentSourceActorIds,
     });
-    return craftingBuilderFor(this, presentTools).buildRecipeDetail({
+    const detail = craftingBuilderFor(this, presentTools).buildRecipeDetail({
       recipeId,
       craftingActor,
       componentSourceActors,
       viewer: game.user,
     });
+    return withRecentCrafts(detail, () => this._finishedJournalRuns(craftingActor));
+  },
+
+  /** The Journal's finished runs for `actor`, read through its own builder so its redaction applies. */
+  _finishedJournalRuns(actor) {
+    if (!actor) return [];
+    try {
+      return this._getRunJournalBuilder().buildListing({ actor, viewer: game.user }).history;
+    } catch {
+      return [];
+    }
   },
 
   /** `recipeVisibility` keeps a teaser recipe out of a non-GM viewer's used-by list. */
