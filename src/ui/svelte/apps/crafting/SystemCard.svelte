@@ -25,7 +25,7 @@
 </script>
 
 {#snippet art()}
-  <Medallion art={system?.img ?? ''} icon="fas fa-layer-group" alt="" size={56} />
+  <Medallion art={system?.img ?? ''} icon="fas fa-layer-group" alt="" size={44} />
 {/snippet}
 
 {#snippet words()}

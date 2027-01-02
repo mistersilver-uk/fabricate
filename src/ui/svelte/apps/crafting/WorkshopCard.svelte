@@ -34,6 +34,7 @@
 <div class={['workshop-card', { 'is-selected': selected }]} {...rest}>
   <ListRow
     frame="none"
+    class="workshop-card-row"
     truncateName
     {name}
     current={selected ? true : undefined}
@@ -71,7 +72,7 @@
     background: var(--fab-surface-raised);
   }
 
-  .workshop-card > :global(.fabricate-list-row) {
+  .workshop-card > :global(.workshop-card-row) {
     position: static;
     flex: 1 1 auto;
     align-items: flex-start;

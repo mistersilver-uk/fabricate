@@ -21,6 +21,7 @@
 
   const id = $derived(String(recipe?.id ?? ''));
   const redacted = $derived(recipe?.redaction?.redacted === true);
+  const tile = $derived(resolveCraftingArt(recipe?.img));
   const view = $derived(recipeStatusView(recipe, localize));
   const time = $derived(redacted ? '' : recipeCardTime(recipe?.durationMinutes));
   const effect = $derived(String(recipe?.description ?? ''));
@@ -28,7 +29,7 @@
 </script>
 
 {#snippet art()}
-  <Medallion {...resolveCraftingArt(recipe?.img)} alt="" size={56} />
+  <Medallion art={tile.art} icon={tile.icon} alt="" size={44} />
 {/snippet}
 
 {#snippet words()}

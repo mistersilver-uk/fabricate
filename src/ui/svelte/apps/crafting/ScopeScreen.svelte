@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): wires the crafting store's scope view, favourites and shopping list into the one RecipeScopePage its three pages share; it draws nothing of its own, so it is a composition of an app-level page rather than a primitive another screen could use -->
 <!--
   ScopeScreen is one scope page of the Crafting tab, such as the favourites or the search results:
   `RecipeScopePage` over the recipes a scope holds, wired to the crafting store's scope view, its

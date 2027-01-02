@@ -43,7 +43,7 @@ describe('createMountedComponentHarness dependency validation', () => {
       (error) => {
         assert.match(
           error.message,
-          /src\/ui\/svelte\/apps\/crafting\/RecipeBrowser\.svelte -> src\/ui\/svelte\/apps\/crafting\/RecipeListRow\.svelte -> src\/ui\/svelte\/util\/craftingRecipeStatus\.js/
+          /src\/ui\/svelte\/apps\/crafting\/RecipeBrowser\.svelte -> src\/ui\/svelte\/apps\/crafting\/RecipeListRow\.svelte -> src\/ui\/svelte\/apps\/crafting\/recipeRowStatus\.js -> src\/ui\/svelte\/util\/craftingRecipeStatus\.js/
         );
         assert.match(error.message, /rawModules/);
         return true;

@@ -5,7 +5,6 @@ import { playerCase } from './caseFactories.js';
 
 const WORKSHOP_SOURCES = [
   CRAFTING_SHARED,
-  /^src\/ui\/svelte\/components\/Shelf\.svelte$/,
   /^src\/ui\/svelte\/stores\/(?:craftingStore|recipeScope)/,
   /^src\/ui\/model\/(?:workshopShelves|craftingScreens|recipeScopeList)\.js$/,
   /^src\/ui\/presenters\/listingSystems\.js$/,

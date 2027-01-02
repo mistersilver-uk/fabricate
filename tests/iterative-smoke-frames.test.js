@@ -89,6 +89,7 @@ function stubLocator() {
     locator: () => locator,
     waitFor: async () => {},
     click: async () => {},
+    isVisible: async () => true,
     fill: async () => {},
     count: async () => 0,
   };

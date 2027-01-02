@@ -79,6 +79,8 @@ function wire({ learnedAtWorld, secondsPerDay, clock }) {
   services.actorBar = createActorBarStore({ services });
   services.craftingSources = createCraftingSourcesStore({ services });
   services.crafting = createCraftingStore({ services });
+  // The New chip is on the library's rows; the tab opens on the workshop, whose cards carry none.
+  services.crafting.setScreen('library');
   return services;
 }
 

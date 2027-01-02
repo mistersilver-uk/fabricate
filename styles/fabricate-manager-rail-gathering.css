@@ -95,7 +95,7 @@
   flex: none;
   width: 1.5em;
   height: 1.5em;
-  border-radius: var(--fab-space-1);
+  border-radius: 6px;
   object-fit: cover;
   font-size: 12px;
 }

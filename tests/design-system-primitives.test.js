@@ -321,7 +321,7 @@ const BROAD_SHADOWED_SOURCE_MATCHES = [
  */
 const PRIMITIVES_WITH_NO_FRAME = [
   'src/ui/svelte/components/CollapsibleGroupHeader.svelte',
-  // No view draws it yet, so no frame can render it.
+  // The workshop draws it, but a broad-signal file selects every frame, so no frame is pinned to it.
   'src/ui/svelte/components/Shelf.svelte',
 ];
 

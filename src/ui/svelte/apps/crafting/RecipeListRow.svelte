@@ -279,7 +279,7 @@
   .crafting-recipe-row-system-img {
     width: 1.25em;
     height: 1.25em;
-    border-radius: var(--fab-space-1);
+    border-radius: 6px;
     object-fit: cover;
   }
 
