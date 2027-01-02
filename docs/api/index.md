@@ -3217,7 +3217,7 @@ The published components, in publication order:
 | `Callout` | 1 | `any` | `tone`, `title`, `text`, `icon`, `items`, `actions` (slot), `actionsPlacement` | yes |
 | `IconButton` | 1 | `any` | `icon` (required), `ariaLabel` (required), `role`, `size`, `disabled`, `onclick` (callback, required), `aria-expanded` (aria), `description` | yes |
 | `EditorTabs` | 1 | `any` | `tabs` (required), `activeTab`, `onSelect` (callback, required), `ariaLabel` (required), `idStem` (required), `activePanelOnly`, `badges`, `annotated`, `danger`, `fill` | yes |
-| `RadioCardGroup` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `legend` (required), `layout`, `columns`, `disabled`, `disabledOptions`, `activation`, `multiple`, `max`, `capReason`, `countTemplate`, `legendVisible`, `hint`, `validationTarget` | yes |
+| `RadioCardGroup` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `legend` (required), `layout`, `density`, `columns`, `disabled`, `disabledOptions`, `activation`, `multiple`, `max`, `capReason`, `countTemplate`, `legendVisible`, `hint`, `validationTarget` | yes |
 | `SegmentedControl` | 1 | `any` | `options` (required), `value`, `onChange` (callback, required), `ariaLabel` (required), `fill`, `density`, `tone`, `shape`, `surface`, `size` | yes |
 | `Pagination` | 1 | `any` | `totalCount` (required), `pageSize` (required), `pageIndex`, `pageSizeOptions` (required), `onPageChange` (callback, required), `onPageSizeChange` (callback, required), `persistent`, `ariaLabel` (required), `navLabel` (required), `previousLabel` (required), `nextLabel` (required), `perPageLabel` (required), `rangeTemplate` (required), `pageTemplate` (required), `density`, `landmarks`, `ruled`, `perPageAriaLabel`, `edge`, `showPage` | no |
 | `IconPicker` | 1 | `any` | `value`, `onChange` (callback, required), `ariaLabel` (required), `listLabel` (required), `searchLabel` (required), `searchPlaceholder`, `noMatchesText` (required), `tint`, `iconOnly` | no |
@@ -3226,7 +3226,7 @@ The published components, in publication order:
 | `ListRow` | 1 | `fabricate` | `name` (required), `detail`, `quantity`, `art`, `icon`, `tint`, `tone`, `muted`, `selected`, `disabled`, `onOpen` (callback), `aside` (slot), `leading` (slot), `badges` (slot), `meta` (slot), `trailing` (slot), `markSize`, `density`, `layout`, `truncateName`, `detailAlign`, `current`, `busy`, `frame`, `ariaLabel`, `selectionMark` | yes |
 | `ToggleCard` | 1 | `any` | `title` (required), `sub`, `icon`, `on` (required), `semantics`, `onToggle` (callback, required), `tone` | no |
 | `SelectionCheckbox` | 1 | `any` | `checked` (required), `indeterminate`, `disabled`, `density`, `label` (text, required), `ariaLabel`, `onChange` (callback, required), `aria-describedby` (aria), `decorative`, `tone` | yes |
-| `Disclosure` | 1 | `any` | `open`, `onToggle` (callback, required), `level`, `disabled`, `title` (text), `note` (text), `head` (slot), `body` (slot) | yes |
+| `Disclosure` | 1 | `any` | `open`, `onToggle` (callback, required), `level`, `density`, `disabled`, `title` (text), `note` (text), `head` (slot), `body` (slot) | yes |
 | `Typeahead` | 1 | `any` | `options` (required), `query` (value), `onQueryChange` (callback), `value`, `onChange` (callback, required), `ariaLabel` (required), `placeholder`, `emptyLabel`, `allowFree`, `onFreeText` (callback, required when `allowFree`), `density`, `error`, `countLabel` (text), `openOnEmpty` | no |
 | `Popover` | 1 | `any` | `open`, `anchorId` (required), `placement`, `title` (text, required), `ariaLabel`, `closeOnOutsideClick`, `onClose` (callback, required), `body` (slot) | no |
 | `TintSwatches` | 1 | `any` | `value`, `onChange` (callback, required), `ariaLabel` (required), `tints`, `labels`, `form` | no |
@@ -4990,6 +4990,9 @@ The note joins no radio's description, so state in it nothing a radio's own text
 `validationTarget` is an optional string, the address a Validation row names, written as the data-validation-target attribute on one radio, the one holding the roving tab stop: the checked enabled radio, else the first enabled one (under multiple, the first enabled checkbox), and on none when every card is disabled, so a lookup of that attribute inside your target reaches the control to focus; a blank one writes none.
 A Fabricate that predates it refuses it as not a data attribute, and describe shows whether the running one publishes it.
 `layout` is `'row'` or `'stacked'` and defaults to `'row'`: the chip beside a card's text, or above it.
+`density` is `'card'` or `'compact'` and defaults to `'card'`: `'compact'` draws each card as a row at least 28px tall with a 7px corner, for a list of short options, and any other value draws the card.
+An icon, description, example, badge or reason is still drawn there and makes its row taller.
+A Fabricate that predates `density` refuses it with `"density" is not a data attribute`, and `describe('RadioCardGroup').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 `columns` is `1`, `2` or `3` and defaults to `2`, the cards' tracks per row; any other value is private.
 `disabled` is `true` or `false` and defaults to `false`: `true` disables every radio natively.
 `disabledOptions` is an array of `{ value, reason }` items, each disabling the option it names, and `reason` is required non-empty final display text drawn beneath the option's description inside its card, never dimmed, and added to the radio's `aria-describedby`.
@@ -5962,6 +5965,9 @@ An `update` that closes the body while focus is inside it drops focus to the doc
 It is not called by `mount`, `update` or `destroy`; to refuse the change, pass `open` unchanged.
 `level` is `2`, `3`, `4`, `5` or `6` and defaults to `3`: the button sits inside a heading of that level, an `h2` to an `h6`, and any other value, `1`, a numeric string such as `'4'` or a non-integer among them, draws an `h3`.
 Pass the level that follows the heading above your cards, so a screen reader's heading list reaches each card at its place in the page.
+`density` is `'card'` or `'compact'` and defaults to `'card'`: `'compact'` draws the head alone as a bar at least 28px tall with a 7px corner, its `title` in the body face at 12.5px and weight 600, over a body with no inset and no rule, so the rows you draw there sit flush at the card's full width, and any other value draws the card.
+A card at the default density held in a compact body keeps its own drawing.
+A Fabricate that predates `density` refuses it with `"density" is not a data attribute`, and `describe('Disclosure').props` shows whether the running one publishes it; adding it is additive, and the entry stays at `version` 1.
 `disabled` is read for truthiness and defaults to `false`: a truthy value writes `aria-disabled="true"` on the button and draws the head at 62% opacity with its chevron still pointing its way; the string `'false'` disables it too, because Fabricate coerces nothing.
 The head keeps its Tab stop and its focus, so an `update` that disables the focused head leaves focus on it, and a press, Enter or Space there asks for nothing.
 The body keeps its state and stays shown or hidden as `open` says, and a control you draw in an open body stays enabled, so set that control's own.

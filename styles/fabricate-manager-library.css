@@ -3311,6 +3311,23 @@
   pointer-events: none;
 }
 
+/* `density="compact"`: a shorter row for single-word options, 28px tall with the title alone on its line. */
+.fabricate-option-cards.is-compact .manager-resolution-mode-options {
+  gap: var(--fab-space-2xs);
+}
+
+.fabricate-option-cards.is-compact .manager-resolution-option {
+  align-content: center;
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: var(--fab-space-1) var(--fab-space-2);
+  border-radius: 7px;
+}
+
+.fabricate-option-cards.is-compact .manager-resolution-option-name {
+  line-height: 1.25;
+}
+
 /* The row head: chip, text column, then the radio, centred. */
 .fabricate-option-cards .manager-resolution-option-head {
   display: flex;

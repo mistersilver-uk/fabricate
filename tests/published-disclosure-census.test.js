@@ -29,10 +29,10 @@ import { byName, everyStylesheet } from './helpers/publishedComponentGate.js';
 import { rulesIn, stripCssComments } from './helpers/styleBlockScan.js';
 import { contrast, stackGround, themePalettes } from './helpers/themePaletteContrast.js';
 
-/** The published card's root: `open` writes `is-open` beside it, and no ancestor is pinned. */
+/** The published card's root: `open` writes `is-open` and `density` `is-compact` beside it, and no ancestor is pinned. */
 const DISCLOSURE = Object.freeze({
   root: 'fabricate-disclosure',
-  writable: new Set(['is-open']),
+  writable: new Set(['is-open', 'is-compact']),
   ancestors: new Set(),
   drawsChildren: true,
   disables: true,
@@ -41,6 +41,7 @@ const DISCLOSURE = Object.freeze({
 const SHEET = 'styles/fabricate-manager-rail-gathering.css';
 const HEAD = '.fabricate-disclosure.fabricate-disclosure .fabricate-disclosure-head';
 const DISABLED = `${HEAD}[aria-disabled='true']`;
+const COMPACT = '.fabricate-disclosure.fabricate-disclosure.is-compact';
 
 /** The sheet rules that draw a published card, each through its doubled root. */
 const FAMILY_RULES = Object.freeze(
@@ -64,6 +65,11 @@ const FAMILY_RULES = Object.freeze(
     `${DISABLED} > .fabricate-disclosure-chevron`,
     DISABLED,
     `${HEAD}:focus-visible`,
+    COMPACT,
+    `${COMPACT} > .fabricate-disclosure-heading`,
+    `${COMPACT} > .fabricate-disclosure-heading > .fabricate-disclosure-head`,
+    `${COMPACT} > .fabricate-disclosure-heading > .fabricate-disclosure-head .fabricate-disclosure-title`,
+    `${COMPACT} > .fabricate-disclosure-body`,
   ].map((selector) => `${SHEET}: ${selector}`)
 );
 
@@ -88,7 +94,7 @@ const bareIn = (sheets) =>
   );
 
 describe('the module sheet and every component style against the published Disclosure', () => {
-  it('reaches a published card through its nineteen family rules alone, and none can be kept off it', () => {
+  it('reaches a published card through its twenty-four family rules alone, and none can be kept off it', () => {
     const census = shippedCensus(DISCLOSURE, 'Disclosure');
     assert.deepEqual(writtenOf(census), [...FAMILY_RULES].sort(byName));
     assert.deepEqual(
@@ -98,7 +104,10 @@ describe('the module sheet and every component style against the published Discl
     );
     assert.deepEqual(
       [Object.keys(entryNamed('Disclosure').props), entryNamed('Disclosure').root],
-      [['open', 'onToggle', 'level', 'disabled', 'title', 'note', 'head', 'body'], 'any'],
+      [
+        ['open', 'onToggle', 'level', 'density', 'disabled', 'title', 'note', 'head', 'body'],
+        'any',
+      ],
       'a published key that writes a class, or a wider root, reopens the census'
     );
   });
