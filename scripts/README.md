@@ -512,6 +512,8 @@ A declaration covers at most `max` errors, one when it names none; `label` may b
 - `ops.lost-acknowledgement-alone`: the same with A2 closed; A1 reloads, waits out the live window, and releases the claim itself; when the reload has already cleared the claim, the summary says so and counts no release.
 - `ops.consumer-handler-after-ready`: with no tab of A holding the fixture's handler, tab 1 submits a consumer effect, which waits with nothing written; tab 1 then reloads and registers the handler once Fabricate announces `fabricate.ready`, after Fabricate's ready check has run, and the handler's registration wakes a check that applies the effect once.
 - `ops.consumer-handler-at-ready`: the same, but the handler is registered in the fixture's own `ready` hook; Fabricate's ready check runs after it, sees the handler, and applies the effect once.
+- `ops.group-check-open-finish-cancel`: the Player opens a crafting group check for their character, B helps with the other party member from a second client, and the Player's completing roll crafts one blade through the elected GM, the archived check reading finished with both contributions.
+  A second check the Player opens and cancels returns its two ore, and the ledger is left idle.
 
 Both consumer handler scenarios require the record completed, the effect applied with the handler's receipt, that receipt equal to the mark on the server copy of the actor, one mark seen at B, and the mark written by tab 1 alone.
 
