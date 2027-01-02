@@ -157,7 +157,7 @@ test("a player's blind draw whose place is gone closes with no cost and no task"
   const economy = economyWorld({ timed: true, selectionMode: 'blind' });
   const started = await economy.start();
   const waiting = economy.run(started.runId);
-  economy.world.environments.splice(0);
+  economy.world.environments.length = 0;
 
   await economy.execute({ runId: waiting.id, run: waiting });
 
