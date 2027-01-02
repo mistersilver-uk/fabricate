@@ -455,58 +455,74 @@ The combined result is graded by the existing pass/fail, routed and progressive 
 
 The group odds are the exact chance that a group check succeeds, found by convolving the listed outcomes of each roll.
 They never sample, and they ignore triggers.
+They agree with the engine's own grading of every combined result, whichever family the check is in.
 The previewed character's roll data and modifiers stand for every roller.
-A staged check combines several separate rolls, each of which is a stage.
-The odds agree with the engine's own grading of every combined result, whichever family the check is in.
 Help, its cap and who may finish a check follow the group check's settings (`data-models/spec.md` § Group Check Settings).
 The subjects of one check share those settings, so they cannot differ on who may finish.
 
+A staged check combines several separate rolls, each of which is a stage.
+A staged check with one stage reads as a one-roll check.
+Each stage uses only its own modifier subset, and the stages are summed, or read as their mean when the check combines by average.
+A roll-under check with stages always averages, as the effective settings force.
+
 Each figure is stated four ways:
 
-- A single roll is one ordinary, unaided roll of the check, for a one-roll and a staged check alike.
+- A single roll is one ordinary, unaided roll of the check, with no stage modifier subset, for a one-roll and a staged check alike.
 - One person is one person doing the whole group check from the start: the roll with no help, or every stage rolled by that person.
 - The fewest helpers assumes `help.min` helpers on a one-roll check.
 - Full help assumes `help.max` helpers on a one-roll check.
 
-On a staged check every stage is rolled by a different person for the fewest-helpers and full-help figures, which are then the same figure.
-A staged check with one stage reads as a one-roll check.
+On a staged check every stage is rolled by a different person for the fewest-helpers and full-help figures, so they are the same figure and no helper adds to it.
 One person has no figure where one person may not complete the check:
 
 - on any check, under `level: required`;
 - on a one-roll check, when `help.min` is 1 or more;
 - on a staged check, under `sameCharacter: refused`.
 
-Under `sameCharacter: disadvantage` one person takes forced disadvantage on every stage, the first included, with the transform in § Forced Group Disadvantage.
+On a staged check under `sameCharacter: disadvantage`, one person takes forced disadvantage on every stage, the first included, with the transform in § Forced Group Disadvantage.
+A one-roll check never forces disadvantage.
 Forced disadvantage on a count check always removes dice from the pool, whatever the pool's `modifierDestination` says.
-A roll-under check with stages always averages its stages, as the effective settings force.
 
-The figures are graded as follows:
+Grading:
 
 - A subject is graded at its own target: its difficulty tier for crafting, its override cut to a whole number for salvage, else the check's own target.
-- The odds average evenly over the switched-on subjects.
-- A check with no switched-on subject has no odds, and the answer is null, never 0.
-- The pass mark is taken from the check's definition, never searched for: the target, the lowest successful tier's threshold, or the start of the lowest successful fixed band.
-- A fixed band has no comparison, so `exceed` does not move its mark: rolling high the mark is the start of the lowest successful band, and rolling under it is that band's end, which floors the value it holds.
-- Against a target, `exceed` passes any total past the target, a fraction included.
-- A helper passes when their own score reaches the pass mark, even above the top fixed band, and a check with no successful tier lets no helper pass.
-- A fixed-band check, rolled over or under, grades a combined total as the engine does, and a combined total outside every band is in no band, so help can lower the odds.
-- A helper who passes adds the fixed amount or their margin, bounded by the help cap, as in § Group Check Rolls.
-- A helper's margin is measured from the pass mark, what they beat it by, and is one less under exceed and never below 0, and a fractional total keeps its fraction.
 - A player-picks check is read at its best legal pick, and a check with no pick limit applies every eligible modifier.
-- A progressive check has no chance to pass: its odds are the mean number of results recovered from an ordered list of result difficulties, averaged apart from the chances.
+- A progressive check has no chance to pass.
+  Its figures are the mean number of results recovered from the subject's own ordered list of result difficulties, under its award mode, and are averaged apart from the chances.
+
+Averaging:
+
+- Each figure averages evenly over the switched-on subjects whose odds can be known.
+- A check with no such subject has no odds, and the answer is null, never 0.
+
+Help:
+
+- The pass mark is taken from the check's definition, never searched for: the target, the lowest successful tier's threshold, or the start of the lowest successful fixed band.
+  - Against a target, `exceed` passes any total past the target, a fraction included.
+  - A fixed band has no comparison, so `exceed` does not move its mark.
+  - Rolling under, a fixed band's mark is its end, and a fractional total is floored into its band.
+- A combined total that matches no tier is graded as no tier, so help can lower the odds.
+- A helper passes when their own score reaches the pass mark, even above the top fixed band, and a check with no successful tier lets no helper pass.
+- Under fixed-amount or margin help, a helper who passes adds the fixed amount or their margin, and a helper who fails adds 0.
+  - The running total is bounded by the help cap.
+  - A margin is measured from the pass mark, what they beat it by, and is one less under `exceed` and never below 0.
+  - A fractional total keeps its fraction.
+- Under modifier help, and for every progressive check, each helper adds the previewed character's resolved modifier scalar, floored and at least 0.
+  - The total is bounded by the help cap.
+  - No helper needs to pass.
 
 A subject whose odds cannot be known is left out of the average and named with its reason:
 
 - no check is authored for it;
 - its target is a macro result;
-- its target is a character value;
+- its target is a character value, on a summed check that is not progressive;
 - its formula cannot be listed, or lists too many outcomes;
 - its forced keep or bonus cannot be listed;
 - a progressive check has no ordered result difficulties;
 - its odds cost more than the work limit.
 
 The work is bounded at 2,000,000 multiply-adds for each subject.
-Listing outcomes, each forced-keep step and each grading of a score are charged to that limit before they are done.
+Combining rolls, each forced-keep step and each grading of a score are charged to that limit before they are done, and listed outcomes as they are scored.
 
 ## Check Evaluation Foundation
 

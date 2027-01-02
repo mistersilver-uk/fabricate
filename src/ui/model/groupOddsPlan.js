@@ -254,8 +254,8 @@ function passesCount(plan, score) {
  * The pass mark a helper's own score must reach, from the check's definition and never by search:
  * `{ mark, strict }` in score space, where a helper passes at a score of `mark` or more (above
  * `mark` when `strict`, the exceed comparison) and its margin is measured from the mark. It is the
- * DC, the lowest successful tier's threshold, or the start of the lowest successful fixed band, so
- * a score above the top band still reaches it. A check with no successful tier has an infinite mark.
+ * DC, the lowest successful tier's threshold, or the near edge of the lowest successful fixed band
+ * (its `start` rolling high, its `end` rolling under), so a score beyond the best band reaches it. A check with no successful tier has an infinite mark.
  */
 export function helperMark(plan, family) {
   const { args } = plan;
@@ -263,16 +263,24 @@ export function helperMark(plan, family) {
   const exceed = !count && args.thresholdMode === 'exceed';
   const under = family === 'under';
   if (plan.kind !== 'routed') return { mark: under ? 0 : args.dc, strict: exceed };
-  const wins = (args.type === 'fixed' ? args.fixedOutcomes : args.relativeOutcomes) ?? [];
-  const successes = wins.filter((tier) => tier?.success === true);
+  const fixed = args.type === 'fixed';
+  const successes = winningTiers(fixed ? args.fixedOutcomes : args.relativeOutcomes, fixed);
   if (successes.length === 0) return { mark: Infinity, strict: false };
-  if (args.type === 'fixed') {
-    if (!under) return { mark: lowest(successes.map((tier) => Number(tier.start))), strict: false };
-    const least = successes.reduce((a, b) => (Number(b.start) > Number(a.start) ? b : a));
-    return { mark: args.dc - Number(least.end) - 1, strict: true };
+  if (fixed) {
+    if (!under) return { mark: lowest(successes.map((tier) => tier.start)), strict: false };
+    const end = -lowest(successes.map((tier) => -tier.end));
+    return { mark: args.dc - end - 1, strict: true };
   }
   const step = lowest(successes.map((tier) => Number(tier.dc)));
   return { mark: under ? step : args.dc + step, strict: exceed };
+}
+
+/** The successful tiers a roll can reach: as the engine does, one missing a bound or `dc` is left out. */
+function winningTiers(tiers, fixed) {
+  const bounded = fixed
+    ? (tier) => Number.isFinite(tier.start) && Number.isFinite(tier.end)
+    : (tier) => Number.isFinite(Number(tier.dc));
+  return (tiers ?? []).filter((tier) => tier?.success === true && bounded(tier));
 }
 
 const lowest = (values) => values.reduce((a, b) => Math.min(a, b), Infinity);
