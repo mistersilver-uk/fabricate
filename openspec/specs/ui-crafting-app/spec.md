@@ -31,7 +31,7 @@ A source-text guard cannot see it: the subscription sites sit within a few hundr
 
 ### Back
 
-The player window's top bar (`ActorSelectTopBar`) offers Back beside the actor picker on every tab the bar shows on, returning to the previous tab, or to the previous Crafting screen (Workshop, All recipes, Favourites, a collection, Shopping list, Newly learned, Recently crafted or Search results), with its scroll positions and undoing nothing.
+The player window's top bar (`ActorSelectTopBar`) offers Back beside the actor picker on every tab the bar shows on, returning to the previous tab, or to the previous Crafting screen (Workshop, All recipes, Favourites, a collection, Shopping list, Newly learned, Recently crafted, By component or Search results), with its scroll positions and undoing nothing.
 A collection's page is offered only while the collection exists, and is named for it.
 Selecting a recipe is not a screen, so Back never steps through selections.
 A screen returned to draws as many library rows as it had drawn, so its scroll position can be restored.
@@ -1250,7 +1250,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   The shelf is hidden when empty; an empty page says nothing has been crafted and offers Browse all recipes.
   The page follows each listing refresh, so a craft that finishes appears without a reload.
 - A scope page lists in two columns where the page is wide enough (720px), as the library does, unless the player can reorder it: Favourites in My order keeps one column so its up and down buttons read in sequence.
-- Each scope page (Favourites, Newly learned, Recently crafted and Search results) keeps its own view.
+- Each scope page (Favourites, Newly learned, Recently crafted, By component and Search results) keeps its own view.
   A link that opens one starts its view over, Back to one restores it as it was left whichever scope page was open between, and a change of character starts every view over.
 - The workshop's scroll area runs to the top bar and the bottom edge, so a card slides under them and is not cut off short of them.
 - At a content width of 960px or less the column is a drawer opened from **Browse**, as for every page; the workshop draws Browse in its header row, right of the search field, and the other pages on a row of their own.
@@ -1264,6 +1264,45 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 
 - **WHEN** the character has no favourites
 - **THEN** the workshop draws no Favourites shelf
+
+#### By Component
+
+- **By component**, the column row after Recently crafted (a stack of cubes), lists the recipes that use or make the components the player ticks, and its row reads how many terms are ticked.
+- On By component the column is a region named for the components, holding the Workshop row and the picker in place of the pages.
+  The picker is headed "Components" with **Untick all** while anything is ticked, then "Find a component or category", then **You own N** and **All N**.
+  Once two terms are ticked it asks **Any of these** or **All of these**, and otherwise it draws a line of guidance.
+  Beneath are **Close all** (or **Open all**) and one compact, checkable tree of category, subcategory and component, with one Tab stop and the arrow keys.
+  A component row draws its picture, how many recipes under the page's search and filters use or make it, and how many the character holds ("None" when none), each read in words.
+  A category row reads how many of its components it ticks.
+- A ticked category is one term, met by any of its members.
+  Ticked while You own is chosen, it holds only the owned members.
+  Unticking one component inside it leaves the category ticked without that component, and the category reads as part-ticked (mixed).
+  A category is read as ticked only when one category term covers all its components.
+- In Any of these a recipe is listed when it uses or makes a ticked term.
+  In All of these it is listed only when it uses every term, and making a component does not count.
+- A recipe uses a component when it names it, and also when the component meets one of its tag or essence requirements, such as "any runic item".
+  A row names the ticked components a recipe uses without claiming how many, since a tag or essence requirement gives no amount of its own.
+- You own shows the held components and those ticked, unless the search has text, which is matched against a component's name and its category's path.
+  While nothing matches, or nothing is owned, the picker says so in place of the tree.
+- The page is headed "Every component" with nothing ticked, the term's name with one, and "Chosen components" with more.
+  It has the search, the All, Craftable and Almost tabs, Filters and Sort of the other scope pages, and each term as a removable tag beside the filters' tags.
+  Its Automatic grouping heads recipes by what they have of the terms, such as "Uses it", "Makes it" and "Uses 2 of 3", and each row names the ticked components it uses and makes.
+- With nothing ticked the page lists every recipe the library lists, undiscovered ones included.
+  An undiscovered recipe matches no term and is never counted under a component, so nothing hints at what it uses.
+- The ticks last as the library's category ticks do and start over for another character.
+  Untick all hands focus to the picker's heading, and Close all and a removed tag keep focus on the page.
+- At a content width of 960px or less the picker is in the drawer, opened from a **Components** button.
+- The terms, their matching and the tree's shape are one model (`componentTerms`), built once per listing, so the library's filters can name a component the same way.
+
+##### Scenario: A ticked category less one component
+
+- **WHEN** the player ticks Creature parts and then unticks Beeswax inside it
+- **THEN** Creature parts reads as part-ticked and the page lists the recipes that use any other Creature part
+
+##### Scenario: An undiscovered recipe is not hinted at
+
+- **WHEN** an undiscovered recipe uses Beeswax and the player ticks Beeswax
+- **THEN** the page does not list that recipe and Beeswax's recipe count does not include it
 
 #### Recipe Detail
 
@@ -1600,7 +1639,7 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   The column holds the pages and, while the recipe library is open, the recipe filters.
   The main page is the workshop, the recipe library, a scope page or the shopping list.
   There is no right-hand column.
-- The column's pages are **Workshop** (a house), **Favourites**, **Shopping list**, **Newly learned** (a scroll) and **Recently crafted** (a clock with a turning arrow), in that order, drawn as the shared navigation's labelled rows with the current page marked.
+- The column's pages are **Workshop** (a house), **Favourites**, **Shopping list**, **Newly learned** (a scroll), **Recently crafted** (a clock with a turning arrow) and **By component** (a stack of cubes), in that order, drawn as the shared navigation's labelled rows with the current page marked.
   The Favourites, shopping, Newly learned and Recently crafted rows show how many recipes they hold.
   Search results has no row of its own and keeps Workshop marked.
 - Under the pages, a **Recipe library** section is headed "Craftable / all" and holds **All recipes**, then, when the listing has more than one crafting system, one row per system with its picture (a glyph when it has none).

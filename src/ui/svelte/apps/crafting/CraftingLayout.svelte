@@ -9,6 +9,7 @@
   | --- | --- | --- | --- |
   | `element` | bindable element | `null` | the layout's root, for the view's focus and Escape helpers |
   | `showPane` | boolean | `false` | whether the details pane is drawn |
+  | `browseIcon` | string | `''` | the drawer button's glyph in place of the one its label implies |
   | `browseLabel` | string | `''` | what the drawer button reads in place of "Browse", such as "Filters, 2 ticked" on the recipe library, whose column holds its filters |
   | `onkeydown` | function | `null` | the view's own key handler, run after the drawer has had its Escape |
   | `bleed` | boolean | `false` | the page runs to the top bar and the bottom edge and insets itself, so what scrolls slides under them; its Browse button is then the page's own, drawn where it places the `browse` snippet |
@@ -37,6 +38,7 @@
     showPane = false,
     bleed = false,
     browseLabel = '',
+    browseIcon = '',
     onkeydown = null,
     column,
     page,
@@ -104,7 +106,7 @@
     <Button
       bind:element={browse}
       role="ghost"
-      icon={browseLabel ? 'fas fa-sliders' : 'fas fa-bars'}
+      icon={browseIcon || (browseLabel ? 'fas fa-sliders' : 'fas fa-bars')}
       aria-expanded={drawerShown}
       data-crafting-browse=""
       onclick={openDrawer}

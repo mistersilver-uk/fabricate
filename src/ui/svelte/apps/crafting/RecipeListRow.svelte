@@ -19,6 +19,8 @@
   not drawn, and under a category heading the filing names only the child category, or nothing.
   Under a system heading a general or uncategorised row names nothing, since the heading is its filing.
 
+  A `note`, such as the ticked components a recipe uses, follows the status on the meta line.
+
   While a time filter is on (`showTime`) the meta line ends with the recipe's time to make, never
   for a redacted row.
 
@@ -61,6 +63,7 @@
     remove = null,
     gone = false,
     filedIn = null,
+    note = '',
   } = $props();
 
   const id = $derived(String(recipe?.id ?? ''));
@@ -111,6 +114,7 @@
     [
       name,
       gone ? localize('FABRICATE.App.Crafting.Scope.Gone') : statusLabel,
+      note,
       newLabel,
       newHint,
       filed,
@@ -170,6 +174,9 @@
       >
         {statusLabel}
       </Chip>
+      {#if note}
+        <span class="crafting-recipe-row-note" data-recipe-note title={note}>{note}</span>
+      {/if}
       <span class="crafting-recipe-row-filed" data-recipe-filed title={filed} hidden={!filed}>
         {#if underHeading}{:else if systemImg}
           <img
@@ -302,6 +309,17 @@
   }
 
   /* One line that never wraps: the text gives up width first and ends in an ellipsis. */
+  /* What the row has of the ticked components gives way after the filing and before the status. */
+  .crafting-recipe-row-note {
+    flex: 0 1000 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 11px;
+    color: var(--fab-text-secondary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .crafting-recipe-row-filed {
     flex: 0 100000 auto;
     display: flex;

@@ -466,6 +466,16 @@ export const IMPLIED_MODULES = Object.freeze(
       'src/ui/svelte/apps/crafting/RecipeGroupList.svelte',
       ['src/ui/svelte/apps/crafting/recipeListWindow.js'],
     ],
+    // By component's column: its three-level tree of the listing's components, and its terms.
+    [
+      'src/ui/svelte/apps/crafting/CraftingColumn.svelte',
+      [
+        'src/ui/svelte/apps/crafting/ByComponentColumn.svelte',
+        'src/ui/model/componentTerms.js',
+        `${COMPONENTS}/SearchField.svelte`,
+        `${COMPONENTS}/SegmentedControl.svelte`,
+      ],
+    ],
     // The recipe filters' category tree: one tree table per crafting system, folding under a card.
     [
       'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
