@@ -244,6 +244,8 @@ export const RECIPE_RAW = [
   'src/systems/countCheck.js',
   'src/systems/countCheckRoll.js',
   'src/systems/countDisplayEvidence.js',
+  'src/systems/groupCheck/settleGroupRoll.js',
+  'src/systems/groupCheck/forcedDisadvantage.js',
   'src/systems/countEvaluation.js',
   'src/systems/countRoll.js',
   'src/systems/countTriggerReach.js',

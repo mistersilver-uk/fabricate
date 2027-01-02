@@ -33,6 +33,7 @@ import {
   settledPoolDice,
 } from './countEvaluation.js';
 import { CountRollRefusal, findCountRoll } from './countRoll.js';
+import { settleGroupRolled } from './groupCheck/settleGroupRoll.js';
 
 const NO_ENGINE = { engine: false, total: 0, diceGroups: [], resolvedFormula: null };
 
@@ -44,6 +45,11 @@ const NO_ENGINE = { engine: false, total: 0, diceGroups: [], resolvedFormula: nu
  * Bought dice are read before the decision and spent just before the main Roll.
  */
 export async function evaluateCountCheckRoll(actor, options = {}) {
+  if (options?.group) {
+    const roll = (next) => evaluateCountCheckRoll(actor, { ...next, group: null });
+    const { group, evaluation } = options;
+    return settleGroupRolled({ group, evaluation, formula: '', options, actor, roll });
+  }
   const Roll = globalThis.Roll;
   if (typeof Roll !== 'function') return NO_ENGINE;
   const { evaluation, thresholdMode } = options;
