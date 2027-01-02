@@ -85,6 +85,7 @@ import {
 import { createListingLoad } from './browseListing.svelte.js';
 import { createFavouriteRecipes } from './favouriteRecipes.svelte.js';
 import { createPlayerResultOrder } from './playerResultOrder.svelte.js';
+import { createRecipeArrangement } from './recipeArrangement.svelte.js';
 import { createRecipeScope } from './recipeScope.svelte.js';
 
 // ratchet-exempt(file-size): see the file's first line.
@@ -115,13 +116,10 @@ export function createCraftingStore({ services } = {}) {
   // resolver's suggestion, and a key mapping to `{}` is an emptied pool sent as exactly that.
   // Reading the value cannot tell them apart, since a zeroed carrier leaves `{}` behind.
   let selectedEssenceAllocation = $state({});
-  // The chooser the player last opened, as `${scopeKey}:${slotId}`. Stored raw and
-  // RE-VALIDATED on read (see `openSlotId`): a bare sticky key opens a stale — or
-  // absent — chooser the moment the set, step or recipe changes.
+  // The chooser last opened, `${scopeKey}:${slotId}`, stored raw and re-validated on read (see
+  // `openSlotId`): a sticky key would open a stale chooser once the set, step or recipe moves.
   let activeSlotKey = $state(null);
-  // The requirement rail's OWN live region. Deliberately not `orderAnnouncement`: a
-  // progressive recipe renders both a stage list and a rail, so one shared field
-  // would have the two surfaces overwrite each other's announcements.
+  // The rail's own live region: a progressive recipe's stage list speaks in `orderAnnouncement`.
   let slotAnnouncement = $state('');
   let shoppingEntries = $state([]);
   let craftInFlight = $state(false);
@@ -153,6 +151,7 @@ export function createCraftingStore({ services } = {}) {
   let screen = $state('workshop');
   let listEpoch = $state(0);
   let renderedRows = $state(0);
+  const arrangement = createRecipeArrangement({ onChange: () => resetList() });
 
   /** Resolve the current component-source actor ids, preferring the sibling store. */
   function currentSourceIds() {
@@ -902,6 +901,7 @@ export function createCraftingStore({ services } = {}) {
     setCategoryFilter,
     toggleFavourite: favourites.toggle,
     favourites,
+    arrangement,
     /** The view of the open scope page: each scope keeps its own. */
     get scope() {
       return scopeOf(screen);
