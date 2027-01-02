@@ -123,10 +123,10 @@ describe('the header’s settings', () => {
     assert.equal(rolled.awardCountFormula, '1d3');
     assert.equal(Object.hasOwn(rolled, 'awardCount'), false);
     assert.equal(withCount(rolled, { quantityFormula: undefined }).awardCount, 2, 'Fixed restores');
-    assert.equal(
-      Object.hasOwn(withCount(rolled, { quantityFormula: ' ' }), 'awardCountFormula'),
-      false
-    );
+    // Break: drop a blank count, and a Rolled count turns Fixed unseen instead of blocking Save.
+    const blank = withCount(rolled, { quantityFormula: ' ' });
+    assert.equal(blank.awardCountFormula, ' ');
+    assert.equal(groupProblems({ ...blank, alternatives: [{}, {}] }).includes('count'), true);
   });
 
   it('repeats and the selection are written only while set', () => {

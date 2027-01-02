@@ -98,8 +98,8 @@ A result recovers a fixed number or a rolled one.
 Choose **Fixed** for the same number every time, or **Rolled** and type a dice expression such as `1d4+1`.
 Adding a component a set already yields raises that row's amount by one, unless the row is rolled, in which case it adds a new row.
 
-Fabricate marks an expression that cannot be rolled or can never come out above zero.
-While salvage is on for the component, you cannot save it until you fix the row.
+Fabricate marks an expression that cannot be rolled or can never come out above zero, and a **Rolled** amount with nothing typed.
+While salvage is on for the component, you cannot save it until you fix the row; with salvage off it saves, and the empty roll is kept as the fixed amount.
 
 ### What each mode asks for
 

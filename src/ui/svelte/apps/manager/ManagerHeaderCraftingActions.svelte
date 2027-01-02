@@ -19,6 +19,7 @@
   import Button from '../../components/Button.svelte';
   import ComponentEditorHeader from './component/ComponentEditorHeader.svelte';
   import IterativeHeaderActions from './iterative/IterativeHeaderActions.svelte';
+  import { rollMissingText } from '../../../../utils/blankRoll.js';
 
   let {
     text = () => '',
@@ -31,6 +32,7 @@
     recipeEditSaving = false,
     recipeEditSaveLabel = () => '',
     canSaveRecipeEdit = false,
+    recipeRollHeld = false,
     selectedRecipeId = '',
     backToRecipesBrowse = () => {},
     deleteRecipeFromEdit = () => {},
@@ -47,6 +49,7 @@
     componentEditSaving = false,
     componentEditSaveLabel = () => '',
     canSaveComponentEdit = false,
+    componentRollHeld = false,
     backToComponentsBrowse = () => {},
     checksDirty = false,
     checksSaving = false,
@@ -88,7 +91,15 @@
     <i class="fas fa-trash" aria-hidden="true"></i>
     <span>{text('FABRICATE.Admin.Manager.Recipe.Delete', 'Delete recipe')}</span>
   </Button>
-  <Button role="primary" size="38" onclick={saveRecipeDraft} disabled={!canSaveRecipeEdit}>
+  <!-- A roll left blank keeps Save readable and says why; any other reason disables it. -->
+  <Button
+    role="primary"
+    size="38"
+    onclick={saveRecipeDraft}
+    disabled={!canSaveRecipeEdit && !recipeRollHeld}
+    unavailable={recipeRollHeld}
+    description={recipeRollHeld ? rollMissingText(text) : ''}
+  >
     <i class={recipeEditSaving ? 'fas fa-spinner fa-spin' : 'fas fa-save'} aria-hidden="true"></i>
     <span>{recipeEditSaveLabel()}</span>
   </Button>
@@ -159,6 +170,7 @@
     dirty={componentEditCombinedDirty}
     saving={componentEditSaving}
     canSave={canSaveComponentEdit}
+    unavailableReason={componentRollHeld ? rollMissingText(text) : ''}
     formId="manager-component-edit-form"
     dirtyLabel={text('FABRICATE.Admin.Manager.Component.Dirty', 'Unsaved')}
     backLabel={text('FABRICATE.Admin.Manager.Component.Back', 'Back')}

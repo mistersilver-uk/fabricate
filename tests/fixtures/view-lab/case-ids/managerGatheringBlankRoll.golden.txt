@@ -1,0 +1,8 @@
+manager-gathering-task-blank-roll-row-1280
+manager-gathering-task-blank-roll-row-1000
+manager-gathering-task-blank-roll-row-640
+manager-gathering-task-blank-roll-validation-1280
+manager-gathering-task-blank-roll-validation-1000
+manager-gathering-task-blank-roll-validation-640
+manager-recipe-edit-blank-roll-640
+manager-component-edit-blank-roll-640

@@ -109,7 +109,7 @@ import {
 } from './adminStoreInternals.js';
 import { createEnvironmentDraftSection } from './adminEnvironmentDraftSection.js';
 import { createToolDraftSection } from './adminToolDraftSection.js';
-import { taskResultSetErrors } from './adminGatheringResultValidation.js';
+import { taskResultErrors } from './adminGatheringResultValidation.js';
 import { createCurrencySection, emptyWorldCurrencyState } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
 import { componentDeleteDialogContent } from './componentDeleteDialogCopy.js';

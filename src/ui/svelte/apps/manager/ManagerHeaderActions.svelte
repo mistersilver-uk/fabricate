@@ -73,6 +73,7 @@
     recipeEditSaving = false,
     recipeEditSaveLabel = () => '',
     canSaveRecipeEdit = false,
+    recipeRollHeld = false,
     selectedRecipeId = '',
     backToRecipesBrowse = () => {},
     deleteRecipeFromEdit = () => {},
@@ -89,6 +90,7 @@
     componentEditSaving = false,
     componentEditSaveLabel = () => '',
     canSaveComponentEdit = false,
+    componentRollHeld = false,
     backToComponentsBrowse = () => {},
     checksDirty = false,
     checksSaving = false,
@@ -288,6 +290,7 @@
         {recipeEditSaving}
         {recipeEditSaveLabel}
         {canSaveRecipeEdit}
+        {recipeRollHeld}
         {selectedRecipeId}
         {backToRecipesBrowse}
         {deleteRecipeFromEdit}
@@ -304,6 +307,7 @@
         {componentEditSaving}
         {componentEditSaveLabel}
         {canSaveComponentEdit}
+        {componentRollHeld}
         {backToComponentsBrowse}
         {checksDirty}
         {checksSaving}

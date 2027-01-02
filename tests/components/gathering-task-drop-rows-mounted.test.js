@@ -147,6 +147,25 @@ describe('a d100 task’s drop rule rows', () => {
     assert.deepEqual(Object.entries(patch), [['quantityFormula', undefined]]);
   });
 
+  it('writes a blank roll when Rolled opens empty, and its row says it needs one', async () => {
+    // Break: forward nothing from an empty Rolled, and the rule saves a Fixed amount unseen.
+    const { root, calls } = await mountRows([drop('a', 'cmp-ash', 25)]);
+    const rolled = rowOf(root, 'a').querySelector(
+      ':scope [data-recipe-option-amount-mode="rolled"] input'
+    );
+    rolled.checked = true;
+    rolled.dispatchEvent(new globalThis.window.Event('change', { bubbles: true }));
+    await settle();
+    assert.deepEqual(callsOf(calls, 'update').at(-1), ['a', { quantityFormula: '' }]);
+    await harness.setProps({ task: taskOf([drop('a', 'cmp-ash', 25, { quantityFormula: '' })]) });
+    const row = rowOf(root, 'a');
+    assert.ok(row.querySelector(':scope [data-recipe-option-amount-mode="rolled"] input').checked);
+    assert.equal(
+      row.querySelector('[data-recipe-option-invalid]')?.textContent.trim(),
+      localized('FABRICATE.Admin.Manager.Recipe.AmountRollMissing')
+    );
+  });
+
   it('opens a stored expression on Rolled, and a fixed amount on its stepper', async () => {
     const { root } = await mountRows([
       drop('a', 'cmp-ash', 40, { quantity: 2, quantityFormula: '1d4 + 1' }),

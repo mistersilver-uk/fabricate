@@ -1,6 +1,7 @@
 /** The mounted contract for `CraftingSystemManagerRoot`. */
 import { after, describe } from 'node:test';
 
+import { registerBlankRollCases } from './manager-blank-roll-mounted.js';
 import { registerBulkCases } from './manager-bulk-mounted.js';
 import { registerChecksCases } from './manager-checks-mounted.js';
 import { registerComponentsCases } from './manager-components-mounted.js';
@@ -32,6 +33,7 @@ describe('CraftingSystemManager mounted behavior', () => {
   registerRecipesCases();
   registerRecipeStepsCases();
   registerComponentsCases();
+  registerBlankRollCases();
   registerEssencesCases();
   registerToolsCases();
   registerEnvironmentsCases();

@@ -102,12 +102,15 @@ describe('a Simple task’s Results tab', () => {
     assert.ok(role('failure'), 'the Failure slot');
     assert.equal(role('failure').querySelectorAll('[data-recipe-result-item]').length, 0);
     await rollRow(role('success'));
-    assert.equal(patches.length, 1);
-    assert.deepEqual(
-      patches[0].resultGroups.map((group) => [group.id, group.role]),
-      [['set-success', undefined]],
-      'only the success set is written'
-    );
+    // Opening Rolled stages a blank roll, then the typed one (#3886).
+    assert.equal(patches.length, 2);
+    for (const patch of patches) {
+      assert.deepEqual(
+        patch.resultGroups.map((group) => [group.id, group.role]),
+        [['set-success', undefined]],
+        'only the success set is written'
+      );
+    }
   });
 
   it('adds the Failure set, named as its slot, on the first pick into the empty slot', async () => {

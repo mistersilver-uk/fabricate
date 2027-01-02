@@ -1710,8 +1710,9 @@ export const CASES = Object.freeze([
     ],
   }),
   // The fixed-or-rolled amount on recipe results: the horseshoe's own row Fixed, a
-  // second rolled, a third opened on Rolled with nothing typed, and a fourth holding an unrollable
-  // expression, captured after the field loses focus so its invalid paint is the resting one.
+  // second rolled, a third opened on Rolled with nothing typed, which needs a roll and holds Save
+  // (#3886), and a fourth holding an unrollable expression, captured after the field loses focus so
+  // its invalid paint is the resting one.
   ...[
     {
       suffix: '',
@@ -1750,14 +1751,20 @@ export const CASES = Object.freeze([
         { selector: hit, scroll: true },
       ],
       expectView: 'recipe-edit',
-      // The first row Fixed, the next three on Rolled, and only the fourth marked invalid.
+      // The first row Fixed, the next three on Rolled, and the third and fourth marked invalid.
       expectSelector:
         `.manager-recipe-ingredient-set-groups:not(:has(> ${RESULT_ROW_CHILD(1)} [data-recipe-option-formula]))` +
         `:has(> ${RESULT_ROW_CHILD(2)} [data-recipe-option-formula])` +
-        `:has(> ${RESULT_ROW_CHILD(3)} [data-recipe-option-formula])` +
-        `:not(:has(> ${RESULT_ROW_CHILD(3)} [data-recipe-option-invalid]))` +
+        `:not(:has(> ${RESULT_ROW_CHILD(2)} [data-recipe-option-invalid]))` +
+        `:has(> ${RESULT_ROW_CHILD(3)} [data-recipe-option-invalid])` +
         ` > ${RESULT_ROW_CHILD(4)} [data-recipe-option-invalid]`,
       expectAttributes: [
+        // A Rolled amount with no roll holds the recipe's Save, readable and saying why.
+        {
+          selector: '.manager-header-actions .fabricate-button.is-primary',
+          name: 'aria-disabled',
+          value: 'true',
+        },
         {
           selector: `${RESULT_ROW(2)} [data-recipe-option-formula]`,
           name: 'aria-invalid',

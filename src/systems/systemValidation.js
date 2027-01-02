@@ -231,6 +231,8 @@ function collectRecipeIssues(system, recipes, systemComponents) {
       routedOutcomeTierOptions,
       progressive: mode === 'progressive',
       iterativeMode: mode === 'iterative',
+      // A blank roll is the editor's alone: stored, it loads as the fixed amount beside it.
+      stored: true,
     });
     for (const issue of recipeIssues) {
       issues.push(tagRecipeIssue(issue, projected));

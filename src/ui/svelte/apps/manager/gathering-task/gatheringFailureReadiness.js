@@ -52,7 +52,7 @@ const heldRow = (row) => ({
 function heldRows(rows, task, ties) {
   const kept = rows
     .filter((row) => !FAILURE_SET_ROWS.has(row.id))
-    .map((row) => (row.failureSet || row.setId ? heldRow(row) : row));
+    .map((row) => ((row.failureSet || row.setId) && !row.roll ? heldRow(row) : row));
   if (!holdsFailureSet(task) && ties.length === 0) return kept;
   const blocks = kept.some((row) => row.heldWhy);
   const id = blocks ? 'failureHeldBlocks' : 'failureUnread';

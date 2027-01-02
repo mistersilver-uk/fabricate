@@ -24,6 +24,8 @@
     dirty = false,
     saving = false,
     canSave = false,
+    // Why Save is held while still readable, as a blank roll holds it; empty for a plain disable.
+    unavailableReason = '',
     formId = 'manager-component-edit-form',
     dirtyLabel = '',
     backLabel = '',
@@ -50,7 +52,16 @@
   <i class="fas fa-arrow-left" aria-hidden="true"></i>
   <span>{backLabel}</span>
 </Button>
-<Button role="primary" size="38" type="submit" form={formId} {...saveHook} disabled={!canSave}>
+<Button
+  role="primary"
+  size="38"
+  type="submit"
+  form={formId}
+  {...saveHook}
+  disabled={!canSave && !unavailableReason}
+  unavailable={Boolean(unavailableReason)}
+  description={unavailableReason}
+>
   <i class={saving ? 'fas fa-spinner fa-spin' : 'fas fa-save'} aria-hidden="true"></i>
   <span>{saveLabel}</span>
 </Button>

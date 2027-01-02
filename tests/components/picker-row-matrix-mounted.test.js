@@ -298,20 +298,24 @@ describe('PickerRow: every reachable cell acts', () => {
     it(`${surface}: Fixed → Rolled writes the formula alone, and Fixed removes the key`, async () => {
       const stored = { id: 'res-1', componentId: 'c-iron', quantity: 3 };
       const start = toValue(stored);
-      const { target, changes, applied } = await mountRow(config, start);
+      const { target, applied } = await mountRow(config, start);
       assert.ok(radio(target, 'fixed').checked, 'a row with no formula starts Fixed');
       assert.ok(Boolean(target.querySelector('[data-stepper-input]')));
 
-      // Opening Rolled swaps the control in place and persists nothing.
+      // Opening Rolled swaps the control in place and forwards a blank roll, which the draft keeps
+      // so the amount never turns Fixed unseen: the caller's Save refuses it.
       radio(target, 'rolled').checked = true;
       radio(target, 'rolled').dispatchEvent(
         new globalThis.window.Event('change', { bubbles: true })
       );
       await settle();
-      assert.equal(changes.length, 0, 'an opened-but-empty Rolled field forwards nothing');
+      const opened = await applied('open');
+      assert.deepEqual(opened, { ...start, quantityFormula: '' }, 'a blank roll, not nothing');
+      assert.deepEqual(fromValue(stored, opened), { ...stored, quantityFormula: '' });
+      assert.ok(radio(target, 'rolled').checked, 'the blank still reads as Rolled');
       assert.ok(!target.querySelector('[data-stepper-input]'), 'the stepper left the slot');
-      assert.equal(target.querySelector(FORMULA).value, '');
-      assert.equal(target.querySelector(FORMULA).placeholder, '1d4+1');
+      const { value, placeholder } = target.querySelector(FORMULA);
+      assert.deepEqual([value, placeholder], ['', localized(`${R}.RolledAmountPlaceholder`)]);
 
       await type(target.querySelector(FORMULA), '1d4+1');
       const rolled = await applied('type');
@@ -471,7 +475,7 @@ describe('PickerRow: the amount toggle is one named radio group', () => {
     rolled.checked = true;
     rolled.dispatchEvent(new globalThis.window.Event('change', { bubbles: true }));
     await settle();
-    assert.equal(changes.length, 0);
+    assert.equal(changes.length, 1, 'the blank roll');
     assert.ok(target.ownerDocument.activeElement === rolled, 'focus stayed on the radio');
     const slot = (node) => {
       if (node.matches('[role="radiogroup"]')) return 'toggle';

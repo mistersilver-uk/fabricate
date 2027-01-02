@@ -128,6 +128,7 @@ A rule's amount is **Fixed** or **Rolled**.
 3. Save the task.
 
 The row says when an expression cannot be rolled, or can never total more than zero.
+A rule set to **Rolled** with nothing typed says **A rolled amount needs a roll.**, and **Validation** lists it as blocking until you type a roll or choose **Fixed**.
 A total of zero awards nothing for that attempt.
 Choosing **Fixed** removes the expression, and the rule awards its set number again.
 See [Expressions]({% link expressions.md %}) for what an expression can use.
@@ -229,6 +230,7 @@ Choose **Add result set**, choose **Assign** on it and pick the outcomes it awar
 A set's name is optional; an unnamed set is shown as **Result set 1**, **Result set 2** and so on.
 Each result has a component and an amount, and the amount can be **Fixed** or **Rolled**.
 See [Result Amounts]({% link crafting/recipes/index.md %}#result-amounts-fixed-or-rolled) for how a rolled amount is written and checked.
+A **Rolled** amount with nothing typed blocks saving the task, and **Validation** lists it on its set.
 
 ### What players get
 

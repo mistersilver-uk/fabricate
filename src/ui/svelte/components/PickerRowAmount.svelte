@@ -17,10 +17,13 @@
 
   Callbacks:
   - `onChange(patch)` — `{ quantity }` from the stepper, or `{ quantityFormula }` from the toggle and
-    the expression; Fixed sends `undefined`, which the adapters turn into an absent key.
+    the expression; Fixed sends `undefined`, which the adapters turn into an absent key, and Rolled
+    with nothing typed sends `''`, which the adapters keep so the caller's Save refuses it.
 
   Invariants:
-  - Rolled never writes `quantity`, and opening Rolled with nothing typed writes nothing; the same holds for Formula.
+  - Rolled never writes `quantity`. Opening Rolled with nothing typed writes `''`, and a stored `''`
+    draws Rolled with its field empty, so a Rolled amount without a roll never reads as Fixed.
+    Opening Formula with nothing typed writes nothing.
   - The typed expression is kept here across Rolled → Fixed → Rolled, so switching back restores it.
   - That Fixed | Rolled state is per component instance, so a `rollable` caller keys its rows by
     stable entry identity.
@@ -72,12 +75,19 @@
       )
   );
   const problem = $derived(invalid || (signed && verbatim === 0 ? zeroWord : ''));
+  // Marked as an example, so an empty field left invalid never reads as a roll already typed.
+  const examplePlaceholder = localizeOr(
+    'FABRICATE.Admin.Manager.Recipe.RolledAmountPlaceholder',
+    'e.g. 1d4+1'
+  );
   const stored = $derived(typeof value?.quantityFormula === 'string' ? value.quantityFormula : '');
 
   // Whether the GM has opened Rolled on this row, and what they last typed into it.
   let opened = $state(false);
   let typed = $state('');
-  const rolled = $derived(togglable && (stored.trim() !== '' || opened));
+  // A Rolled amount's blank roll is still Rolled; a Formula amount's blank is none.
+  const kept = $derived(!formula && typeof value?.quantityFormula === 'string');
+  const rolled = $derived(togglable && (kept || stored.trim() !== '' || opened));
 
   function setMode(mode) {
     if (mode === 'fixed') {
@@ -87,7 +97,7 @@
       return;
     }
     opened = true;
-    if (typed.trim() !== '') onChange({ quantityFormula: typed });
+    if (typed.trim() !== '' || !formula) onChange({ quantityFormula: typed });
   }
 
   function writeFormula(raw) {
@@ -190,7 +200,7 @@
 {#snippet rolledField()}
   <RollDataExpressionInput
     value={stored}
-    placeholder="1d4+1"
+    placeholder={examplePlaceholder}
     {disabled}
     data-recipe-option-formula=""
     ariaLabel={amount.formulaAriaLabel ||
@@ -229,7 +239,7 @@
       <div class="fab-picker-row-amount-field">
         <RollDataExpressionInput
           value={stored}
-          placeholder={formula.placeholder ?? '1d4+1'}
+          placeholder={formula.placeholder ?? examplePlaceholder}
           resolve={formula.resolve}
           unresolvedLabel={formula.unresolvedLabel}
           tokens={formula.tokens}

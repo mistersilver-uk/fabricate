@@ -144,3 +144,48 @@ test('a Progressive task holding two result sets cannot be saved: the runtime re
     delete COMPONENTS[0].difficulty;
   }
 });
+
+// A Rolled amount left without a roll: the editor's draft keeps the blank, and Save refuses it.
+const ROLL_MISSING = 'FABRICATE.Admin.Manager.Recipe.AmountRollMissing';
+const blankRollErrors = async (slice, edit) => {
+  const store = await openStore({ slice });
+  const task = get(store.viewState).gatheringConfig.systems.sys1.tasks[0];
+  const { valid, errors } = store.validateGatheringLibraryTask(edit(structuredClone(task)));
+  return Object.assign(errors, { valid });
+};
+
+test('a draft whose Rolled amount has no roll cannot be saved, on a drop row or a result set', async () => {
+  // Break: drop the blank-roll check, and Save takes a Rolled amount with no roll as Fixed.
+  const onDrop = await blankRollErrors({ resolutionMode: 'd100' }, (task) => {
+    task.dropRows[0].quantityFormula = '';
+    return task;
+  });
+  const onResult = await blankRollErrors({ resolutionMode: 'routed' }, (task) => {
+    task.resultGroups[0].results[0].quantityFormula = ' ';
+    return task;
+  });
+  const onCount = await blankRollErrors({ resolutionMode: 'routed' }, (task) => {
+    task.resultGroups[0].results[0] = {
+      id: 'g',
+      kind: 'choiceGroup',
+      chooser: 'playerChooses',
+      awardStrategy: 'upTo',
+      awardCountFormula: '',
+      alternatives: [STEP('a', 'coal'), STEP('b', 'ingot')],
+    };
+    return task;
+  });
+  for (const errors of [onDrop, onResult, onCount]) {
+    assert.equal(errors.filter((error) => error.includes(ROLL_MISSING)).length, 1);
+    assert.equal(errors.valid, false, 'the header Save reads valid');
+  }
+});
+
+test('a draft whose rolls are all typed or Fixed raises no missing-roll error', async () => {
+  // Break: read any roll key as blank, and a typed roll blocks Save.
+  const errors = await blankRollErrors({ resolutionMode: 'd100' }, (task) => {
+    task.dropRows[0].quantityFormula = '1d4';
+    return task;
+  });
+  assert.equal(errors.filter((error) => error.includes(ROLL_MISSING)).length, 0);
+});

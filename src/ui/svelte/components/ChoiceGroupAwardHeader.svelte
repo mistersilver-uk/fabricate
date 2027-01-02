@@ -43,6 +43,8 @@
     withSelection,
     withStrategy,
   } from './resultGroupEdits.js';
+  import { rollMissing } from '../../../utils/blankRoll.js';
+  import { rollMissingText } from '../../../utils/blankRoll.js';
   import { formulaFloorProblem } from './resultRows.js';
 
   const localizeOr = localizeOrWith(getContext(APP_LOCALIZER));
@@ -174,7 +176,12 @@
     const problem = formulaFloorProblem(formula);
     return problem ? localizeOr(...words[problem]) : '';
   };
-  const countInvalid = $derived(floorText(group?.awardCountFormula, FLOOR_WORDS.count));
+  // A Rolled count left without a roll blocks Save, as a Rolled amount does.
+  const countInvalid = $derived(
+    rollMissing(group?.awardCountFormula)
+      ? rollMissingText(localizeOr)
+      : floorText(group?.awardCountFormula, FLOOR_WORDS.count)
+  );
   const selectionInvalid = $derived(floorText(group?.selectionFormula, FLOOR_WORDS.selection));
 </script>
 

@@ -131,9 +131,10 @@ describe('a salvage result’s rolled amount through the admin store', () => {
     assert.deepEqual(persisted(), { ...saved, category: 'metal' });
   });
 
-  it('Rolled opened and left empty saves no formula key', async () => {
+  it('Rolled left empty keeps its blank in the draft, which the store saves as no key', async () => {
+    // Break: drop the blank in the draft, and a Rolled amount turns Fixed unseen.
     const blank = editedSalvage({ quantityFormula: '' });
-    assert.equal(Object.hasOwn(blank.resultGroups[0].results[0], 'quantityFormula'), false);
+    assert.equal(blank.resultGroups[0].results[0].quantityFormula, '');
     assert.equal(await store.updateComponent('ore', { salvage: blank }), true);
     assert.equal(Object.hasOwn(savedResult(), 'quantityFormula'), false);
   });

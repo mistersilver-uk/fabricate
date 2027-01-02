@@ -6,6 +6,7 @@
   import { isGameMaster, localize, notifyInfo, notifyWarn } from '../../util/foundryBridge.js';
   import { announceAfterFocusMove } from '../../util/announceAfterFocus.js';
   import { permitsFailureResults } from '../../../../utils/failureResultPolicy.js';
+  import { holdsBlankRoll, salvageRollHeld } from '../../../../utils/blankRoll.js';
   import {
     routedTierOptionsForPolicy,
     routedOutcomeTierNamesForPolicy,
@@ -943,11 +944,13 @@
     if (essenceBulk.ids.size === 0) essenceBulkDraft = createEssenceBulkDraft();
     essenceBulkDeleteArmed = false;
   });
+  const recipeRollHeld = $derived(holdsBlankRoll(recipeDraft));
+  const componentRollHeld = $derived(salvageRollHeld(componentEditDraft?.updates?.salvage));
   const canSaveComponentEdit = $derived(
-    componentEditCombinedDirty === true && componentEditSaving !== true
+    componentEditCombinedDirty === true && componentEditSaving !== true && !componentRollHeld
   );
   const canSaveRecipeEdit = $derived(
-    recipeEditDirty === true && Boolean(recipeDraft?.name?.trim()) && recipeEditSaving !== true
+    recipeEditDirty && !recipeEditSaving && !recipeRollHeld && Boolean(recipeDraft?.name?.trim())
   );
   const recipeItemDefinitions = $derived(selectedSystem?.recipeItemDefinitions || []);
   const componentForEdit = $derived(
@@ -2126,10 +2129,7 @@
       confirm: () => store.confirmDiscardDirtyRecipeDraft?.(),
       finish: async (action) => {
         if (action === 'cancel' || action === false) return false;
-        if (action === 'save') {
-          const saved = await saveRecipeDraft();
-          return saved !== false;
-        }
+        if (action === 'save') return (await saveRecipeDraft()) !== false;
         // Discard: roll the draft back to the last-persisted baseline so the dirty flag clears.
         recipeDraft = cloneRecipeDraft(recipeDraftBaseline);
         return true;
@@ -2141,10 +2141,7 @@
       confirm: () => store.confirmDiscardDirtyRecipeItemDraft?.(),
       finish: async (action) => {
         if (action === 'cancel' || action === false) return false;
-        if (action === 'save') {
-          const saved = await recipeItem.saveRecipeItemDraft();
-          return saved !== false;
-        }
+        if (action === 'save') return (await recipeItem.saveRecipeItemDraft()) !== false;
         recipeItem.discard();
         return true;
       },
@@ -2544,8 +2541,8 @@
   // Commit the staged draft in a single updateRecipe call. allowIncomplete keeps a shell's empty
   // ingredients/results from blocking the save.
   async function saveRecipeDraft() {
-    if (recipeEditSaving) return false;
-    if (!recipeDraft?.id) return false;
+    // A Rolled amount or count left without a roll refuses every Save, the leave prompt's too.
+    if (recipeEditSaving || !recipeDraft?.id || recipeRollHeld) return false;
     recipeEditSaving = true;
     recipeSaveFailed = false;
     try {
@@ -2746,7 +2743,7 @@
   }
 
   async function saveComponentEdit(itemId, updates, { baseline } = {}) {
-    if (componentEditSaving || !itemId) return false;
+    if (componentEditSaving || !itemId || salvageRollHeld(updates?.salvage)) return false;
     componentEditSaving = true;
     try {
       // Fold the staged progressive-difficulty value into the same update so it
@@ -3770,6 +3767,7 @@
     {recipeEditSaving}
     {recipeEditSaveLabel}
     {canSaveRecipeEdit}
+    {recipeRollHeld}
     {selectedRecipeId}
     {deleteRecipeFromEdit}
     {saveRecipeDraft}
@@ -3784,6 +3782,7 @@
     {componentEditSaving}
     {componentEditSaveLabel}
     {canSaveComponentEdit}
+    {componentRollHeld}
     checksDirty={checks.checksDirty}
     checksSaving={checks.checksSaving}
     saveChecks={checks.saveChecks}

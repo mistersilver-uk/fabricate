@@ -69,6 +69,12 @@ const FAILING = {
     salvage: salvage([]),
     said: spoken(localized(`${COMP}.SalvageEditor.Title`)),
   },
+  // A Rolled amount left without a roll (#3886), which lands on the same result editor.
+  salvageRolls: {
+    mode: 'routed',
+    salvage: salvage([{ ...KNOWN, quantityFormula: '' }]),
+    said: spoken(localized(`${COMP}.SalvageEditor.Title`)),
+  },
   salvageResultRules: {
     mode: 'routed',
     salvage: salvage([GONE]),

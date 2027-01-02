@@ -25,6 +25,7 @@ import {
   HELD_FAILURE_TARGET,
   holdsFailureSet,
 } from './gatheringFailureReadiness.js';
+import { gatheringRollRows, rollCopy } from './gatheringRollReadiness.js';
 import { routedEmptyAssignments, routedTierProblems } from './gatheringRoutedResultsModel.js';
 import { biomeTermCopy, biomeTermRows } from './gatheringTaskBiomeTerms.js';
 import { currencyCopy, currencyRows } from './gatheringTaskCurrencyRows.js';
@@ -272,9 +273,11 @@ export function gatheringTaskReadiness({
   const overviewErrors = [...nameErrors, ...durationErrors];
   // A Routed outcome Save refuses is drawn as its own row, naming the outcomes, not as a message.
   const drawsRoutedRows = mode === 'routed' && gatheringRoutedTiers(gatheringCheck).length > 0;
+  // A roll left blank is drawn on its rule or set, as its own row, not as the store's sentence.
+  const rollRows = gatheringRollRows(task, text, dropRuleTarget);
+  const drawn = new Set([...overviewErrors, ...rollRows.map((row) => row.message)]);
   const resultErrors = messages(validation?.errors).filter(
-    (error) =>
-      !overviewErrors.includes(error) && !(drawsRoutedRows && ROUTED_TIER_FINDING.test(error))
+    (error) => !drawn.has(error) && !(drawsRoutedRows && ROUTED_TIER_FINDING.test(error))
   );
   const dropRows = Array.isArray(task?.dropRows) ? task.dropRows : [];
 
@@ -283,6 +286,7 @@ export function gatheringTaskReadiness({
       ? { id: 'name', group: 'overview', status: 'block', message: nameError }
       : { id: 'name', group: 'overview', status: 'pass' },
     ...resultErrorRows(task, resultErrors),
+    ...rollRows,
   ];
   if (switchedOff) rows.push({ id: 'switchedOff', group: 'overview', status: 'warn' });
   rows.push(...checkTierRow(task, mode, checkConfig), ...biomeTermRows(task, mode, checkConfig));
@@ -297,7 +301,10 @@ export function gatheringTaskReadiness({
   // Without the library the editor reads, no reference can be judged.
   if (Array.isArray(toolLibrary)) rows.push(...toolRows(task, toolLibrary));
   rows.push(...consumedRows(task, consumedCatalogue));
-  if (resultErrors.length === 0 && (RESULT_MODES.has(mode) || resolvesWithoutRoll(mode))) {
+  if (
+    resultErrors.length + rollRows.length === 0 &&
+    (RESULT_MODES.has(mode) || resolvesWithoutRoll(mode))
+  ) {
     rows.push({ id: 'results', group: 'results', status: 'pass' });
   }
   if (mode === 'routed') {
@@ -526,6 +533,7 @@ function copyFor(text, mode) {
             'The result sets are incomplete'
           ),
     ],
+    ...rollCopy(text),
     routedTiers: [
       text(
         'FABRICATE.Admin.Manager.Environment.Tasks.Validation.RoutedTiersPass',

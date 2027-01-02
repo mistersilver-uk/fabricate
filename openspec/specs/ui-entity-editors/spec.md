@@ -383,8 +383,14 @@ A currency row, on either side, draws its unit's abbreviation, where the unit ha
 
 - **A result's amount is fixed or rolled.**
 Rolled swaps the stepper for a roll expression in the same slot, at the same width and height, so the toggle moves nothing else in the row; Fixed removes the expression from the result and keeps its quantity, and switching back restores what was typed.
-Opening Rolled and typing nothing writes nothing.
-The expression's placeholder is a dice expression and names no roll-data path, and its hint says a missing character value counts as 0.
+Opening Rolled and typing nothing writes a blank roll, and clearing what was typed leaves one; the draft keeps it, and the row stays on Rolled, because a Rolled amount with no roll never turns into a fixed amount unseen.
+Such a row is marked invalid with "A rolled amount needs a roll." on a line of its own, and its editor's Save refuses the draft until a roll is typed or the row is set to Fixed, the leave prompt's Save included.
+The recipe editor's and the component editor's header Save are unavailable, described by the same words; the recipe editor's Validation tab lists a Results finding on each result set holding one, and the component editor's a Salvage finding.
+A gathering task's Save is blocked by a row on its Validation tab in the same words: under Drops on a drop rule holding one, and on a result set holding one under Results, or under Failure for a d100 Failure set.
+This holds on every amount that offers Rolled: recipe results, gathering result sets, d100 drop rules, salvage results and a choice group's up-to N.
+A component's salvage results refuse the save only while its salvage is on; switched off, they are never awarded, so the draft saves and the blank is stored as the fixed amount beside it.
+Stored data is not touched: a blank roll an import or an older world holds loads as the fixed amount stored beside it, as before, and a blank roll sent to the save without the editor saves as that fixed amount.
+The expression's placeholder is a dice expression marked as an example, "e.g. 1d4+1", so an empty field never reads as a roll already typed; it names no roll-data path, and its hint says a missing character value counts as 0.
 An expression that cannot be rolled, or can never award a positive amount, is marked invalid on the row with its reason on a line of its own, and the save refuses it.
 - **A flat result row names its subject and cannot clear it.**
 Its name field has no clear: a flat result is re-pointed by removing it and adding another, while a progressive stage swaps its component in place so that it keeps its position in the order.
@@ -519,7 +525,7 @@ A gathering Progressive step, a d100 drop row, a salvage result and a progressiv
 The group's header is one `role="group"` described by its help line, and its first line reads left to right as one sentence:
 
 - How many it awards: a `Select` offering **Any one of** and **Up to N of**; up to N opens on a fixed N of two.
-- N, under up to N only: the amount slot's Fixed | Rolled control, a fixed N held at two or more, and a rolled N exactly one expression in its place.
+- N, under up to N only: the amount slot's Fixed | Rolled control, a fixed N held at two or more, and a rolled N exactly one expression in its place; a rolled N with no roll is held as the amount slot holds one, and counts as the group's missing N.
 - Repeats, under up to N by roll only: a quiet status button naming its own state, **Unique** or **Repeats allowed**, after a `···` mark — 26px, on no edge, in secondary ink at 10.5px/500 — defaulting to unique, its slot as wide as its wider word, the shorter word starting where the wider one does so the mark stays one gap from either.
 - Who chooses: a segmented control, **Player chooses** | **Rolled**, which moves whole to its own line where the box is too narrow for one.
 

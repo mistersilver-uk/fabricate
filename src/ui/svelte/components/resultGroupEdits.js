@@ -136,10 +136,12 @@ export function withStrategy(group, strategy) {
  */
 export function withCount(group, patch) {
   const { awardCount, awardCountFormula: _f, ...rest } = group;
+  // Fixed is `undefined`; a blank roll is kept while Rolled, so it blocks Save rather than turn
+  // into a fixed count.
   if (Object.hasOwn(patch, 'quantityFormula')) {
-    return blank(patch.quantityFormula)
-      ? { ...rest, awardCount: awardCount ?? MIN_AWARD_COUNT }
-      : { ...rest, awardCountFormula: patch.quantityFormula };
+    return typeof patch.quantityFormula === 'string'
+      ? { ...rest, awardCountFormula: patch.quantityFormula }
+      : { ...rest, awardCount: awardCount ?? MIN_AWARD_COUNT };
   }
   const typed = Math.round(Number(patch.quantity));
   return { ...rest, awardCount: Math.max(MIN_AWARD_COUNT, Number.isFinite(typed) ? typed : 0) };
@@ -176,7 +178,8 @@ const unrollable = (formula) => quantityFormulaErrors(formula.trim(), diceEngine
 /**
  * What blocks a group from saving, as codes, by the predicates `Result.validate` reads: `tooFew`
  * alternatives, an unknown chooser or strategy as `settings`, a rolled group's `selection` missing
- * or unrollable and its `ranges` (`ladderProblems`), and an up-to group's `count`.
+ * or unrollable and its `ranges` (`ladderProblems`), and an up-to group's `count`, a Rolled count
+ * left without a roll included, which `countProblem` reads as `missing`.
  */
 export function groupProblems(group) {
   const alternatives = Array.isArray(group?.alternatives) ? group.alternatives : [];

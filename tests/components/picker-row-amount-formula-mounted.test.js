@@ -277,13 +277,24 @@ describe('PickerRowAmount formula mode', () => {
   });
 
   it('draws no hint, no tokens and one description id when none is passed', async () => {
-    const { target } = await mountFormula(
-      { kind: 'counter', quantityFormula: '40' },
-      { formula: { resolve: formulaOf().resolve, unresolvedLabel: 'x' } }
-    );
+    // The keyed copy, so the example placeholder is read through its key; a cleared field
+    // never reads as a roll already typed.
+    const restoreI18n = installKeyedI18n();
+    let target;
+    try {
+      ({ target } = await mountFormula(
+        { kind: 'counter', quantityFormula: '40' },
+        { formula: { resolve: formulaOf().resolve, unresolvedLabel: 'x' } }
+      ));
+    } finally {
+      restoreI18n();
+    }
     assert.ok(!target.querySelector('.fab-picker-row-amount-hint'));
     assert.ok(!target.querySelector('[role="group"]'), 'no tokens');
-    assert.equal(expression(target).getAttribute('placeholder'), '1d4+1');
+    assert.equal(
+      expression(target).getAttribute('placeholder'),
+      localized('FABRICATE.Admin.Manager.Recipe.RolledAmountPlaceholder')
+    );
     assert.equal(describedBy(expression(target)).length, 1, 'the reading alone');
   });
 

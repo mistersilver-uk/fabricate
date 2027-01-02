@@ -11,6 +11,7 @@ import {
 } from '../../../systems/gatheringResultGroups.js';
 import { routedTierGroupErrors } from '../../../systems/gatheringRoutedTierErrors.js';
 import { resolvedComponentsFor } from '../../../systems/scopedEntityReads.js';
+import { holdsBlankRoll, rollMissingText } from '../../../utils/blankRoll.js';
 import { isSpendableCost } from '../../../utils/progressiveAward.js';
 import { diceEngine } from '../../../utils/rollFormulaRollability.js';
 
@@ -102,6 +103,18 @@ function validateProgressiveSteps(groups, system, label) {
     const name = String(component?.name || id).trim();
     return [`${label} award step ${index + 1} needs a DC on its component "${name}"`];
   });
+}
+
+/**
+ * The Save-blocking result errors of a task draft validated under `branch`: its result sets', then
+ * one sentence, in `localize`'s words, for a Rolled amount left without a roll anywhere in it
+ * (#3886). The editor keeps such a blank, and stored data loads without one. Its drop rules are
+ * read under every branch, since only d100 keeps any, and the Validation tab names the rule or set.
+ */
+export function taskResultErrors(branch, task, system, label, localize) {
+  const errors = taskResultSetErrors(branch, task?.resultGroups, system, label);
+  if (!holdsBlankRoll([task?.dropRows, task?.resultGroups])) return errors;
+  return [...errors, rollMissingText((key, fallback) => localize?.(key) || fallback)];
 }
 
 /** The Save-blocking result-set errors of a task validated under `branch`. Simple and d100 check

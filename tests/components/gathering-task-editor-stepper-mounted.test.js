@@ -507,7 +507,7 @@ describe('the gathering task result row is the requirement row', () => {
     rolled.checked = true;
     rolled.dispatchEvent(new globalThis.Event('change', { bubbles: true }));
     await new Promise((done) => setTimeout(done, 0));
-    assert.equal(view.updates.length, 0, 'opening Rolled leaves the task clean');
+    assert.equal(view.task().resultGroups[0].results[0].quantityFormula, '', 'a blank roll');
     const field = view.row().querySelector('[data-recipe-option-formula]');
     field.value = '1d4+1';
     field.dispatchEvent(new globalThis.Event('input', { bubbles: true }));

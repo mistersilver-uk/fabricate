@@ -4,6 +4,7 @@
  * set holds once one is added. Recipe results, gathering task results and salvage share them; only
  * a recipe's result set offers kinds beyond `component` (`recipeResultKinds`).
  */
+import { rollMissing, rollMissingText } from '../../../utils/blankRoll.js';
 import {
   diceEngine,
   maximisedTotal,
@@ -91,10 +92,12 @@ export const resultPartInvalid = (result, text, empty, ariaDescribedBy = '') => 
 });
 
 /**
- * `PickerRow`'s `invalid` for `result`: its amount's floor error in `text`'s words, a fixed
- * currency amount that is not whole, which every craft would refuse, else none.
+ * `PickerRow`'s `invalid` for `result`: a Rolled amount left without a roll, its amount's floor
+ * error in `text`'s words, a fixed currency amount that is not whole, which every craft would
+ * refuse, else none.
  */
 export function resultAmountInvalid(result, text) {
+  if (rollMissing(result?.quantityFormula)) return { amount: rollMissingText(text) };
   const formula = normalizeQuantityFormula(result?.quantityFormula);
   if (result?.kind === 'currency' && !formula && !Number.isInteger(shownAmount(result.quantity))) {
     return {

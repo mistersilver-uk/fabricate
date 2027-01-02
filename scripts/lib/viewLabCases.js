@@ -37,6 +37,7 @@ import { CASES as managerComponentsCases } from './view-lab-cases/managerCompone
 import { CASES as managerEssencesCases } from './view-lab-cases/managerEssences.js';
 import { CASES as managerGatheringCases } from './view-lab-cases/managerGathering.js';
 import { CASES as managerGatheringBiomeTermsCases } from './view-lab-cases/managerGatheringBiomeTerms.js';
+import { CASES as managerGatheringBlankRollCases } from './view-lab-cases/managerGatheringBlankRoll.js';
 import { CASES as managerGatheringChoicesCases } from './view-lab-cases/managerGatheringChoices.js';
 import { CASES as managerGatheringConsumedCases } from './view-lab-cases/managerGatheringConsumed.js';
 import { CASES as managerGatheringDropModifiersCases } from './view-lab-cases/managerGatheringDropModifiers.js';
@@ -209,6 +210,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('playerGatheringSources', playerGatheringSourcesCases),
   caseFile('managerGatheringNodes', managerGatheringNodesCases),
   caseFile('managerGatheringRouted', managerGatheringRoutedCases),
+  caseFile('managerGatheringBlankRoll', managerGatheringBlankRollCases),
   caseFile('managerGatheringChoices', managerGatheringChoicesCases),
   caseFile('managerGatheringSwitchedOff', managerGatheringSwitchedOffCases),
   caseFile('managerGatheringBiomeTerms', managerGatheringBiomeTermsCases),

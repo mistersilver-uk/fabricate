@@ -11,11 +11,18 @@
  * localization seam.
  */
 
+import {
+  holdsBlankRoll,
+  ROLL_MISSING_KEY,
+  rollMissingText,
+} from '../../../../../utils/blankRoll.js';
+
 /** The checks, in the order the surface renders them. */
 export const COMPONENT_RULES_VALIDATION_CHECKS = [
   'category',
   'essences',
   'salvageResults',
+  'salvageRolls',
   'salvageResultRules',
   'salvageRouting',
   'progressiveDc',
@@ -29,6 +36,7 @@ const CHECK_GROUP = {
   category: 'classification',
   essences: 'classification',
   salvageResults: 'salvage',
+  salvageRolls: 'salvage',
   salvageResultRules: 'salvage',
   salvageRouting: 'salvage',
   progressiveDc: 'salvage',
@@ -36,13 +44,15 @@ const CHECK_GROUP = {
 
 /**
  * Each check's severity. `salvageResults` and `salvageRouting` BLOCK, both describing salvage that
- * is switched on and cannot resolve; everything else warns, because a missing essence contribution
+ * is switched on and cannot resolve, as does `salvageRolls`, a Rolled amount left without a roll,
+ * which the Save refuses while salvage is on (#3886); everything else warns, because a missing essence contribution
  * or an inherited-but-unset category is a gap a GM may have meant.
  */
 const SEVERITY = {
   category: 'warning',
   essences: 'warning',
   salvageResults: 'blocking',
+  salvageRolls: 'blocking',
   salvageResultRules: 'warning',
   salvageRouting: 'blocking',
   progressiveDc: 'warning',
@@ -56,6 +66,7 @@ export const COMPONENT_RULES_VALIDATION_CONTROLS = Object.freeze({
   category: 'component-category',
   essences: 'component-essences',
   salvageResults: 'component-salvage-results',
+  salvageRolls: 'component-salvage-results',
   salvageResultRules: 'component-salvage-results',
   salvageRouting: 'component-salvage-routing',
   progressiveDc: 'component-progressive-dc',
@@ -86,7 +97,9 @@ export const COMPONENT_RULES_VALIDATION_GROUPS = [
  */
 function checkApplies(id, gates) {
   if (id === 'essences') return gates.essencesOffered;
-  if (id === 'salvageResults' || id === 'salvageResultRules') return gates.salvageActive;
+  if (['salvageResults', 'salvageRolls', 'salvageResultRules'].includes(id)) {
+    return gates.salvageActive;
+  }
   if (id === 'salvageRouting') return gates.salvageActive && gates.routed;
   if (id === 'progressiveDc') return gates.salvageActive && gates.progressive;
   return true;
@@ -95,7 +108,8 @@ function checkApplies(id, gates) {
 /**
  * Evaluate one system's component rules. `context` carries the draft's category, essence total and
  * salvage results, the SYSTEM's own `salvageFeatureEnabled` / `routed` / `progressive` switches,
- * and the two cross-record lists — `resultsWithoutRules` and `unroutedOutcomes`.
+ * and the two cross-record lists — `resultsWithoutRules` and `unroutedOutcomes` — and the draft's
+ * salvage `resultGroups`, read for a Rolled amount left without a roll.
  */
 export function componentRulesValidation(context = {}) {
   const resultsWithoutRules = Array.isArray(context.resultsWithoutRules)
@@ -103,6 +117,7 @@ export function componentRulesValidation(context = {}) {
     : [];
   const unroutedOutcomes = Array.isArray(context.unroutedOutcomes) ? context.unroutedOutcomes : [];
   const dc = Number(context.progressiveDc);
+  const heldSets = (context.resultGroups ?? []).filter(holdsBlankRoll);
 
   const gates = {
     salvageActive: context.salvageFeatureEnabled === true && context.salvageEnabled === true,
@@ -115,6 +130,7 @@ export function componentRulesValidation(context = {}) {
     category: String(context.category ?? '').trim() !== '',
     essences: (Number(context.essenceTotal) || 0) > 0,
     salvageResults: (Number(context.resultCount) || 0) > 0,
+    salvageRolls: heldSets.length === 0,
     salvageResultRules: resultsWithoutRules.length === 0,
     salvageRouting: unroutedOutcomes.length === 0,
     progressiveDc: Number.isFinite(dc) && dc >= 1,
@@ -122,6 +138,7 @@ export function componentRulesValidation(context = {}) {
 
   const counted = {
     salvageResultRules: resultsWithoutRules.length,
+    salvageRolls: heldSets.length,
     salvageRouting: unroutedOutcomes.length,
   };
 
@@ -186,6 +203,10 @@ const TITLES = {
       'Salvage is on but awards nothing',
     ],
   ],
+  salvageRolls: [
+    ['FABRICATE.Admin.Manager.Component.Validation.RollsPass', 'Every rolled amount has a roll'],
+    ['FABRICATE.Admin.Manager.Component.Validation.RollsFail', 'A rolled amount has no roll'],
+  ],
   salvageResultRules: [
     [
       'FABRICATE.Admin.Manager.Component.Validation.ResultRulesPass',
@@ -220,6 +241,8 @@ const DETAILS = {
     'FABRICATE.Admin.Manager.Component.Validation.ResultsDetail',
     'Add a result, or switch salvage off for this component.',
   ],
+  // The amount row's own sentence, from its one source.
+  salvageRolls: [ROLL_MISSING_KEY, rollMissingText((_key, fallback) => fallback)],
   salvageResultRules: [
     'FABRICATE.Admin.Manager.Component.Validation.ResultRulesDetail',
     'A result this system has no rules for cannot be awarded: {names}.',

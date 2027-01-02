@@ -347,7 +347,7 @@ test('an empty result carries its kind and no value', () => {
   });
 });
 
-test('a rolled amount is written beside quantity, and Fixed removes the key', () => {
+test('a rolled amount is written beside quantity, a blank roll is kept, and Fixed removes the key', () => {
   const rolled = fromValue(RESULTS.fixed, { ...toValue(RESULTS.fixed), quantityFormula: '1d4+1' });
   assert.deepEqual(rolled, {
     id: 'res-1',
@@ -359,7 +359,7 @@ test('a rolled amount is written beside quantity, and Fixed removes the key', ()
   const spaced = fromValue(RESULTS.fixed, { ...toValue(RESULTS.fixed), quantityFormula: ' 2d6 ' });
   assert.equal(spaced.quantityFormula, ' 2d6 ');
 
-  for (const blank of [undefined, null, '', ' '.repeat(3)]) {
+  for (const blank of [undefined, null]) {
     const fixed = fromValue(RESULTS.rolled, { ...toValue(RESULTS.rolled), quantityFormula: blank });
     assert.ok(
       !Object.hasOwn(fixed, 'quantityFormula'),
@@ -367,9 +367,15 @@ test('a rolled amount is written beside quantity, and Fixed removes the key', ()
     );
     assert.equal(fixed.quantity, 2, 'and quantity is kept');
   }
-  // Opening Rolled and leaving it empty on a fixed result persists nothing.
+  // Break: remove a blank roll, and a Rolled amount with no roll turns Fixed unseen. Rolled with
+  // nothing typed is kept as typed, so the editor's Save refuses it.
+  for (const blank of ['', ' '.repeat(3)]) {
+    const kept = fromValue(RESULTS.rolled, { ...toValue(RESULTS.rolled), quantityFormula: blank });
+    assert.equal(kept.quantityFormula, blank, `${JSON.stringify(blank)} is kept in the draft`);
+    assert.equal(kept.quantity, 2, 'and quantity is kept');
+  }
   const opened = fromValue(RESULTS.fixed, { ...toValue(RESULTS.fixed), quantityFormula: '' });
-  assert.deepEqual(opened, RESULTS.fixed);
+  assert.deepEqual(opened, { ...RESULTS.fixed, quantityFormula: '' });
 });
 
 test('an ingredient never gains a formula, whatever the row is handed', () => {

@@ -185,10 +185,11 @@ describe('a recipe result’s rolled amount through the admin store', () => {
       assert.deepEqual(persisted(recipe.id), { ...saved, name: `${recipe.name} (revised)` });
     });
 
-    it(`${scope}: Rolled opened and left empty saves no formula key`, async () => {
-      // A blank expression is the most an opened-but-empty field can forward.
+    it(`${scope}: Rolled left empty keeps its blank in the draft, which the store saves as no key`, async () => {
+      // Break: drop the blank in the draft, and a Rolled amount turns Fixed unseen. The editor
+      // refuses such a draft; a caller that saves it anyway gets the fixed amount stored beside it.
       const blank = editedDraft((result) => rowEdit(result, { quantityFormula: '' }));
-      assert.equal(Object.hasOwn(groups(blank)[0].results[0], 'quantityFormula'), false);
+      assert.equal(groups(blank)[0].results[0].quantityFormula, '');
       assert.equal(await store.updateRecipe(recipe.id, blank, { allowIncomplete: true }), true);
       assert.equal(Object.hasOwn(savedResult(), 'quantityFormula'), false);
     });
@@ -345,10 +346,11 @@ describe('a gathering task result’s rolled amount through the admin store', ()
     assert.deepEqual(savedTask(), { ...saved, name: 'Mine rich ore' });
   });
 
-  it('a blank expression writes no key, and Rolled → Fixed removes it and keeps quantity', async () => {
+  it('a blank expression stays in the draft and saves as no key, and Rolled → Fixed removes it', async () => {
     const store = await loadStore();
     const blank = resultPatch(draftOf(store), { quantityFormula: '' });
-    assert.equal(Object.hasOwn(blank.resultGroups[0].results[0], 'quantityFormula'), false);
+    // The draft keeps the blank, which the editor refuses; the store still saves it as no key.
+    assert.equal(blank.resultGroups[0].results[0].quantityFormula, '');
     await store.updateGatheringLibraryTask('sys1', TASK.id, blank);
     assert.equal(Object.hasOwn(savedTask().resultGroups[0].results[0], 'quantityFormula'), false);
     await store.updateGatheringLibraryTask(

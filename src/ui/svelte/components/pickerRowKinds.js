@@ -416,12 +416,17 @@ export function emptyResult(kind, id) {
 function retypedResult(entry, kind) {
   const retyped = emptyResult(kind, entry.id);
   if (kind === 'knowledge') return retyped;
-  const formula = entry.quantityFormula;
-  return withText(
-    { ...retyped, quantity: shownAmount(entry.quantity) },
-    'quantityFormula',
-    formula
-  );
+  return withFormula({ ...retyped, quantity: shownAmount(entry.quantity) }, entry.quantityFormula);
+}
+
+/**
+ * `next` with the roll as typed, a blank one included, which Rolled keeps so it blocks Save rather
+ * than turn into a fixed amount; without the key for Fixed, which sends `undefined`.
+ */
+function withFormula(next, formula) {
+  if (typeof formula === 'string') next.quantityFormula = formula;
+  else delete next.quantityFormula;
+  return next;
 }
 
 /** `next` with `key` holding the typed `text` as typed, or without `key` when it is blank. */
@@ -446,13 +451,14 @@ function resultFrom(entry, before, value) {
   if (value.label !== before.label) withText(next, 'label', value.label);
   if (value.reason !== before.reason) withText(next, 'reason', value.reason);
   if (value.quantityFormula === before.quantityFormula) return next;
-  return withText(next, 'quantityFormula', value.quantityFormula);
+  return withFormula(next, value.quantityFormula);
 }
 
 /**
  * `entry` with the row's edited `value` merged onto it: only a field that differs from
  * `toValue(entry)` is written. A result is retyped only between result kinds, clearing the old
- * kind's value; a blank `quantityFormula`, `label` or `reason` removes its key.
+ * kind's value; a blank `label` or `reason` removes its key, and a blank `quantityFormula`, a
+ * Rolled amount with no roll yet, is kept.
  */
 export function fromValue(entry, value) {
   const before = toValue(entry);

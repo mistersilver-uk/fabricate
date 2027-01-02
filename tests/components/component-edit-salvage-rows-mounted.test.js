@@ -266,12 +266,13 @@ describe('ComponentEditView salvage rows are the requirement row', () => {
     harness.remount();
   });
 
-  it('opening Rolled with nothing typed leaves the draft clean', async () => {
-    const dirty = [];
+  it('opening Rolled with nothing typed stages a blank roll, and its row says it needs one', async () => {
+    // Break: forward nothing from an empty Rolled, and the amount saves as Fixed unseen.
+    const drafts = [];
     const target = await harness.mount(
       props({
-        onDirtyChange: (next) => {
-          dirty.push(next);
+        onDraftChange: (draft) => {
+          drafts.push(draft);
         },
       })
     );
@@ -281,8 +282,30 @@ describe('ComponentEditView salvage rows are the requirement row', () => {
     radio.checked = true;
     radio.dispatchEvent(new globalThis.window.Event('change', { bubbles: true }));
     await settle();
-    assert.ok(flatRows(target)[0].querySelector('[data-recipe-option-formula]'), 'Rolled is open');
-    assert.ok(!dirty.includes(true), 'and nothing was staged');
+    const [row] = flatRows(target);
+    assert.ok(row.querySelector('[data-recipe-option-formula]'), 'Rolled is open');
+    assert.equal(drafts.at(-1).updates.salvage.resultGroups[0].results[0].quantityFormula, '');
+    assert.equal(
+      row.querySelector('[data-recipe-option-invalid]')?.textContent.trim(),
+      localized('FABRICATE.Admin.Manager.Recipe.AmountRollMissing')
+    );
+    harness.remount();
+  });
+
+  it('draws a stored blank roll as Rolled, its row saying it needs one', async () => {
+    // Break: read a draft's blank roll as Fixed, and the GM never sees what blocks Save.
+    const target = await harness.mount(props({ rows: results({ quantityFormula: '' }) }));
+    const [row, other] = flatRows(target);
+    assert.ok(row.querySelector('[data-recipe-option-formula]'), 'Rolled is open');
+    assert.equal(
+      row.querySelector('[data-recipe-option-invalid]')?.textContent.trim(),
+      localized('FABRICATE.Admin.Manager.Recipe.AmountRollMissing')
+    );
+    assert.equal(
+      Boolean(other.querySelector('[data-recipe-option-invalid]')),
+      false,
+      'and on no other row'
+    );
     harness.remount();
   });
 

@@ -162,12 +162,12 @@ describe('RecipeResultGroupCard: the retired row’s hooks', () => {
 });
 
 describe('RecipeResultGroupCard: Fixed | Rolled through the card', () => {
-  it('Rolled opened and left empty forwards nothing; a typed formula, then Fixed, keeps quantity', async () => {
+  it('Rolled left empty stages a blank roll its row refuses; a typed formula, then Fixed, keeps quantity', async () => {
     const { target, groups } = await mountCard([
       { id: 'r1', componentId: 'cmp-herb', quantity: 3 },
     ]);
     await choose(radio(rows(target)[0], 'rolled'));
-    assert.equal(groups.length, 0, 'the draft stays clean');
+    assert.equal(groups.at(-1).results[0].quantityFormula, '', 'a blank roll');
 
     await type(rows(target)[0].querySelector('[data-recipe-option-formula]'), '1d4+1');
     assert.deepEqual(groups.at(-1).results, [
@@ -190,12 +190,11 @@ describe('RecipeResultGroupCard: Fixed | Rolled through the card', () => {
     await choose(radio(rows(target)[0], 'fixed'));
     rows(target)[0].querySelector('[data-recipe-remove="result-item"]').click();
     await settle();
-    const seen = groups.length;
 
     const [survivor] = rows(target);
     assert.ok(radio(survivor, 'fixed').checked, 'the survivor is still Fixed');
     await choose(radio(survivor, 'rolled'));
-    assert.equal(groups.length, seen, 'nothing forwarded: no other row’s expression leaked in');
+    assert.equal(groups.at(-1).results[0].quantityFormula, '', 'no other row’s roll leaked in');
     assert.equal(survivor.querySelector('[data-recipe-option-formula]').value, '');
   });
 
@@ -430,7 +429,7 @@ describe('RecipeResultGroupCard: what a result row offers', () => {
     ]);
   });
 
-  it('a retype keeps a typed roll between counted kinds, and resets an empty Rolled to Fixed', async () => {
+  it('a retype keeps a roll between counted kinds, a blank one included', async () => {
     const { target, groups } = await mountCard(
       [
         { id: 'r1', componentId: 'cmp-herb', quantity: 2, quantityFormula: '1d4' },
@@ -451,14 +450,12 @@ describe('RecipeResultGroupCard: what a result row offers', () => {
     assert.ok(radio(rows(target)[0], 'rolled').checked, 'the roll survives the retype');
     assert.equal(rows(target)[0].querySelector('[data-recipe-option-formula]').value, '1d4');
 
-    // Rolled opened with nothing typed writes nothing, so only the amount's own state holds it.
+    // Break: drop a blank roll on a retype, and the new kind's amount turns Fixed unseen.
     await choose(radio(rows(target)[1], 'rolled'));
     chooseSelectOption(target, kindOf(2), 'currency');
     await settle();
-    assert.ok(
-      radio(rows(target)[1], 'fixed').checked,
-      'the new kind’s amount starts Fixed rather than on an empty Rolled the data never held'
-    );
+    assert.equal(groups.at(-1).results[1].quantityFormula, '');
+    assert.ok(radio(rows(target)[1], 'rolled').checked, 'the new kind’s amount is still Rolled');
   });
 
   it('draws an authored currency result read-only once the system’s currency is off', async () => {

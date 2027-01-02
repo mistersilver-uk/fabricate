@@ -1,6 +1,7 @@
 // Modules a component or a listed raw module needs that no suite's list repeats, so the harness adds
 // them beside it: the one shared focus-tooltip lifecycle for its users (`ListRow`'s, with the
 // tooltip context's key) and `Chip`'s root frame.
+import * as blankRoll from './blankRollModules.js';
 import {
   GATHERING_HISTORY_FACT_MODULES,
   GATHERING_RUN_FACT_MODULES,
@@ -365,6 +366,7 @@ export const IMPLIED_MODULES = Object.freeze(
       ['src/ui/svelte/stores/recipeCollections.svelte.js'],
     ],
     ['src/ui/model/recipeCollectionView.js', ['src/ui/svelte/util/managerColorTokens.js']],
+    ...blankRoll.READERS,
     // The roll prompt states a gathering check's biome fact lines.
     [
       'src/ui/svelte/apps/crafting/rollPrompt.js',
@@ -560,7 +562,7 @@ export const IMPLIED_MODULES = Object.freeze(
     [
       'src/ui/svelte/apps/manager/recipe/recipeReadiness.js',
       [
-        'src/ui/svelte/apps/manager/recipe/recipeAllOfReadiness.js',
+        ...blankRoll.RECIPE_READINESS_PARTS,
         'src/ui/svelte/apps/manager/recipe/setDrafts.js',
         'src/ui/svelte/util/localizeOr.js',
         ...CONTEXT_LOCALIZER_MODULES.slice(1),
@@ -740,6 +742,7 @@ export const IMPLIED_MODULES = Object.freeze(
         'src/systems/gatheringRichStateInternals.js',
         // Its biome Roll rows, read as the Biomes card reads them.
         'src/ui/svelte/apps/manager/gathering-task/gatheringTaskBiomeTerms.js',
+        blankRoll.GATHERING_READINESS,
       ],
     ],
     // Its Results tab counts as the task rows count.

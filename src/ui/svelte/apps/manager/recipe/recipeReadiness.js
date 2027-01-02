@@ -38,6 +38,7 @@ import {
   collectAllOfReadiness,
   resultAllOfIssues,
 } from './recipeAllOfReadiness.js';
+import { rollMissingIssues } from './recipeRollReadiness.js';
 import { buildRoutingModel } from './recipeRoutingModel.js';
 
 function asArray(value) {
@@ -684,6 +685,7 @@ export function evaluateRecipeReadiness(recipe = {}, options = {}) {
   const resultSets = collectResultSetReadiness(executionSteps, isMultiStep, options);
   issues.push(...resultSets.issues);
   checks.push(...resultSets.checks);
+  issues.push(...rollMissingIssues(executionSteps, isMultiStep, options));
 
   // The two blockers the enable path enforces and the generic readiness checks never inspect.
   const alchemyReadiness = collectAlchemyReadiness(recipe, alchemy, signatureConflicts);

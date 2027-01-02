@@ -18,6 +18,7 @@
   import { localize } from '../../../util/foundryBridge.js';
   import { localizeActivationIssue } from '../../../../../utils/recipeActivationMessages.js';
   import { fill } from '../../../../../utils/fillPlaceholders.js';
+  import { rollMissingText } from '../../../../../utils/blankRoll.js';
   import {
     iterativeIssueSentence,
     iterativeProvenanceLabel,
@@ -267,6 +268,10 @@
         { code: issue.code, params: issue.params, message: issue.message },
         localize
       );
+    }
+    // A roll left blank reads in the amount row's own words, from their one source.
+    if (issue.id === 'rollMissing') {
+      return [issue.stepName, issue.setName, rollMissingText(text)].filter(Boolean).join(': ');
     }
     const labels = ISSUE_LABELS[issue.copy ?? issue.id] || [issue.id, issue.id];
     const at = issue.params?.requirement != null || issue.params?.set != null;

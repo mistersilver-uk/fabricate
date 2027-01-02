@@ -219,6 +219,8 @@ Nothing is created then, and the result states the roll and that nothing was pro
 Fabricate refuses to save an expression that cannot be rolled, or that can never total more than zero.
 An expression that reads the character's data is accepted when it can be rolled at all, because no value can be known without a character.
 The row says which problem it has, and you cannot save until you fix or clear it.
+An amount set to **Rolled** with nothing typed says **A rolled amount needs a roll.**, and the recipe cannot be saved until you type a roll or choose **Fixed**.
+The same holds for the count of **Up to N of** when it is set to **Rolled**.
 
 A craft is also refused before it consumes anything when a rolled amount cannot be rolled for that character.
 Examples are an expression that reads a text value from the character, or divides by a value that is zero for them.

@@ -118,7 +118,7 @@ import {
 } from './adminStoreInternals.js';
 import { createEnvironmentDraftSection } from './adminEnvironmentDraftSection.js';
 import { createToolDraftSection } from './adminToolDraftSection.js';
-import { taskResultSetErrors } from './adminGatheringResultValidation.js';
+import { taskResultErrors } from './adminGatheringResultValidation.js';
 import { createCurrencySection, emptyWorldCurrencyState } from './adminCurrencySection.js';
 import { createKnowledgeSection } from './adminKnowledgeSection.js';
 import { componentDeleteDialogContent } from './componentDeleteDialogCopy.js';
@@ -4505,7 +4505,7 @@ export function createAdminStore(services) {
         }
       }
     }
-    const resultErrors = taskResultSetErrors(branch, task.resultGroups, system, label);
+    const resultErrors = taskResultErrors(branch, task, system, label, services.localize);
     errors.push(...resultErrors);
     return { valid: errors.length === 0, errors, nameErrors, durationErrors, resultErrors };
   }

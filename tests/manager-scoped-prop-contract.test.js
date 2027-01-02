@@ -62,6 +62,8 @@ const ROOT_IMPORT_SPECIFIERS = Object.freeze([
   // The recipe editor offers a knowledge result only where the selected system's learned
   // knowledge is observable, read through the service's own import-free leaf.
   '../../../../systems/learnedKnowledgeObservability.js',
+  // A draft holding a Rolled amount with no roll cannot be saved (#3886).
+  '../../../../utils/blankRoll.js',
   '../../../../utils/componentCategories.js',
   '../../../../utils/craftingCheckExpression.js',
   '../../../../utils/failureResultPolicy.js',

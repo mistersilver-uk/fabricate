@@ -7218,7 +7218,8 @@ describe('RecipeEditView (mounted)', () => {
     rolled.checked = true;
     rolled.dispatchEvent(new globalThis.window.Event('change', { bubbles: true }));
     await flushRender();
-    assert.equal(patches.length, 0, 'opening Rolled leaves the draft clean');
+    // Opening Rolled stages a blank roll, which holds Save until one is typed (#3886).
+    assert.equal(patches.at(-1).resultGroups[0].results[0].quantityFormula, '');
     const field = row.querySelector('[data-recipe-option-formula]');
     field.value = '1d4+1';
     field.dispatchEvent(new globalThis.window.Event('input', { bubbles: true }));

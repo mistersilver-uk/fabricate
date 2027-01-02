@@ -1044,12 +1044,12 @@ export const CASES = Object.freeze([
       { selector: '[data-component-edit-tab="rules"]' },
     ],
     expectView: 'component-edit',
-    // The first row Fixed, the next three on Rolled, and only the fourth marked invalid.
+    // The first row Fixed, the next three on Rolled, and the third and fourth marked invalid.
     expectSelector:
       `${SALVAGE_LIST}:not(:has(> [data-salvage-result]:nth-child(1) [data-recipe-option-formula]))` +
       ':has(> [data-salvage-result]:nth-child(2) [data-recipe-option-formula])' +
-      ':has(> [data-salvage-result]:nth-child(3) [data-recipe-option-formula])' +
-      ':not(:has(> [data-salvage-result]:nth-child(3) [data-recipe-option-invalid]))' +
+      ':not(:has(> [data-salvage-result]:nth-child(2) [data-recipe-option-invalid]))' +
+      ':has(> [data-salvage-result]:nth-child(3) [data-recipe-option-invalid])' +
       ' > [data-salvage-result]:nth-child(4) [data-recipe-option-invalid]',
     expectAttributes: [
       {

@@ -322,10 +322,7 @@
   }
 
   const salvageResultCount = $derived(
-    (salvageDraft.resultGroups || []).reduce(
-      (total, group) => total + (group?.results || []).length,
-      0
-    )
+    (salvageDraft.resultGroups || []).flatMap((group) => group?.results || []).length
   );
 
   const unroutedOutcomes = $derived(
@@ -356,6 +353,7 @@
         routed: salvageRouted,
         progressive: salvageProgressive,
         resultCount: salvageResultCount,
+        resultGroups: salvageDraft.resultGroups,
         resultsWithoutRules: salvageResultsWithoutRules(),
         unroutedOutcomes,
         progressiveDc: difficulty,
