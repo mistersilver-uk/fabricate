@@ -63,6 +63,7 @@ player-crafting-library-700
 player-crafting-library-scrolled
 player-crafting-results-kinds
 player-crafting-detail-tool-any-one-of
+player-crafting-detail-tool-pair
 player-crafting-currency-affordable
 player-crafting-currency-unaffordable
 player-crafting-currency-unresolvable

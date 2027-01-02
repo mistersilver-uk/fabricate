@@ -10,7 +10,7 @@
  * when Tools rule nothing out or nothing could be asked (no source actor, no Tool seams).
  * An upper bound like the cheap rule: a Tool held only as one of the set's ingredients counts.
  * Its `missingBySet(stepRecipe)` answers, per set, the Tools that set still lacks as
- * `{ toolId, name, anyOf }`, reading the same per-pass Tool answers.
+ * `{ toolId, name, anyOf, together? }` (`together` when an alternative needs several Tools at once), reading the same per-pass Tool answers.
  *
  * @param {object} input
  * @param {object|null} input.recipeManager The pass's manager, a station view included.
@@ -43,6 +43,7 @@ export function createToolReadySetsProbe({ recipeManager, craftSources, crafting
       toolId: toolId || null,
       name: String(state?.name ?? tool?.name ?? '').trim(),
       anyOf: Array.isArray(tool?.alternatives),
+      ...(tool?.alternatives?.some((option) => Array.isArray(option?.allOf)) && { together: true }),
     };
     if (key !== null) statusByKey.set(key, status);
     return status;
@@ -52,7 +53,12 @@ export function createToolReadySetsProbe({ recipeManager, craftSources, crafting
       .getToolsForSet(stepRecipe, set)
       .map((tool) => toolStatus(stepRecipe, tool))
       .filter((status) => !status.available)
-      .map(({ toolId, name, anyOf }) => ({ toolId, name, anyOf }));
+      .map(({ toolId, name, anyOf, together }) => ({
+        toolId,
+        name,
+        anyOf,
+        ...(together && { together }),
+      }));
   const setsOf = (stepRecipe) =>
     Array.isArray(stepRecipe?.ingredientSets) ? stepRecipe.ingredientSets : [];
 

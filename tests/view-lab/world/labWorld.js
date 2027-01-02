@@ -429,25 +429,40 @@ function seedRoutedFailureSet(content) {
   ];
 }
 
+const SWAGE_TOOL = Object.freeze({
+  id: 'sm-tool-swage',
+  name: 'Swage Block',
+  registeredItemUuid: 'Item.sm-tool-swage',
+  originItemUuid: 'Item.sm-tool-swage',
+  img: `${ICON_BASE}/tools/smithing/anvil.webp`,
+  aliasItemUuids: [],
+  breakage: { mode: 'limitedUses', maxUses: null },
+});
+
 /** `tools-any-one-of`: Fold Steel Ingot needs the Hammer and any one of the Forge Tongs or a Swage
  *  Block, which Smithing gains and Brenna does not carry, so its Tools read one Have and one Missing. */
 function seedToolsAnyOneOf(content) {
   const { recipe, system } = recipeAndSystem(content, 'sm-r-steel-ingot', 'tools-any-one-of');
-  system.tools = [
-    ...(system.tools ?? []),
-    {
-      id: 'sm-tool-swage',
-      name: 'Swage Block',
-      registeredItemUuid: 'Item.sm-tool-swage',
-      originItemUuid: 'Item.sm-tool-swage',
-      img: `${ICON_BASE}/tools/smithing/anvil.webp`,
-      aliasItemUuids: [],
-      breakage: { mode: 'limitedUses', maxUses: null },
-    },
-  ];
+  system.tools = [...(system.tools ?? []), structuredClone(SWAGE_TOOL)];
   recipe.toolIds = ['sm-tool-hammer'];
   recipe.toolAlternatives = [
     { id: 'sm-r-steel-ingot-grip', toolIds: ['sm-tool-tongs', 'sm-tool-swage'] },
+  ];
+}
+
+/** `tools-pair`: Fold Steel Ingot needs the Hammer and either the Forge Tongs or the Swage Block
+ *  and the Anvil together, so its Tools read a single, and an option of two Tools each with its own
+ *  state. */
+function seedToolsPair(content) {
+  const { recipe, system } = recipeAndSystem(content, 'sm-r-steel-ingot', 'tools-pair');
+  system.tools = [...(system.tools ?? []), structuredClone(SWAGE_TOOL)];
+  recipe.toolIds = ['sm-tool-hammer'];
+  recipe.toolAlternatives = [
+    {
+      id: 'sm-r-steel-ingot-grip',
+      toolIds: ['sm-tool-tongs'],
+      allOf: [{ id: 'sm-r-steel-ingot-swage-anvil', toolIds: ['sm-tool-swage', 'sm-tool-anvil'] }],
+    },
   ];
 }
 
@@ -490,6 +505,7 @@ const RESULT_ROW_STATES = Object.freeze({
   'routing-multistep': seedRoutingMultistep,
   'failure-policy-never': seedFailurePolicyNever,
   'tools-any-one-of': seedToolsAnyOneOf,
+  'tools-pair': seedToolsPair,
 });
 
 function seedResultRowState(content, state) {
