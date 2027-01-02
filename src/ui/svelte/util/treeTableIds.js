@@ -1,6 +1,7 @@
 /**
  * `TreeTable`'s element ids under one stem: each row's, the parts its name and its description
- * read, and its data cells'; and the grid's column template.
+ * read, and its data cells'; the grid's column templates and style; and the small layout reads the
+ * component draws from: a guide's classes, the tab stop and whether the heading line shows.
  */
 import {
   HIDE_BELOW_RUNGS,
@@ -12,8 +13,11 @@ import {
 import { isParent } from './treeTableRows.js';
 import { ownText as own } from './treeTableWords.js';
 
-/** The ids of a table whose ids start at `stem`, drawing `drawn` with its tree at `treeColumn`. */
-export function treeTableIds(stem, drawn, treeColumn) {
+/**
+ * The ids of a table whose ids start at `stem`, drawing `drawn` with its tree at `treeColumn`;
+ * a row's name reads its child count only while `chip` draws one.
+ */
+export function treeTableIds(stem, drawn, treeColumn, chip = true) {
   const row = (key) => `${stem}-${encodeIdPart(key)}`;
   const label = (key) => `${row(key)}-_`;
   const lock = (key) => `${row(key)}-lock`;
@@ -33,7 +37,7 @@ export function treeTableIds(stem, drawn, treeColumn) {
       [
         label(node.id),
         node.row.locked === true && lock(node.id),
-        isParent(node) && count(node.id),
+        chip && isParent(node) && count(node.id),
         own(node.row.sub) && sub(node.id),
       ]
         .filter(Boolean)
@@ -85,6 +89,33 @@ export function gridTracksOf(drawn, treeColumn, checkable, compact = false) {
   };
 }
 
+/** The grid's style: its column templates as custom properties, one per `hideBelow` rung in use. */
+export function gridStyleOf(drawn, treeColumn, checkable, compact = false) {
+  const tracks = gridTracksOf(drawn, treeColumn, checkable, compact);
+  const declared = [
+    ['', tracks.full],
+    ...HIDE_BELOW_RUNGS.map((at) => [`-below-${at}`, tracks[at]]),
+  ];
+  return declared
+    .filter(([, value]) => value)
+    .map(([suffix, value]) => `--fab-tree-table-columns${suffix}: ${value}`)
+    .join('; ');
+}
+
+/** A child's guide line: the first opens it and the last closes it. */
+export const guideClassOf = (node) =>
+  ['fabricate-tree-table-guide', node.posinset === 1 && 'is-first', node.last && 'is-last']
+    .filter(Boolean)
+    .join(' ');
+
+/** The row holding the tab stop: the first of `keys` still shown, else the first row. */
+export const tabStopOf = (shown, keys) =>
+  keys.find((key) => shown.some((node) => node.id === key)) ?? shown[0]?.id ?? '';
+
 /** The class an end-aligned column writes: its own `align`, else a figure's end. */
 export const endClassOf = (column) =>
   (column.align ?? (cellKind(column) === 'figure' ? 'end' : '')) === 'end' && 'is-align-end';
+
+/** Whether a table draws its heading line: a heading, a count, a search or actions. */
+export const headShown = (heading, count, search, actions) =>
+  Boolean(own(heading) || own(String(count ?? '')) || search || actions);

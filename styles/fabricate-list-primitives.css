@@ -1558,6 +1558,37 @@
   background: var(--fab-surface-raised);
 }
 
+/* A checkable table with no selection makes each row its box's target: the whole row takes the pointer and lights on hover. */
+.fabricate-tree-table.is-check-rows .fabricate-tree-table-row {
+  cursor: pointer;
+}
+
+.fabricate-tree-table.is-check-rows .fabricate-tree-table-row:hover {
+  background: var(--fab-surface-raised);
+}
+
+/* A plain table sits on its container's ground: no frame, ground or row rules, and its header row is read by assistive technology but not drawn. */
+.fabricate-tree-table.is-plain {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.fabricate-tree-table.is-plain .fabricate-tree-table-row {
+  border-top: 0;
+  border-radius: 7px;
+}
+
+.fabricate-tree-table.is-plain .fabricate-tree-table-header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* The selected row's 3px accent bar, an inset shadow over its edge so the row's geometry never moves. */
 .fabricate-tree-table .fabricate-tree-table-row.is-selected {
   background: var(--fab-surface-active);

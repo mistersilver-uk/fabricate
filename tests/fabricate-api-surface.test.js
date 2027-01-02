@@ -1390,6 +1390,7 @@ describe('bindFabricateGlobal publishes the stable namespaces', () => {
           onEmptyAction: { kind: 'callback', required: false },
           idStem: optional,
           density: optional,
+          frame: optional,
           reorderable: optional,
           onReorder: { kind: 'callback', required: false },
           ...Object.fromEntries(

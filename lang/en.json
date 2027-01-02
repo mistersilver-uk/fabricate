@@ -1287,7 +1287,11 @@
             "UntickAll": "Untick all",
             "DirectlyIn": "Directly in {name}",
             "TreeLabel": "{system} categories",
-            "TagName": "{system}: {path}"
+            "TagName": "{system}: {path}",
+            "Recipes": "Recipes",
+            "CountCraftable": "{craftable} craftable of {total}",
+            "CountTotal": "{count} recipes",
+            "CountTotalOne": "{count} recipe"
           },
           "Name": "{label}: {summary}",
           "Show": {

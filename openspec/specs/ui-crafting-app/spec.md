@@ -1030,19 +1030,24 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A `general` recipe, or one with no category, shows its crafting system's name there instead, so a row is never unfiled.
   The crafting system's name is the glyph's title, and the row's button names the recipe, its status, where it is filed and its crafting system for assistive technology.
 - A category tree sits below Time to make, under a **Categories** heading with the caption "Craftable / all", or **Untick all** while anything is ticked.
-- The tree draws one section per crafting system, headed by the system's name, each in its system's tree order with "General" last.
+  Untick all moves focus to the heading, since the button leaves with the ticks.
+- The tree draws one section per crafting system, headed by the system's glyph and name, each in its system's tree order with "General" last.
+  The glyph is the system's picture, as the column's library rows draw it, or their layers glyph, and is hidden from assistive technology.
+  Each section is a plain tree table, with no frame or drawn header, whose names clipped by the column show whole in their tooltips.
   A world with no tree authored therefore lists each system's categories A→Z.
 - A category draws only while a recipe the player sees is filed under it or under a child of it.
   A parent no visible recipe is filed under takes its position from its children, and a parent that files recipes of its own gains a "Directly in" row for them.
-- Each row shows "craftable / all" over the recipes that pass every other filter, or only the count while a readiness tick is on, and a row counting none is dimmed.
+- Each row shows "craftable / all" over the recipes that pass every other filter, or only the count while a readiness tick is on, and a row counting none is dimmed unless it is ticked.
+  The count column is named "Craftable / all", or "Recipes", and each count reads in words, such as "11 craftable of 13" or "13 recipes".
 - A teaser counts under a category only where its row already names that category, and never as craftable.
 - The ticks are keyed per system, so the same name in two systems is two rows, and several can be ticked across several systems at once: a recipe is listed while it is filed under any of them.
 - Ticking a parent ticks every row under it, a parent with some rows ticked reads as part-ticked, and ticking its last unticked row ticks the parent whole.
-- Pressing a row's name ticks it as its box does, parents fold from their chevron or with Left and Right, and each system's tree is one Tab stop moved through with Up and Down.
+  A parent ticked whole also covers a subcategory the listing draws later.
+- Pressing a row, or Enter or Space on it, ticks it as its box does, and the row lights on hover; parents fold from their chevron or with Left and Right, and each system's tree is one Tab stop moved through with Up and Down.
   `/` from a row still moves focus to the search.
-- With more than four systems each section folds under its system's name, closed until it holds a tick.
+- With more than four systems each section folds under its system's head, closed until it holds a tick.
 - The ticks and folds are client-local browse state kept by the crafting store, so they survive a recipe's details and Back, and building the tree once per listing keeps a search or a fold from rebuilding it.
-- A tick the listing no longer draws reads as none, and applies again once the listing draws it.
+- A tick the listing no longer draws reads as none, and applies again if the listing draws it before the next tick or untick, which keeps only the ticks the tree draws.
 - Choosing a crafting system keeps only that system's ticks, and removing the system clears them.
 - Category headings in the list are the Category grouping of Sort and Group below.
 
@@ -1131,7 +1136,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 
 - A scope page is one page over one set of recipes, drawn by the shared `RecipeScopePage`: a title, a search named for the scope, the tabs **All**, **Craftable** and **Almost**, a **Filters** button, a **Sort and group** button, a count line and one scrolling list of the library's rows.
   The page ground is the same as the library's, its list is one column, and `/` and Escape act on its search as on the library's.
-- **Filters** opens a panel holding the crafting system, the library's category tree for the systems the scope holds and Time to make, each option counting over the scope's own recipes what choosing it would list, and a count line with **Done**, which closes it.
+- **Filters** opens a panel holding the crafting system, the library's category tree for the systems the scope holds, a tick for a system it no longer holds reading as none, and Time to make, each option counting over the scope's own recipes what choosing it would list, and a count line with **Done**, which closes it.
   The button reads "Filters · N" while N of those groups narrow the list.
   A stored system or category the scope no longer offers reads as none.
   The panel has no Show, because the tabs are the scope's readiness filter.

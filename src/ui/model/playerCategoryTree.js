@@ -39,14 +39,13 @@ export function matchesCategories(summary, ticked) {
   return categoryMembership(summary).some((id) => wanted.has(id));
 }
 
-/** The crafting system id a row id belongs to. */
-export const systemOfCategory = (id) => decodeURIComponent(String(id).split('/', 1)[0]);
+/** Whether a row id belongs to `systemId`, compared encoded, so a malformed id is in no system. */
+export const inSystem = (id, systemId) =>
+  String(id).split('/', 1)[0] === encodeURIComponent(String(systemId ?? ''));
 
 /** The ticks that stay when `systemId` is chosen: its own, or every tick when none is. */
 export const ticksForSystem = (ticked, systemId) =>
-  (Array.isArray(ticked) ? ticked : []).filter(
-    (id) => !systemId || systemOfCategory(id) === String(systemId)
-  );
+  (Array.isArray(ticked) ? ticked : []).filter((id) => !systemId || inSystem(id, systemId));
 
 function collectSystems(summaries) {
   const systems = new Map();

@@ -91,7 +91,9 @@ const treeRow = (target, id) =>
   );
 const boxOf = (row) => row?.querySelector('input[type="checkbox"]');
 const countOf = (row) =>
-  row?.querySelector('.fabricate-tree-table-cell.is-align-end')?.textContent.trim();
+  row
+    ?.querySelector(':scope .fabricate-tree-table-cell.is-align-end [aria-hidden="true"]')
+    ?.textContent.trim();
 const tags = (target) =>
   [...target.querySelectorAll(':scope [data-crafting-filter-tag="category"]')].length;
 const listed = (target) =>
@@ -149,6 +151,75 @@ describe('The library category tree', () => {
     await settle();
     assert.deepEqual(store.categoryTicks, []);
     assert.equal(tags(target), 0);
+    assert.ok(
+      document.activeElement?.classList.contains('crafting-category-tree-title'),
+      'focus moves to the heading rather than to the page'
+    );
+  });
+
+  it('ticks a row with Enter, as Space does', async () => {
+    const { target, store } = await mountWithStore();
+    await settle();
+    const row = treeRow(target, COOK);
+    row.focus();
+    key(row, 'Enter');
+    await settle();
+    assert.deepEqual(store.categoryTicks, [COOK]);
+    key(treeRow(target, COOK), 'Enter');
+    await settle();
+    assert.deepEqual(store.categoryTicks, []);
+  });
+
+  it('hands focus to the count when the last category tag is removed', async () => {
+    const { target, store } = await mountWithStore();
+    await settle();
+    boxOf(treeRow(target, COOK)).click();
+    await settle();
+    target.querySelector(':scope [data-crafting-filter-tag="category"] button').click();
+    await settle();
+    assert.deepEqual(store.categoryTicks, []);
+    assert.equal(document.activeElement?.hasAttribute('data-crafting-browser-count'), true);
+  });
+
+  it('draws each system under its glyph and name, plain, with worded counts and full names', async () => {
+    const { target } = await mountWithStore();
+    await settle();
+    const heads = [...target.querySelectorAll(':scope .crafting-category-system-head')];
+    assert.equal(heads.length, 2, 'each section names its system');
+    assert.ok(
+      heads.every((head) => {
+        const glyph = head.querySelector('.crafting-category-system-glyph');
+        return Boolean(glyph) && (glyph.getAttribute('aria-hidden') === 'true' || glyph.alt === '');
+      }),
+      'each head draws a glyph hidden from assistive technology'
+    );
+    const tables = [...target.querySelectorAll(':scope [data-crafting-category-section]')];
+    assert.ok(tables.every((table) => table.classList.contains('is-plain')));
+    assert.ok(tables.every((table) => table.classList.contains('is-check-rows')));
+    assert.ok(
+      !target.querySelector(':scope [data-crafting-category-tree] .manager-chip'),
+      'no child chip'
+    );
+    const heads2 = target.querySelectorAll(
+      ':scope [data-crafting-category-section] [role="columnheader"]'
+    );
+    assert.ok(
+      [...heads2].every(
+        (head) => head.textContent.trim() !== '' || head.querySelector('.visually-hidden')
+      )
+    );
+    const cell = treeRow(target, HEALING).querySelector('.fabricate-tree-table-cell.is-align-end');
+    const spoken = cell.querySelector('.visually-hidden')?.textContent.trim() ?? '';
+    assert.ok(
+      spoken !== '' && spoken !== countOf(treeRow(target, HEALING)),
+      'the count reads in words'
+    );
+    const label = treeRow(target, HEALING).querySelector('.fabricate-tree-table-label');
+    assert.equal(
+      label.dataset.tooltipText === label.textContent.trim(),
+      true,
+      'the full name is its tooltip'
+    );
   });
 
   it('opens and closes a parent from the keyboard, and keeps the fold through another page', async () => {

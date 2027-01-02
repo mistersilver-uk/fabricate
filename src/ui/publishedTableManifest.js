@@ -118,6 +118,7 @@ export const TREE_TABLE_ENTRIES = Object.freeze([
       onEmptyAction: Object.freeze({ kind: 'callback' }),
       idStem: Object.freeze({ kind: 'data' }),
       density: Object.freeze({ kind: 'data' }),
+      frame: Object.freeze({ kind: 'data' }),
       reorderable: Object.freeze({ kind: 'data' }),
       onReorder: Object.freeze({ kind: 'callback', args: 3 }),
       reparent: Object.freeze({ kind: 'data' }),

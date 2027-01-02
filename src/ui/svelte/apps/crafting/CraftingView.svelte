@@ -219,6 +219,7 @@
           counts: store.categoryCounts,
           ticked: store.categoryTicks,
           folds: store.categoryFolds,
+          systemImages,
           readinessCounted: !(store.show ?? []).some((key) => key !== 'favourites'),
         }
       : null,

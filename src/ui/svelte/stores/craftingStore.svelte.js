@@ -197,7 +197,8 @@ export function createCraftingStore({ services } = {}) {
   // The categories the visible listing files recipes under, for the group headings.
   const availableCategories = $derived(playerCategoryOptions(summaries));
   // Built once per listing, never per keystroke or fold. A tick the tree no longer draws reads as
-  // none and comes back when the listing draws its row again.
+  // none, and returns if the listing draws its row again before the next press, which keeps only
+  // the ticks the tree draws.
   const categoryShape = $derived(categoryTreeShape(summaries));
   const activeCategories = $derived(offeredCategories(categoryShape, categoryTicks));
   // The systems the player has recipes in, for the system filter, rather than the whole library.

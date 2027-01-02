@@ -126,7 +126,10 @@
   const treeShape = $derived.by(() => {
     const shape = categoryShape ?? categoryTreeShape(held);
     const sections = shape.sections.filter((section) => heldSystems.has(section.systemId));
-    return sections.length === shape.sections.length ? shape : { ...shape, sections };
+    if (sections.length === shape.sections.length) return shape;
+    // A tick for a system the scope no longer holds is not drawn, so it reads as none too.
+    const nodes = new Map([...shape.nodes].filter(([, node]) => heldSystems.has(node.systemId)));
+    return { sections, nodes };
   });
   const shown = $derived(effectiveView(view, held, treeShape));
   const listed = $derived(scopeList(held, shown, favouriteIds));
@@ -136,6 +139,7 @@
     counts: scopeCategoryCounts(held, shown),
     ticked: shown.categories,
     readinessCounted: shown.ready === 'all',
+    systemImages,
   });
   const narrowed = $derived(
     shown.search.trim() !== '' || shown.ready !== 'all' || scopeFilterCount(shown) > 0

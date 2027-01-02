@@ -11,7 +11,7 @@
   | --- | --- | --- | --- |
   | `systemFilter` | id or `null` | `null` | the chosen system; `null` is unfiltered |
   | `systems` | `{id, name, ...}[]` | `[]` | the options; the select is drawn only when it has some |
-  | `categoryTree` | `{ shape, counts, ticked, readinessCounted?, folds? }` or `null` | `null` | `CraftingCategoryTree`'s props; drawn while it has rows |
+  | `categoryTree` | `{ shape, counts, ticked, readinessCounted?, folds?, systemImages? }` or `null` | `null` | `CraftingCategoryTree`'s props; drawn while it has rows |
   | `show`, `timeBands` | ids | `[]` | the ticked Show options and time bands |
   | `counts` | `countFilterOptions`' answer or `null` | `null` | each option's recipe count |
   | `active` | boolean | `false` | whether the search or a filter narrows the list, which offers Clear all |
@@ -143,6 +143,7 @@
       systemId={systemFilter}
       readinessCounted={categoryTree.readinessCounted ?? true}
       folds={categoryTree.folds ?? null}
+      systemImages={categoryTree.systemImages ?? {}}
       onChange={(ids) => onCategoriesChange?.(ids)}
       onFold={(id, open) => onCategoryFold?.(id, open)}
     />

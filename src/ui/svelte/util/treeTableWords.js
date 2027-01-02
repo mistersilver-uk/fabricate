@@ -54,11 +54,16 @@ export function treeTableWords(localizeOr) {
 /**
  * A figure's reading from its column's `cellLabel` by the figure's count: `{count}` the drawn
  * figure with the words around it hidden, or a bare template read after it; a blank figure reads
- * none.
+ * none. A function `(value, row)` gives the whole reading, with `spoken` set so the drawn figure is
+ * hidden from assistive technology.
  */
-export function figureWords(cellLabel, value) {
+export function figureWords(cellLabel, value, row = {}) {
   if (value === undefined || value === null || String(value).trim() === '') {
     return { before: '', after: '' };
+  }
+  if (typeof cellLabel === 'function') {
+    const spoken = ownText(cellLabel(value, row));
+    return spoken ? { before: '', after: spoken, spoken: true } : { before: '', after: '' };
   }
   const template = ownText(countTemplateFor(cellLabel, Number(value)));
   if (!template) return { before: '', after: '' };

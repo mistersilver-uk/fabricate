@@ -7,8 +7,9 @@ import {
   categoryTickState,
   categoryTreeSections,
   categoryTreeShape,
+  inSystem,
+  matchesCategories,
   offeredCategories,
-  systemOfCategory,
   ticksForSystem,
   toggleCategory,
 } from '../src/ui/model/playerCategoryTree.js';
@@ -85,7 +86,7 @@ describe('categoryTreeShape', () => {
 
   it('keys two systems’ same-named categories apart', () => {
     const shape = categoryTreeShape(ROWS);
-    assert.equal(systemOfCategory(COOK_POTIONS), 'cook');
+    assert.ok(inSystem(COOK_POTIONS, 'cook'));
     assert.deepEqual(listed(ROWS, [COOK_POTIONS]), ['stew']);
     assert.deepEqual(listed(ROWS, [POTIONS]), ['basic', 'heal', 'swim']);
     assert.deepEqual(listed(ROWS, [DIRECT, COOK_POTIONS]), ['basic', 'stew']);
@@ -96,6 +97,31 @@ describe('categoryTreeShape', () => {
   it('encodes a key so a slash in a name never reads as a level', () => {
     const slashed = [row('a', { category: 'b/c', categoryLabel: 'b/c', categoryParent: '' })];
     assert.deepEqual(categoryMembership(slashed[0]), ['alch/b%2Fc', 'alch/b%2Fc/']);
+  });
+
+  it('keys a system id holding a slash by its encoded form, and reads a malformed id as in none', () => {
+    const slashed = row('a', { systemId: 'lab/smith' });
+    assert.deepEqual(categoryMembership(slashed), [
+      'lab%2Fsmith/potions',
+      'lab%2Fsmith/potions/healing',
+    ]);
+    const ticks = ['lab%2Fsmith/potions', 'lab/potions', '%E0/x'];
+    assert.deepEqual(ticksForSystem(ticks, 'lab/smith'), ['lab%2Fsmith/potions']);
+    assert.deepEqual(ticksForSystem(ticks, 'lab'), ['lab/potions']);
+    assert.equal(inSystem('%E0/x', 'lab'), false);
+  });
+
+  it('files General at the top level whatever parent it names', () => {
+    const general = row('g', { category: 'general', categoryLabel: 'General' });
+    assert.deepEqual(categoryMembership(general), ['alch/general', 'alch/general/']);
+  });
+
+  it('covers a subcategory that appears later with a category ticked whole', () => {
+    const later = row('late', { category: 'frost', categoryLabel: 'Frost', categoryRank: 4 });
+    const grown = categoryTreeShape([...ROWS, later]);
+    assert.deepEqual(offeredCategories(grown, [POTIONS]), [POTIONS]);
+    assert.ok(matchesCategories(later, [POTIONS]));
+    assert.equal(categoryTickState(grown, [POTIONS], 'alch/potions/frost'), true);
   });
 });
 
@@ -123,6 +149,12 @@ describe('category ticks', () => {
     assert.deepEqual(alchemy.checkedIds, [HEALING]);
     assert.deepEqual(alchemy.mixedIds, [POTIONS]);
     assert.equal(categoryTreeSections(shape, new Map(), [], 'cook').length, 1);
+  });
+
+  it('dims a row counting nothing unless it is ticked', () => {
+    const [alchemy] = categoryTreeSections(shape, new Map(), [POTIONS], 'alch');
+    const muted = (id) => alchemy.rows.find((entry) => entry.id === id).muted;
+    assert.deepEqual([POTIONS, HEALING, 'alch/general'].map(muted), [false, false, true]);
   });
 });
 

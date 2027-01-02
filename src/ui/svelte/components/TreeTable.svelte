@@ -7,14 +7,15 @@
   | prop | values | default | contract |
   | --- | --- | --- | --- |
   | `rows` | `{ id, parentId?, label, icon?, iconOpen?, locked?, checkLocked?, leaf?, muted?, sub?, [column key] }[]` | `[]` | Flat, in drawn order; `util/treeTableRows.js` builds the tree. `iconOpen` replaces `icon` while a parent is open. `checkLocked: true` draws the row's box checked and disabled, and neither its press nor Space checks it. `leaf: true` is never a parent: no drop or Alt+Right files a row under it, and it takes no children. |
-  | `columns` | `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }[]` | `[]` | `DataTable`'s shape, `cell` `text`, `chip` (one chip or a run, as `DataTable`'s) or `figure` (a `progress` or `identity` cell draws nothing, and `minWidth` is ignored); `hideBelow` hides a column and its track as `DataTable`'s does, never the tree column, whose track is never under 152px; the `rowHeader` column, else the first, draws the tree cell from `label`. A figure's `cellLabel`, a `{count}` string or `{ one, other }`, is how it reads: `{count}` is the drawn figure and the words around it are hidden, so `'{count} activities'` reads "2 activities". An `actions` cell draws nothing. |
+  | `columns` | `{ key, label, cell?, cellLabel?, width?, align?, rowHeader? }[]` | `[]` | `DataTable`'s shape, `cell` `text`, `chip` (one chip or a run, as `DataTable`'s) or `figure` (a `progress` or `identity` cell draws nothing, and `minWidth` is ignored); `hideBelow` hides a column and its track as `DataTable`'s does, never the tree column, whose track is never under 152px; the `rowHeader` column, else the first, draws the tree cell from `label`. A figure's `cellLabel`, a `{count}` string or `{ one, other }`, is how it reads: `{count}` is the drawn figure and the words around it are hidden, so `'{count} activities'` reads "2 activities"; a function `(value, row)` gives the whole reading, and the drawn figure is hidden. An `actions` cell draws nothing. |
   | `ariaLabel` | string | — | Required: the treegrid's name. |
   | `expandedIds` | id[] | every parent | The open parents; a toggle holds until `expandedIds` is passed again. Left out, every parent opens but the ones the viewer closed, across `rows` updates. |
   | `selectedKey` | id | `''` | The selected row, `aria-selected` while `onSelectRow` is passed. |
-  | `checkable` / `checkedIds` / `mixedIds` / `checkLabel` | boolean / id[] / id[] / string | `false` / `[]` / `[]` / localized | A check column whose boxes are named by `checkLabel` and the row's label; a `mixedIds` box draws part-ticked and a press asks for checked. Without `onSelectRow`, a press anywhere on a row but its chevron checks it. |
+  | `checkable` / `checkedIds` / `mixedIds` / `checkLabel` | boolean / id[] / id[] / string | `false` / `[]` / `[]` / localized | A check column whose boxes are named by `checkLabel` and the row's label; a `mixedIds` box draws part-ticked and a press asks for checked. Without `onSelectRow`, a press anywhere on a row but its chevron checks it, as Enter does, and the row lights on hover. |
   | `childCountTemplate` | `{count}` string, or `{ one, other }` | localized | A parent's child count chip. |
   | `lockedLabel` | string | localized | A locked row's text, beside its lock glyph. |
   | `guides` / `density` | boolean / `'default'` \| `'compact'` | `true` / `'default'` | Child guide lines; 38px or 30px rows, and a compact table's check track is 28px and its tree column's floor 96px, for a narrow column. |
+  | `frame` | `'default'` \| `'plain'` | `'default'` | `plain` draws no border, ground or row rules, hides the header row but for assistive technology, draws no child count chip and puts each label's full name in its tooltip; any other value is the default. |
   | `heading` / `count` / `empty` / `idStem` | strings / `{ icon, title, hint, action }` / string | `''` / `null` / instance id | As `DataTable`'s; each row's id is `idStem` and its encoded id. |
   | `reorderable` / `reparent` / `pinLocked` | booleans | `false` | Unlocked rows move by grip or Alt+arrow; `reparent` lets a move change level; `pinLocked` keeps every move after a level's locked rows. Rules: `util/treeTableMoves.js`. |
   | `announcementTemplate` / `gripLabel` | `{name}`, `{position}`, `{total}`, `{parent}` string / string | localized | The move's live sentence; the grip's tooltip. |
@@ -28,7 +29,7 @@
   Callbacks receive ids as text, trimmed, whatever their type in `rows`:
   - `onToggle(id, expanded)` — a parent opened or closed, by chevron or by Left and Right.
   - `onSelectRow(id)` — a row's press, or Enter on it; the caller passes `selectedKey`.
-  - `onCheck(id, checked)` — a box's press, or Space on its row; the caller passes `checkedIds`.
+  - `onCheck(id, checked)` — a box's press, or Space on its row, or Enter without `onSelectRow`; the caller passes `checkedIds`.
   - `onEmptyAction()` — the empty panel's `{ label }` action.
   - `onReorder(id, parentId, index)` — a move, never applied: `index` counts the level's other rows.
 
@@ -67,7 +68,8 @@
     treeKeyMove,
     treeNodesOf,
   } from '../util/treeTableRows.js';
-  import { endClassOf, gridTracksOf, rungClassesOf, treeTableIds } from '../util/treeTableIds.js';
+  import { endClassOf, gridStyleOf, guideClassOf, tabStopOf } from '../util/treeTableIds.js';
+  import { headShown, rungClassesOf, treeTableIds } from '../util/treeTableIds.js';
   import { createTreeTableMover } from '../util/treeTableMover.svelte.js';
   import { figureWords, ownText as own, treeTableWords } from '../util/treeTableWords.js';
   import { isMovable, moveSentence, moveShortcuts } from '../util/treeTableMoves.js';
@@ -96,6 +98,7 @@
     onEmptyAction = null,
     idStem = '',
     density = 'default',
+    frame = 'default',
     reorderable = false,
     onReorder = () => {},
     reparent = false,
@@ -140,13 +143,12 @@
   const isRowHeader = (column) => Boolean(column?.rowHeader);
   const treeColumn = $derived(Math.max(0, columns.findIndex(isRowHeader)));
   const drawn = $derived(columns.length > 0 ? columns : [{ key: '', label: '' }]);
-  const tabStop = $derived(
-    [focusedId, selected].find((key) => shown.some((node) => node.id === key)) ?? shown[0]?.id ?? ''
-  );
+  const tabStop = $derived(tabStopOf(shown, [focusedId, selected]));
+  const plain = $derived(frame === 'plain');
 
   const checkName = $derived(word('Check', checkLabel));
   const lockedName = $derived(word('Locked', lockedLabel));
-  const ids = $derived(treeTableIds(stem, drawn, treeColumn));
+  const ids = $derived(treeTableIds(stem, drawn, treeColumn, !plain));
   const glyphOf = (node) =>
     (!flat && openIds.has(node.id) && own(node.row.iconOpen)) || own(node.row.icon);
 
@@ -222,7 +224,9 @@
     if (checkable && node.row.checkLocked !== true) onCheck(node.id, !checked.has(node.id));
   }
 
-  const select = (node) => onSelectRow?.(node.id);
+  function select(node) {
+    if (onSelectRow) onSelectRow(node.id);
+  }
 
   // The row hears every press in it: on a chevron it opens or closes, on the box's input it
   // checks, elsewhere in the check cell nothing, and anywhere else it selects, else checks.
@@ -235,7 +239,8 @@
       check(node);
       focusRow(node.id);
     } else if (!target?.closest?.('[data-tree-table-control]')) {
-      (onSelectRow ? select : check)(node);
+      if (onSelectRow) select(node);
+      else check(node);
     }
   }
 
@@ -248,7 +253,7 @@
     }
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
-      if (event.key === ' ') check(node);
+      if (event.key === ' ' || !onSelectRow) check(node);
       else select(node);
       return;
     }
@@ -259,16 +264,11 @@
     else if (move?.focus) focusRow(move.focus);
   }
 
-  const kindOf = (column) => cellKind(column);
   const pressEmpty = () => onEmptyAction();
-  const emptyAction = $derived(
-    onEmptyAction && own(empty?.action?.label) ? empty.action.label : ''
-  );
+  const emptyAction = $derived((onEmptyAction && own(empty?.action?.label)) || '');
   const rungs = $derived(rungClassesOf(drawn));
-  const tracks = $derived(gridTracksOf(drawn, treeColumn, checkable, density === 'compact'));
-  const showsHead = $derived(
-    Boolean(own(heading) || own(String(count ?? '')) || search || actions)
-  );
+  const gridStyle = $derived(gridStyleOf(drawn, treeColumn, checkable, density === 'compact'));
+  const showsHead = $derived(headShown(heading, count, search, actions));
 </script>
 
 {#snippet grip(node)}
@@ -291,14 +291,7 @@
   {@const open = openIds.has(node.id)}
   <span class="fabricate-tree-table-name">
     {#if node.level === 2 && guides}
-      <span
-        class={[
-          'fabricate-tree-table-guide',
-          node.posinset === 1 && 'is-first',
-          node.last && 'is-last',
-        ]}
-        aria-hidden="true"
-      ></span>
+      <span class={guideClassOf(node)} aria-hidden="true"></span>
     {/if}
     {@render grip(node)}
     {#if isParent(node)}
@@ -323,7 +316,12 @@
         ink={node.row.muted === true ? 'neutral' : ''}
       />
     {/if}
-    <span class="fabricate-tree-table-label" id={ids.label(node.id)}>{node.row.label ?? ''}</span>
+    <span
+      class="fabricate-tree-table-label"
+      id={ids.label(node.id)}
+      data-tooltip-text={plain ? own(node.row.label) || undefined : undefined}
+      >{node.row.label ?? ''}</span
+    >
     {#if node.row.locked === true}
       <span class="fabricate-tree-table-lock" data-tooltip-text={lockedName}
         ><i class="fas fa-lock" aria-hidden="true"></i><span
@@ -332,7 +330,7 @@
         ></span
       >
     {/if}
-    {#if isParent(node)}<Chip density="row" mono id={ids.count(node.id)}
+    {#if isParent(node) && !plain}<Chip density="row" mono id={ids.count(node.id)}
         >{childCount(node.childIds.length, childCountTemplate)}</Chip
       >{/if}
     {#if own(node.row.sub)}<span class="fabricate-tree-table-sub" id={ids.sub(node.id)}
@@ -361,14 +359,14 @@
 {/snippet}
 
 {#snippet cellContent(node, column)}
-  {@const kind = kindOf(column)}
+  {@const kind = cellKind(column)}
   {@const value = node.row[column.key]}
   {#if kind === 'chip'}<DataTableChips chips={chipsCell(value)} />
   {:else if kind === 'figure'}
-    {@const words = figureWords(column.cellLabel, value)}
-    {#if words.before}<span class="visually-hidden">{words.before}</span>{/if}{figureCell(
-      value
-    )}{#if words.after}<span class="visually-hidden">{words.after}</span>{/if}
+    {@const words = figureWords(column.cellLabel, value, node.row)}
+    {#if words.before}<span class="visually-hidden">{words.before}</span>{/if}<span
+      aria-hidden={words.spoken || undefined}>{figureCell(value)}</span
+    >{#if words.after}<span class="visually-hidden">{words.after}</span>{/if}
   {:else if kind === 'text'}{value ?? ''}{/if}
 {/snippet}
 
@@ -378,6 +376,8 @@
     density === 'compact' && 'is-compact',
     moving && 'is-reorderable',
     onSelectRow && 'is-selectable',
+    checkable && !onSelectRow && 'is-check-rows',
+    plain && 'is-plain',
     rungs.some(Boolean) && 'has-hide-below',
     extraClass,
   ]}
@@ -397,11 +397,7 @@
         class="fabricate-tree-table-grid"
         role="treegrid"
         aria-label={ariaLabel}
-        style:--fab-tree-table-columns={tracks.full}
-        style:--fab-tree-table-columns-below-1024={tracks[1024]}
-        style:--fab-tree-table-columns-below-900={tracks[900]}
-        style:--fab-tree-table-columns-below-640={tracks[640]}
-        style:--fab-tree-table-columns-below-480={tracks[480]}
+        style={gridStyle}
         bind:this={body}
       >
         <div class="fabricate-tree-table-header" role="row">
@@ -476,7 +472,7 @@
                   class={[
                     'fabricate-tree-table-cell',
                     endClassOf(column),
-                    kindOf(column) === 'figure' && 'is-mono',
+                    cellKind(column) === 'figure' && 'is-mono',
                     rungs[columnIndex],
                   ]}
                   id={ids.cell(node.id, columnIndex)}
