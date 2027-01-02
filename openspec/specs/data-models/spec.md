@@ -3839,6 +3839,7 @@ Refuse to craft or salvage a group subject with a single character when its effe
    A context passes only the gate of its own `kind`, so a salvage context does not pass a craft, nor the reverse.
 4. Bulk salvage skips a required row in its pre-flight with `skipReason: 'groupRequired'`, and the other rows go ahead.
 5. A run begun before its check became required keeps the terms it accepted and can finish.
+   An execute of a run is refused only when the terms the run accepted require a group, and a run that accepted no terms is never refused.
    `salvageComponent` and the engine do not refuse a salvage that resumes its own active run, timed or not.
    Bulk salvage does not take that exemption: its pre-flight skips a required row whether or not a run is under way.
    Only a run of the same recipe, or of the same system and component, counts as under way.
@@ -4092,24 +4093,30 @@ In this section the check is a crafting group check, and the opener is the user 
    The run's `completionMode` is `manual`.
 2. An open is refused, and nothing is written, when:
    - the starter is a synthetic token actor (`token-actor-refused`), or not a world Actor (`host-not-found`);
-   - the subject is a multi-step recipe, an iterative recipe or an alchemy recipe (`group-check-ineligible`);
+   - the subject is not a group subject, or is a multi-step recipe, an iterative recipe or an alchemy recipe (`group-check-ineligible`);
    - the check closes after a duration (`group-duration-unavailable`);
+   - the world time cannot be read (`world-time-unknown`);
+   - the asked characters, assignments or `starterOnly` break a rule of § Group Check Participation, which answers that rule's own reason;
    - the starter already holds a check for the subject (`already-open`, naming that check's id as `detail.checkId`).
-3. A start without `payload.group` of a required subject answers `group-check-required`, and so does an execute of a required run that holds no check.
+3. A start without `payload.group` of a required subject answers `group-check-required`.
+   An execute of a run that holds no check answers it only when the terms the run accepted require a group, and a run that accepted no terms is never refused.
 4. On a timed subject the group start begins the stage as any start does, taking its inputs, and holds no check.
    `openGroup`, sent by the starter's owner once the stage's time is up and its roll can be made, opens the check on that run and answers its id as `detail.checkId`.
    An `openGroup` before then answers `group-stage-not-ready`.
 5. The completing roll crafts in the same claimed command, under a second execution grant for the host run.
    That grant binds the starter, the host run, the command's request id and the run revision read after the roll was recorded.
-   The craft grades the combined result (`resolution-modes` § Combined Group Result) as the engine grades any craft, sent as the opener.
-   A fixed-band roll-under check with no DC grades against the band's anchor of 0.
+   The craft grades the combined result (`resolution-modes` § Combined Group Result) as the engine grades any craft, sent as the opener, whoever sent the command.
+   A `contribute` or `finish` carrying a Tool station's `presentTools` crafts with that station present, as an open carrying one takes its materials with it.
    A staged check consumes its inputs on a failed craft, whatever the failure-consumption setting says.
 6. The craft archives the run in one write, with the check `finished` and its `closedAt`.
    A completing roll answers `detail.finished`, and `detail.finishReason` when the craft did not land.
 7. When the craft is refused or fails to land, the check stays open and complete, and a `finish` by the starter's owner or a GM crafts it later, once.
    A `finish` whose craft does not land answers `craft-refused`, or the engine's own reason, and `stage-not-executable` when the stage cannot be run.
 8. A `cancel` of a run holding a check is sent by the starter's owner or a GM, and archives the run `cancelled` with the check `cancelled`.
-   A cancel of a run that no longer exists answers `check-closed`, and a non-GM's cancel of a damaged check answers `check-damaged`.
+   It answers `check-closed` when the host run is no longer active or holds no check.
+   A non-GM's cancel of a damaged check answers `check-damaged`.
+   A cancel of a check stored closed on a run that is still active resumes the close: it returns what the close had not returned, and archives the run.
+   The reply's `refunded` is true only when every material and all the currency taken came back, and `partialRefund` is true when the check returns materials and some did not come back or may not have.
 
 #### Scenario: A second open names the first check
 
@@ -4127,17 +4134,21 @@ In this section the check is a crafting group check, and the opener is the user 
 
 1. Only the active GM takes and returns materials, inside the claimed command.
 2. With `setAside` on, the open takes the inputs of the chosen ingredient set, and `materialsTaken` is true.
-3. With `setAside` off, the first stage roll takes them, or on a one-roll check the finish's craft.
+3. With `setAside` off, the first stage roll takes them, or on a one-roll check the final roll, through the stage's start commit and before the roll is recorded.
    Before such a roll the GM checks the stock, and a short stock answers `materials-unavailable` before any roll is prepared.
+   So a final roll whose craft is refused has spent its materials, and the check cannot be cancelled for a refund and rolled again.
 4. On a timed subject the stage's start takes the inputs, and they count as set aside.
-5. The finish spends exactly the stock taken and never takes again.
-6. A cancel returns everything taken when no stage or final roll is recorded, and when the check is damaged.
-7. Any other cancel forfeits the materials, whatever `features.refundOnPlayerCancel` says.
-8. A failed one-roll craft follows the failure-consumption setting.
-9. A return adds to the stack the take came from, or re-creates the item, with its component identity, when the stack is gone.
-   A return to a source actor that no longer exists is logged and credited to no other actor.
-   Writes across several stacks are made in order and compensated in reverse on failure.
-   A return that fails and is compensated answers `materials-return-failed` and changes nothing; a failed compensation requires recovery.
+5. The materials include the stage's currency, which is taken and returned with them.
+6. The finish spends exactly the stock taken and never takes again.
+7. A cancel returns everything taken when no stage or final roll is recorded, and when the check is damaged.
+8. Any other cancel forfeits the materials, whatever `features.refundOnPlayerCancel` says.
+9. A failed one-roll craft follows the failure-consumption setting.
+10. A return adds to the stack the take came from, or re-creates the item, with its component identity, when the stack is gone.
+    Each write reads the stack's stored quantity, must be acknowledged, and keeps a receipt in the run's execution journal.
+    A return to a source actor that no longer exists, or whose uuid names something other than an Actor, is logged and credited to no other actor.
+    Writes across several stacks are made in order and compensated in reverse on failure.
+    A write that fails is told apart from a missing source: a return that fails and is compensated answers `materials-return-failed` and changes nothing.
+    A write or compensation that may have changed stock requires recovery, and so does a failed craft's own return of them.
 
 #### Scenario: A cancel before any roll returns the inputs
 
@@ -4149,9 +4160,27 @@ In this section the check is a crafting group check, and the opener is the user 
 ### Requirements
 
 1. The take, the craft and a cancel's return are recorded in the host run's execution journal.
-2. A GM reload during the take leaves that journal needing recovery: the check refuses every roll with `check-recovering`, and a GM's cancel returns what the journal records as taken and archives the run, keeping the journal as `recoveredExecutionJournal`.
-3. A reload after the completing roll is recorded and before the craft leaves the check open and complete, and a `finish` crafts once.
-4. A reload after the craft finds the run archived, so the check reads `finished` and a `finish` answers `check-closed`.
+2. Commands run one at a time under the claim, so a journal that is neither committed nor abandoned, `planned` included, belongs to a command that stopped.
+   While the host run is active and holds such a journal, or holds `recoveredExecutionJournal`, every command but a GM's cancel answers `check-recovering`.
+3. A GM's cancel closes such a check in two steps.
+   The first write moves the journal whole to `recoveredExecutionJournal` and deletes `executionJournal`, so no key of it survives the write.
+   The second is the ordinary close, in its own journal, so a close that is retried never returns anything twice.
+4. What the close returns is read from the recovered journal, and only under the rule of § Group Check Materials, so nothing is returned once a stage or final roll is recorded:
+   - after an interrupted take, the stage's start record when the stage started, otherwise the rows the take applied and the confirmed part of one it was applying, each with its component identity, and the currency the take spent;
+   - after an interrupted close, what that close planned to return, unless its return had begun;
+   - after an interrupted craft, nothing.
+5. A reload during the craft settles the check by what the craft did:
+   - when a result was made, the check reads `finished` and the run is archived with the status the craft's result gives;
+   - when a result write was still applying, nobody knows whether the item was made, so the check is closed `cancelled` and the reply says the close is uncertain;
+   - when no result effect was applied, the check is closed `cancelled`.
+6. A close answers `detail.finished` when it settled the check as finished, `partialRefund` when it returns materials and some did not come back, and `detail.uncertain` when a write may or may not have landed.
+7. A reload after the completing roll is recorded and before the craft leaves the check open and complete, and a `finish` crafts once.
+8. A reload after the craft finds the run archived, so the check reads `finished` and a `finish` answers `check-closed`.
+
+#### Scenario: A GM closes a check whose take was interrupted
+
+- **WHEN** the GM reloads between a take's two effects and a GM then cancels the check
+- **THEN** the journal moves to `recoveredExecutionJournal`, what the take applied is returned once, and the run is archived `cancelled`
 
 #### Scenario: A finish after a reload crafts once
 
@@ -4186,6 +4215,7 @@ RunLifecycle = {
     outcome?: object | null,
   },
   awardChoiceJournal?: object, // the `executionJournal` shape, holding the latest award-choice settle
+  recoveredExecutionJournal?: object, // the `executionJournal` shape: an interrupted journal a GM's group check close moved aside; history normalisation keeps it whole, and trimming drops only whole runs
 }
 ```
 
@@ -4201,7 +4231,7 @@ Revision validation is not a cross-client lock; authoritative command arbitratio
 Paused runs retain their selections and completion preference and never mature through world-time processing.
 Resume reanchors readiness at the new world time plus the frozen remainder and accumulates paused duration.
 4. Manual and automatic execution refuse paused runs; cancellation remains available while paused.
-Recovery-required and unsupported-version runs refuse ordinary execution, cancellation and replay.
+Recovery-required and unsupported-version runs refuse ordinary execution, cancellation and replay, except a GM's cancel of a group check (§ Group Check Recovery).
 5. The shared execution-journal transition implementation persists the complete plan before effects, one effect as `applying` before invoking its seam, and its actual receipt as `applied` no later than the write that marks the next effect `applying` or commits the journal.
 Consecutive transitions with no world write and no fallible step between them are persisted as one write: the plan with the first effect's `applying` marker, one effect's receipt with the next effect's `applying` marker, and the last receipt with the commit.
 A no-op effect, whose seam is proven from state resolved before that write to write nothing, may instead be recorded `applying` then `applied` inside the next write with exactly the receipt its seam would return, and its seam is then not invoked.
@@ -5169,7 +5199,7 @@ RunModel = {
 
 A **legacy player self-cancel** removes an in-progress crafting run (archived to history as `cancelled`), produces nothing, and discards any rolled check outcome so the recipe becomes craftable again.
 The requesting edge is owner-scoped, so it blocks a non-owner exactly as the advance edge does, and the active GM executes the cancel under the command authority's claim (§ Authority Ledger and Recovery Boundary), so a legacy cancel requires an active GM.
-When the system's `features.refundOnPlayerCancel` policy is on (default), the reversal restores each consumed ingredient onto its recorded source actor and refunds the spent currency (the shared "un-consume" primitive, reused by the GM cancel/reverse); when off, the inputs are forfeit.
+When the system's `features.refundOnPlayerCancel` policy is on (default), the reversal restores each consumed ingredient onto its recorded source actor and refunds the spent currency (the shared "un-consume" primitive, reused by the GM cancel/reverse); when off, the inputs are forfeit; a run holding a group check follows § Group Check Materials whatever this policy says.
 The reversal is best-effort and reports the actual outcome — a partial or failed restore does not falsely report the inputs as returned — and the run is archived even then; a later cancel of that run, read fresh under the claim, restores nothing.
 The currency refund is attempted for EVERY recorded group even when one fails, and its result distinguishes a full refund, a partial refund, and a total failure, because "one terminal base unit returned, another failed" and "nothing returned" require different operator responses.
 Versioned cancellation instead preserves completed-stage spending, awards and check evidence, forfeits elapsed time, and leaves unconsumed materials alone through the authoritative command boundary.

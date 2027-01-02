@@ -512,6 +512,8 @@ A complete group check combines its record into one combined result, or answers 
   - On a count check the help adds to the net, and a zero-pool final roll stays a zero pool only when no help was added.
   - Help by modifier adds nothing here, because the final roll already placed it.
 - A combined target is given as the target delta from the starter's anchor, and an anchor that cannot be read refuses the combine, as do a total or delta that is not finite.
+- A fixed-range roll-under check with no DC has an anchor of 0, so its combined target is graded against the range itself.
+- A combined count result carries null `successes` and `cancelled`, because it holds a net and no dice of its own.
 
 ## Check Evaluation Foundation
 
