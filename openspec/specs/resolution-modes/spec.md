@@ -296,7 +296,7 @@ It is ONE bullet-joined segment however many were picked, so the flavor does not
 Each item in a batch still evaluates its **own** formula, its own DC or tiers or stages, and its own triggers, in its own crafting system, so a bulk decision never shares a rolled **total** across items.
 That is also why a batch spanning crafting systems needs no single check: nothing is shared but the answer to the prompt.
 The modifier choice a batch may carry is decided per ACTIVITY, in three readings: CRAFTING and SALVAGE each build one, through the one shared `CraftingEngine._buildInteractiveModifierChoice`, so a salvage batch under `playerPicks` carries a modifier choice exactly as a crafting batch does; GATHERING has no batch, and builds its choice per roll in its own prepared prompt.
-A "`playerPicks` is crafting-only, so a salvage batch never carries a modifier choice" reading does not hold: it is contradicted by `CraftingEngine._salvageRollOptions`, which builds one.
+A "`playerPicks` is crafting-only, so a salvage batch never carries a modifier choice" reading does not hold: it is contradicted by `CraftingEngine._salvageRollOptions`, which delegates to `salvageRollOptions` and builds one.
 - **For salvage**, a check is usable IFF its mode's roll formula is authored **and non-blank**.
 A whitespace-only formula is not a check: handing it to `Roll` throws inside the runner and surfaces as a rolled — and therefore consuming — failure, which is the opposite of the "no formula, no check" answer every reader intends.
 Trimming brings salvage **into line with** the alchemy check-mode guards and the player salvage projection, which already test the formula trimmed; it is not a new global constraint.
@@ -367,8 +367,8 @@ It does not extend to arbitrary external macro effects, and it does not promise 
 
 ### Modifier Placement and Pre-roll Evidence
 
-After actor resolution, eligibility, bounds, ranking and selection, one immutable placement plan routes Tool, library, situational, advantage and bought-dice contributions by source and by scalar or rolling form.
-Sum/over appends in this exact order: authored post-shim formula (its first group kept on the Roll when chosen), numeric Tool terms in Tool order, combined library scalar, library rolling fragments in eligible order, parenthesized situational bonus, then the bonus-die expression.
+After actor resolution, eligibility, bounds, ranking and selection, one immutable placement plan routes Tool, library, situational, advantage, group and bought-dice contributions by source and by scalar or rolling form.
+Sum/over appends in this exact order: authored post-shim formula (its first group kept on the Roll when chosen), numeric Tool terms in Tool order, numeric group terms, combined library scalar, library rolling fragments in eligible order, parenthesized situational bonus, then the bonus-die expression.
 Sum/under routes scalars and separately evaluated expressions to the target; count routes them to the pool or threshold according to `pool.modifierDestination`, while count advantage and bought dice always change the pool; bought dice are a count-only scalar contribution placed after advantage.
 Under sum/under the keep transform keeps the lowest `n` of the first group for advantage and the highest for disadvantage, for any die size, because a sum that must come in under its target benefits from the lower dice.
 The plan retains fractional and negative benefits without rounding; a count check's effective pool floors, with float noise rounded away first, only after every pool benefit aggregates, and its effective threshold stays fractional or out of range without clamping.
@@ -412,35 +412,42 @@ It is mutated on the constructed `Roll` — `term.number`, a pushed keep modifie
 
 A roll without a `group` option is unchanged: the same dice, in the same order, with the same evidence.
 A group roll passes one `group` option to the check engine, and every check roll honours it before any roll, count pool or dice-engine exit.
+The option is `{ replacesRoll?, forceDisadvantage? }`, and a `replacesRoll` wins over `forceDisadvantage`; an option with neither, or with a `forceDisadvantage` that is not `true`, rolls untouched.
+Only the issuing authority's own preparation carries it, in its decision policy: a check config, a public descriptor, a companion request or a client option does not.
 
-### Group Check Modifier Subset and Help
+### Check Modifier Subset and Group Benefits
 
-The GM takes a Group Stage's modifier subset from the snapshot, as the modifier ids the check context allows.
-Under a subset, the library keeps only those modifiers, and the check's default and subject modifier lists are narrowed to it, so every modifier policy selects inside the subset.
-An id outside the check's own eligible set is ignored, so a subset never widens what the check may use.
+A check context may be narrowed to a modifier subset, given as the array `modifierIdsAllowed`; without an array the context is unchanged, and an empty array allows no modifier.
+Under a subset, the library keeps only those modifiers and the check's default modifier list is narrowed to it, so every modifier policy selects inside the subset.
+Under `bySubject` the subset narrows the subject's eligible list after the pick cap has applied, so a subset never admits a modifier that the check's own lists or its pick cap leave out.
+Under `playerPicks` and `highest` the pick cap and the count still bound the selection inside the subset.
 A decision naming a modifier outside the subset has no effect, because the offered choice is built from the narrowed context.
-Help by modifier is a resolved scalar contribution with source `group`, placed after the Tool contributions as a Tool bonus is.
-Under sum/over it is appended to the rolled formula, under sum/under it raises the target, and on a count check it moves the pool or the threshold by `pool.modifierDestination`.
-Its executed evidence names a `group` term in the target terms and the count terms, and a summed result's Target row names it as group help.
+A resolved scalar contribution with source `group` is placed after the Tool contributions, as a Tool bonus is.
+Under sum/over it is appended to the rolled formula, after the Tool terms and before the library scalar, under sum/under it raises the target, and on a count check it moves the pool or the threshold by `pool.modifierDestination`.
+Under sum/under its executed evidence names a `group` term in the target terms, and on a count check a `group` term in the count terms; a summed roll-under result's Target row names it as `group {value}`.
 
 ### Forced Group Disadvantage
 
-Forced disadvantage applies the check's own `advantage` record without consulting `offerDisadvantage` or the roller's choice:
+Forced disadvantage applies the check's own `advantage` record as disadvantage, without consulting `offerDisadvantage`, `countEnabled` or the roller's choice:
 
-- A summed check whose `mode` is `off` applies it as `keep`, with the record's `extraDice`.
-- A count check removes `countDice` dice, whatever `countEnabled` says.
-- When the authored first dice group does not qualify for keep and `mode` is not `bonus`, the roll is made without disadvantage, and the result records that disadvantage did not apply.
+- A summed check whose `mode` is `off` applies it as `keep`, with the record's `extraDice`; `keep` and `bonus` apply as authored.
+- A count check removes `countDice` dice.
+- When the authored first dice group does not qualify for keep and `mode` is not `bonus`, the roll is made without disadvantage, and any advantage the roller chose is dropped.
 
 A prepared check validates the roller's decision first and applies the forced override afterwards, so choosing advantage under forced disadvantage has no effect.
-A forced roll takes its decision from the GM's transport; it opens no prompt of its own.
+Every other part of the roller's decision, such as the situational bonus and the roll mode, stands.
+The override travels as the roll's decision, so only an interactive roll takes it; a non-interactive roll is made without disadvantage.
+A forced roll that was made answers `groupDisadvantage`, `true` when disadvantage applied and `false` when it did not, and every graded result carries it: the prepared result, its secret form, a count result and the salvage runners' results.
+A cancelled or refused roll answers neither, and a roll that was not forced carries no `groupDisadvantage`.
 
 ### Combined Group Result
 
-A roll carrying a combined result replaces the roll: no dice are rolled, nothing is posted to chat, no roll handoff is returned and no additional dice are bought.
+A roll carrying a combined result, `replacesRoll: { total, diceGroups?, targetDelta?, zeroPool? }`, replaces the roll: no dice are rolled, nothing is posted to chat, no roll handoff is returned and no additional dice are bought.
+A `total` that is not a finite number, or a `targetDelta` that is present and not a finite number, throws a `TypeError`; a missing `targetDelta` is 0.
 
-- Its total is the combined total, and its dice groups are the ones given, none for a staged result, so dice triggers see only those dice and total triggers read the combined total.
-- On a summed roll-under check a target delta moves the graded target, and it is evidenced as one `group` benefit term; a roll-high check grades its own anchor.
-- On a count check the combined total is the net, graded against the rolling character's resolved pool and threshold, and the result is a zero pool only when the combined result says so.
+- Its total is the combined total, and its dice groups are the ones given, none when none are given, so dice triggers see only those dice and total triggers read the combined total.
+- On a summed roll-under check a non-zero target delta moves the graded target, and it is evidenced as one `group` benefit term; a roll-high check grades its own anchor, and a count check ignores the delta.
+- On a count check the combined total is the net, graded against the rolling character's resolved pool and threshold; a pool that cannot be resolved for that character is refused, and the result is a zero pool only when the combined result says so.
 
 The combined result is graded by the existing pass/fail, routed and progressive graders, so a progressive count check spends max(0, combined).
 
