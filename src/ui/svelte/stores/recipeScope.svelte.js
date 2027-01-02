@@ -1,0 +1,36 @@
+/**
+ * The search, ready tab, filters and sort of the recipe scope pages, for the crafting store. One
+ * state serves the open scope; every change starts the list over, so the page draws its first
+ * batch again at the top. Session state per window, never saved.
+ */
+import { untrimmedStringOrEmpty } from '../../../utils/scalars.js';
+import { normalizeTimeBands } from '../../model/craftingLibraryFilters.js';
+import { NO_SCOPE_VIEW, READY_TABS, SCOPE_SORTS } from '../../model/recipeScopeList.js';
+
+export function createRecipeScope() {
+  let view = $state.raw({ ...NO_SCOPE_VIEW });
+  let epoch = $state(0);
+
+  function change(patch) {
+    view = { ...view, ...patch };
+    epoch += 1;
+  }
+  const idOrNull = (value) => (value ? String(value) : null);
+
+  return {
+    get view() {
+      return view;
+    },
+    get epoch() {
+      return epoch;
+    },
+    setSearch: (value) => change({ search: untrimmedStringOrEmpty(value) }),
+    setReady: (tab) => change({ ready: READY_TABS.includes(tab) ? tab : 'all' }),
+    setSystem: (id) => change({ systemId: idOrNull(id) }),
+    setCategory: (category) => change({ category: idOrNull(category) }),
+    setTimes: (ids) => change({ times: normalizeTimeBands(ids) }),
+    setSort: (sort) => change({ sort: SCOPE_SORTS.includes(sort) ? sort : NO_SCOPE_VIEW.sort }),
+    /** Clears the search, tab and filters; the sort stays. */
+    clear: () => change({ ...NO_SCOPE_VIEW, sort: view.sort }),
+  };
+}

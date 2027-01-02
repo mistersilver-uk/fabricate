@@ -15,6 +15,7 @@ const repoRoot = resolve(import.meta.dirname, '../..');
 const RUNE_MODULES = [
   'src/ui/svelte/stores/browseListing.svelte.js',
   'src/ui/svelte/stores/favouriteRecipes.svelte.js',
+  'src/ui/svelte/stores/recipeScope.svelte.js',
   'src/ui/svelte/stores/playerResultOrder.svelte.js',
   'src/ui/svelte/stores/actorBarStore.svelte.js',
   'src/ui/svelte/stores/craftingSourcesStore.svelte.js',

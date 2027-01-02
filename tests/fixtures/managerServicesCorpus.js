@@ -223,6 +223,7 @@ export const PLAYER_SERVICE_KEYS = Object.freeze([
   'startGatheringAttempt',
   'submitAlchemyAttempt',
   'toggleFavouriteRecipe',
+  'writeFavouriteRecipes',
   'writeRecipeCollection',
 ]);
 
@@ -961,6 +962,7 @@ const PLAYER_ARGUMENTS = Object.freeze({
   setSelectedAlchemySystemId: ['sys-1'],
   setSelectedCraftingActorId: ['pc-arden'],
   toggleFavouriteRecipe: ['recipe-alpha', { actorId: 'pc-arden', favourite: true }],
+  writeFavouriteRecipes: [['recipe-beta', 'recipe-alpha'], { actorId: 'pc-arden' }],
   writeRecipeCollection: ['create', { name: 'Camp' }, { actorId: 'pc-arden' }],
 });
 

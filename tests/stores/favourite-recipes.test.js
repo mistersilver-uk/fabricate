@@ -23,6 +23,11 @@ function makeWorld({ lists = { A: [], B: [] }, selected = 'A', editable = () => 
       world.notices.push(message);
     },
     localize: (key) => keyed.format(key),
+    writeFavouriteRecipes: (ids, options) => {
+      world.calls.push({ replace: [...ids], ...options });
+      world.server[options.actorId] = [...ids];
+      return Promise.resolve([...ids]);
+    },
     toggleFavouriteRecipe: (id, options) => {
       world.calls.push({ id, ...options });
       const step = world.script.shift() ?? {};
@@ -175,6 +180,15 @@ describe('favourite recipes of the viewed character', () => {
     assert.deepEqual(world.server, { A: ['a1'], B: [] });
   });
 
+  it('shows and saves a rewritten list without repeats', async () => {
+    const world = makeWorld();
+    const favourites = create({ services: world.services, currentActorId: world.currentActorId });
+    const saved = favourites.replace(['a', 'a', 'b']);
+    assert.deepEqual(favourites.ids, ['a', 'b'], 'at once');
+    await saved;
+    assert.deepEqual(world.server.A, ['a', 'b']);
+  });
+
   it('reads an unanswered permission as editable, and a refusal as locked', () => {
     const open = makeWorld();
     delete open.services.canEditFavouriteRecipes;
@@ -185,6 +199,43 @@ describe('favourite recipes of the viewed character', () => {
     const locked = makeWorld({ editable: () => false });
     const favourites = build(locked);
     assert.equal(favourites.canEdit, false);
+    favourites.replace(['a', 'b']);
+    favourites.move('a', ['a', 'b'], 1);
+    assert.deepEqual([locked.calls, favourites.ids], [[], []], 'a locked list cannot be rewritten');
     return favourites.toggle('a1').then(() => assert.equal(locked.calls.length, 0));
+  });
+
+  it('moves a recipe one place among the shown ones, saving the whole raw list', async () => {
+    const world = makeWorld({ lists: { A: ['a', 'hidden', 'b', 'c'], B: [] } });
+    const favourites = build(world);
+    const done = favourites.move('c', ['a', 'b', 'c'], -1);
+    assert.deepEqual(favourites.ids, ['a', 'hidden', 'c', 'b'], 'shown at once');
+    await done;
+    assert.deepEqual(world.calls.at(-1).replace, ['a', 'hidden', 'c', 'b']);
+    assert.deepEqual(favourites.ids, world.server.A);
+  });
+
+  it('writes nothing for a move past either end, and replaces the list for an undo', async () => {
+    const world = makeWorld({ lists: { A: ['a', 'b'], B: [] } });
+    const favourites = build(world);
+    await favourites.move('a', ['a', 'b'], -1);
+    await favourites.move('b', ['a', 'b'], 1);
+    assert.equal(world.calls.length, 0);
+    await favourites.replace(['b', 'a']);
+    assert.deepEqual(world.server.A, ['b', 'a']);
+  });
+
+  it('queues a move behind a toggle, so the writes land in the order made', async () => {
+    const world = makeWorld({ lists: { A: ['a', 'b'], B: [] } });
+    const favourites = build(world);
+    const open = gate();
+    world.script.push({ gate: open.promise });
+    const toggled = favourites.toggle('c');
+    const moved = favourites.move('c', ['a', 'b', 'c'], -1);
+    await new Promise((done) => setTimeout(done, 0));
+    assert.equal(world.calls.length, 1, 'the move waits');
+    open.open();
+    await Promise.all([toggled, moved]);
+    assert.deepEqual(world.server.A, ['a', 'c', 'b']);
   });
 });

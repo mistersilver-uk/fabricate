@@ -1805,6 +1805,14 @@
       "length": 0
     },
     {
+      "name": "writeFavouriteRecipes",
+      "enumerable": false,
+      "writable": true,
+      "configurable": true,
+      "accessor": false,
+      "length": 1
+    },
+    {
       "name": "writeRecipeCollection",
       "enumerable": false,
       "writable": true,

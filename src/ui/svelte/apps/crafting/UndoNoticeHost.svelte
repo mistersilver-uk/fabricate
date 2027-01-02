@@ -98,7 +98,7 @@
       >
         <Notice
           tone="accent"
-          icon="fas fa-cart-shopping"
+          icon={current.icon ?? 'fas fa-cart-shopping'}
           title={current.title}
           detail={current.detail}
           action={{

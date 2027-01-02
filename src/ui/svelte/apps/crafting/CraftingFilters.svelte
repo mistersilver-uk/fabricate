@@ -1,4 +1,5 @@
 <!-- Svelte 5 runes mode -->
+<!-- ratchet-exempt(design-system): the crafting view's own filter set, reused by the library column and a scope page's Filters panel, not a primitive for other screens -->
 <!--
   CraftingFilters is "Filter recipes" in the left column: the crafting system, Show and Time to
   make, each option with how many recipes choosing it would list, then the category, and Clear all
@@ -13,6 +14,8 @@
   | `show`, `timeBands` | ids | `[]` | the ticked Show options and time bands |
   | `counts` | `countFilterOptions`' answer or `null` | `null` | each option's recipe count |
   | `active` | boolean | `false` | whether the search or a filter narrows the list, which offers Clear all |
+  | `heading` | localized string | `''` | replaces the title "Filter recipes", as a scope page's panel does |
+  | `withShow` | boolean | `true` | whether Show is drawn; a scope page has its own ready tabs |
 
   Callbacks:
   - `onSystemChange(id|null)`, `onCategoryChange(id|null)` — the unfiltered choice hands back `null`.
@@ -38,6 +41,8 @@
     timeBands = [],
     counts = null,
     active = false,
+    heading = '',
+    withShow = true,
     onSystemChange = null,
     onCategoryChange = null,
     onShowChange = null,
@@ -141,6 +146,25 @@
   }
 </script>
 
+{#snippet category()}
+  {#if categories.length > 0}
+    <span class="crafting-browser-filter-category">
+      <span class="crafting-browser-filter-label" id={categoryCaptionId}
+        >{localize('FABRICATE.App.Crafting.Browser.CategoryFilterLabel')}</span
+      >
+      <Select
+        size="inline"
+        value={categoryFilter ?? ''}
+        options={categoryOptions}
+        ariaLabelledBy={categoryCaptionId}
+        maxWidth={FILTER_PANEL_MAX_WIDTH}
+        triggerProps={{ 'data-crafting-category-filter': '' }}
+        onChange={chooseCategory}
+      />
+    </span>
+  {/if}
+{/snippet}
+
 <section
   class="crafting-browser-filters"
   data-crafting-filters
@@ -149,7 +173,7 @@
 >
   <div class="crafting-browser-filters-head">
     <h3 class="crafting-browser-filters-title" id={headingId}>
-      {localize('FABRICATE.App.Crafting.Filters.Title')}
+      {heading || localize('FABRICATE.App.Crafting.Filters.Title')}
     </h3>
     {#if active}
       <Button role="ghost" size="24" data-crafting-filters-clear="" onclick={clearAll}>
@@ -176,16 +200,21 @@
       />
     </span>
   {/if}
-  <CraftingFilterPicker
-    hook="show"
-    caption={localize('FABRICATE.App.Crafting.Filters.Show.Label')}
-    options={showOptions}
-    value={show}
-    summary={showSummary}
-    clearLabel={localize('FABRICATE.App.Crafting.Filters.Show.Clear')}
-    onToggle={(id) => onShowChange?.(toggled(show, id))}
-    onClear={() => onShowChange?.([])}
-  />
+  {#if withShow}
+    <CraftingFilterPicker
+      hook="show"
+      caption={localize('FABRICATE.App.Crafting.Filters.Show.Label')}
+      options={showOptions}
+      value={show}
+      summary={showSummary}
+      clearLabel={localize('FABRICATE.App.Crafting.Filters.Show.Clear')}
+      onToggle={(id) => onShowChange?.(toggled(show, id))}
+      onClear={() => onShowChange?.([])}
+    />
+  {/if}
+  {#if !withShow}
+    {@render category()}
+  {/if}
   <CraftingFilterPicker
     hook="time"
     caption={localize('FABRICATE.App.Crafting.Filters.Time.Label')}
@@ -194,21 +223,8 @@
     summary={timeSummary}
     onToggle={toggleTime}
   />
-  {#if categories.length > 0}
-    <span class="crafting-browser-filter-category">
-      <span class="crafting-browser-filter-label" id={categoryCaptionId}
-        >{localize('FABRICATE.App.Crafting.Browser.CategoryFilterLabel')}</span
-      >
-      <Select
-        size="inline"
-        value={categoryFilter ?? ''}
-        options={categoryOptions}
-        ariaLabelledBy={categoryCaptionId}
-        maxWidth={FILTER_PANEL_MAX_WIDTH}
-        triggerProps={{ 'data-crafting-category-filter': '' }}
-        onChange={chooseCategory}
-      />
-    </span>
+  {#if withShow}
+    {@render category()}
   {/if}
 </section>
 

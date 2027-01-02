@@ -262,7 +262,8 @@
     }
     turnedRequestId = request.requestId;
     untrack(() => {
-      if (services?.crafting?.screen === 'shopping') services.crafting.setScreen?.('library');
+      const crafting = services?.crafting;
+      if (crafting && crafting.screen !== 'library') crafting.setScreen?.('library');
     });
   });
 

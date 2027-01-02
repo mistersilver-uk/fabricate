@@ -1161,8 +1161,39 @@
           "Label": "Crafting pages",
           "AllRecipes": "All recipes",
           "ShoppingList": "Shopping list",
+          "Favourites": "Favourites",
           "Browse": "Browse",
           "CloseMenu": "Close menu"
+        },
+        "Scope": {
+          "SearchLabel": "Search {scope}",
+          "SearchPlaceholder": "Search {scope}",
+          "Ready": {
+            "Label": "Show",
+            "All": "All",
+            "Craftable": "Craftable",
+            "Almost": "Almost"
+          },
+          "Filters": "Filters",
+          "FiltersCount": "Filters · {count}",
+          "FiltersTitle": "Filters",
+          "Done": "Done",
+          "Sort": {
+            "Label": "Sort",
+            "Legend": "Sort by",
+            "Manual": "My order",
+            "Name": "A to Z",
+            "Craftable": "Craftable first",
+            "Shortest": "Shortest first"
+          },
+          "MoveUp": "Move {name} up",
+          "MoveDown": "Move {name} down",
+          "Moved": "{name} moved to position {position} of {total}",
+          "Gone": "No longer in this list",
+          "Favourites": {
+            "EmptyTitle": "No favourites yet",
+            "EmptyHint": "Use the star on any recipe to keep it here."
+          }
         },
         "Filters": {
           "Title": "Filter recipes",
@@ -1373,6 +1404,8 @@
           "ViewList": "View list",
           "Dismiss": "Dismiss",
           "Added": "Added {name}",
+          "FavouriteAdded": "Added to favourites",
+          "FavouriteRemoved": "Removed from favourites",
           "Everything": "You have everything on your list.",
           "LeftToFind": "Still to find: {items}.",
           "LeftToFindCount": "{count} things on your list are still to find.",

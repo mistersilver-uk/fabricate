@@ -1,3 +1,4 @@
+<!-- ratchet-exempt(file-size): the view is where the window's one undo notice meets each list it announces, so the favourites' announcement joins the shopping list's here; the page itself is in FavouritesPage -->
 <!-- Svelte 5 runes mode -->
 <!--
   CraftingView is the player Crafting tab content. It reads the shared
@@ -17,6 +18,7 @@
   import { localize, subscribeSceneChange, subscribeWorldTime } from '../../util/foundryBridge.js';
   import { journalRunReasonMessage } from '../../../presenters/journalRunReasons.js';
   import RecipeBrowser from './RecipeBrowser.svelte';
+  import FavouritesPage from './FavouritesPage.svelte';
   import CraftingColumn from './CraftingColumn.svelte';
   import CraftingLayout from './CraftingLayout.svelte';
   import RecipeDetail from './RecipeDetail.svelte';
@@ -39,6 +41,8 @@
   } from './detailPaneDismiss.js';
   import { createUndoNotice } from '../../stores/undoNotice.svelte.js';
   import { createShoppingUndo } from './shoppingUndo.js';
+  import { createFavouriteUndo, favouriteKey } from './favouriteUndo.js';
+  import { scopeSummaries } from '../../../model/recipeScopeList.js';
   import UndoNoticeHost from './UndoNoticeHost.svelte';
 
   // `startingSelection` is the window's `show()` request; only its `recipeId` is read here.
@@ -182,7 +186,11 @@
   const shoppingEntries = $derived(
     enrichShoppingEntries(store?.shoppingEntries, summaries, localize)
   );
-  const screen = $derived(store?.screen === 'shopping' ? 'shopping' : 'library');
+  const screen = $derived(
+    ['shopping', 'favourites'].includes(store?.screen) ? store.screen : 'library'
+  );
+  // The favourites the character can see, in the order they set; an id the listing lacks is dropped.
+  const favourited = $derived(scopeSummaries(summaries, store?.favouriteIds));
   const filters = $derived({
     systemFilter: store?.systemFilter ?? null,
     systems: store?.availableSystems ?? [],
@@ -222,7 +230,24 @@
         })
       : null
   );
-  $effect(() => undoNotice.keepWhile(store?.shoppingEntries));
+  const favouriteUndo = $derived(
+    store
+      ? createFavouriteUndo({
+          store,
+          notice: undoNotice,
+          localize,
+          read: { nameOf: (id) => summaries.find((item) => item?.id === id)?.name ?? '' },
+          focusAfter: (id, options) => focusAfterNotice(container, id, options),
+        })
+      : null
+  );
+  $effect(() =>
+    undoNotice.keepWhile(
+      undoNotice.current?.list === 'favourites'
+        ? favouriteKey(store?.favouriteIds)
+        : store?.shoppingEntries
+    )
+  );
   $effect(() => {
     void actorId;
     undoNotice.clear();
@@ -390,6 +415,7 @@
       {#snippet column(closeDrawer)}
         <CraftingColumn
           {screen}
+          favouriteCount={favourited.length}
           shoppingCount={shoppingEntries.length}
           {filters}
           onScreen={(id) => {
@@ -410,6 +436,18 @@
             onClear={() => shoppingUndo?.clear()}
             onBrowse={() => store?.setScreen('library')}
           />
+        {:else if screen === 'favourites'}
+          <FavouritesPage
+            {store}
+            held={favourited}
+            {summaries}
+            selectedRecipeId={selectedSummary?.id ?? null}
+            {worldClock}
+            {onSelect}
+            onAddToShoppingList={(id) => shoppingUndo?.add(id)}
+            onRemoveFromShoppingList={(id) => shoppingUndo?.remove(id)}
+            onToggleFavourite={(id) => favouriteUndo?.toggle(id)}
+          />
         {:else}
           <RecipeBrowser
             bind:this={browser}
@@ -429,7 +467,7 @@
             onSearch={(value) => store?.setSearch(value)}
             onAddToShoppingList={(id) => shoppingUndo?.add(id)}
             onRemoveFromShoppingList={(id) => shoppingUndo?.remove(id)}
-            onToggleFavourite={(id) => store?.toggleFavourite(id)}
+            onToggleFavourite={(id) => favouriteUndo?.toggle(id)}
           />
         {/if}
       {/snippet}
@@ -485,7 +523,7 @@
               favourite={(store?.favouriteIds ?? []).includes(selectedRecipe.id)}
               favouriteLocked={store?.canEditFavourites === false}
               inShoppingList={shoppingIds.includes(selectedRecipe.id)}
-              onToggleFavourite={(id) => store?.toggleFavourite(id)}
+              onToggleFavourite={(id) => favouriteUndo?.toggle(id)}
               onAddToShoppingList={(id) => shoppingUndo?.add(id)}
               onOpenShoppingList={() => shoppingUndo?.showList()}
             />
