@@ -150,6 +150,17 @@ test('buildExportPayload: retains canonical system fields', () => {
   assert.ok(Array.isArray(payload.system.itemTags), 'itemTags should be preserved');
 });
 
+test('buildExportPayload carries both group checks as stored', () => {
+  const group = (subjectsOff) => ({ level: 'optional', rollShape: 'stages', subjectsOff });
+  const system = makeSystem({
+    craftingCheck: { group: group(['recipe-1']) },
+    salvageCraftingCheck: { group: group(['comp-1']) }
+  });
+  const payload = buildExportPayload(system, [makeRecipe()], '1.0.0');
+  assert.deepEqual(payload.system.craftingCheck.group, system.craftingCheck.group);
+  assert.deepEqual(payload.system.salvageCraftingCheck.group, system.salvageCraftingCheck.group);
+});
+
 test('buildExportPayload: throws on missing system', () => {
   assert.throws(
     () => buildExportPayload(null, [], '1.0.0'),

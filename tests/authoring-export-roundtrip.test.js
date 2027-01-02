@@ -40,7 +40,35 @@ function assertGatheringTiers(system, task, stage) {
   assert.equal(task.checkTierId, GATHERING_TIER.id, `checkTierId ${stage}`);
 }
 
+/** A group check on each activity, every field away from its default, naming real subjects. */
+function groupCheck(subjectId) {
+  return {
+    level: 'required',
+    who: 'anyCharacter',
+    rollShape: 'stages',
+    help: { min: 1, max: 4, method: 'modifier', adds: 'margin', amount: 3, cap: null },
+    stages: [
+      { id: 'forge', name: 'Forge', modifierIds: ['mod-medicine'] },
+      { id: 'quench', name: 'Quench', modifierIds: null },
+    ],
+    stageModifiers: 'perStage',
+    combine: 'sum',
+    sameCharacter: 'disadvantage',
+    openUntil: 'duration',
+    duration: { minutes: 30, hours: 1, days: 0, months: 0, years: 0 },
+    setAside: false,
+    subjectsOff: [subjectId],
+  };
+}
+const GROUP_CHECKS = Object.freeze({
+  craftingCheck: groupCheck('recipe-elixir'),
+  salvageCraftingCheck: groupCheck('comp-herb'),
+});
+
 function seedFutureCheckFields(fixture) {
+  for (const [checkName, group] of Object.entries(GROUP_CHECKS)) {
+    fixture.system[checkName].group = structuredClone(group);
+  }
   const authoredEvaluations = new Map();
   let ordinal = 0;
   for (const [checkName, slots] of [
@@ -132,6 +160,9 @@ function assertFutureCheckFields(payload, authoredEvaluations, stage) {
   assert.equal(payload.gatheringConfig.system.tasks[0].adjustmentOverride, 0.2);
   assert.equal(payload.gatheringConfig.system.tasks[0].successesOverride, 4);
   assert.deepEqual(payload.system.gatheringCraftingCheck.d100, D100_RULE, `d100 ${stage}`);
+  for (const [checkName, group] of Object.entries(GROUP_CHECKS)) {
+    assert.deepEqual(payload.system[checkName].group, group, `${checkName}.group ${stage}`);
+  }
   assertAwardStages(payload.system, stage);
   assertGatheringTiers(payload.system, payload.gatheringConfig.system.tasks[0], stage);
 }
@@ -215,6 +246,9 @@ test('round-trip: export → import(keep) → export is deep-equal modulo volati
     { getRecipes: () => [] },
     { componentScopeStore: null, essenceScopeStore: null, toolScopeStore: null }
   )._normalizeSystem(second.system);
+  for (const [checkName, group] of Object.entries(GROUP_CHECKS)) {
+    assert.deepEqual(persisted[checkName].group, group, `${checkName}.group persisted`);
+  }
   for (const [key, { evaluation, advantage }] of authoredEvaluations) {
     const [checkName, slot] = key.split('.');
     assert.deepEqual(persisted[checkName][slot].evaluation, evaluation, `${key} persisted`);

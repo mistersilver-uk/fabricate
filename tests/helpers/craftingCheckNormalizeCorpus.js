@@ -10,7 +10,7 @@ export const CORPUS_MODIFIERS = Object.freeze([
 ]);
 
 /** The non-vacuousness floors the pin suite asserts, so a gutted corpus cannot read green. */
-export const CORPUS_FLOORS = Object.freeze({ scenarios: 27, modifierSelectionCases: 2 });
+export const CORPUS_FLOORS = Object.freeze({ scenarios: 32, modifierSelectionCases: 2 });
 
 /** A fresh known Valid Id Basis per call, because a caller may mutate the Set it is handed. */
 export function knownModifierBasis() {
@@ -174,6 +174,47 @@ function routedOnly(routed) {
   return { enabled: true, routed };
 }
 
+/** Every group field set away from its default, with a stage modifier the basis does not know. */
+function authoredGroup() {
+  return {
+    level: 'required',
+    who: 'anyCharacter',
+    rollShape: 'stages',
+    help: { min: 2, max: 4, method: 'modifier', adds: 'margin', amount: 3, cap: null },
+    stages: [
+      { id: ' forge ', name: ' Forge ', modifierIds: ['med', 'ghost', 'med'] },
+      { id: 'quench', name: 'Quench', modifierIds: null },
+      { id: 'forge', name: 'Duplicate' },
+    ],
+    stageModifiers: 'perStage',
+    combine: 'sum',
+    sameCharacter: 'refused',
+    openUntil: 'duration',
+    duration: { minutes: 30, hours: 1, days: 2, months: 0, years: 0, weeks: 1 },
+    setAside: false,
+    subjectsOff: ['recipe-a', ' recipe-a ', 'component-b'],
+    extra: 'dropped',
+  };
+}
+
+/** A group whose every field holds the wrong type or an out-of-range value. */
+function wrongTypedGroup() {
+  return {
+    level: 'optional',
+    who: 'everyone',
+    rollShape: 2,
+    help: { min: 'x', max: 11, method: null, adds: 'all', amount: 0, cap: 41 },
+    stages: 'forge',
+    stageModifiers: 'each',
+    combine: 'max',
+    sameCharacter: true,
+    openUntil: 'never',
+    duration: { hours: -3, days: 'two' },
+    setAside: 'no',
+    subjectsOff: 'recipe-a',
+  };
+}
+
 /**
  * Every scenario the equivalence pin drives through the three activity entry points and through
  * `_normalizeSystem`. `omitValidIds` calls the entry point with the second argument absent.
@@ -293,6 +334,16 @@ export function craftingCheckScenarios() {
       check: { routed: { dcScope: 'system' }, simple: { dcScope: 'system' } },
       ...basis(),
     },
+    // Group settings: crafting and salvage keep them, gathering drops them.
+    { name: 'groupDefaults', check: { group: { level: 'optional' } }, ...basis() },
+    { name: 'groupAuthored', check: { group: authoredGroup() }, ...basis() },
+    { name: 'groupWrongTypes', check: { group: wrongTypedGroup() }, ...basis() },
+    {
+      name: 'groupUnknownLevel',
+      check: { group: { level: 'on', who: 'anyCharacter' } },
+      ...basis(),
+    },
+    { name: 'groupNullBasis', check: { group: authoredGroup() }, validIds: null },
   ];
 }
 
