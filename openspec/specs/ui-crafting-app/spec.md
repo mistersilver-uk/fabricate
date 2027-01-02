@@ -1228,7 +1228,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   The unavailable Craft is `Button`'s `unavailable` form, never `disabled`: it stays focusable, writes `aria-disabled`, reads `data-crafting-craft-disabled="true"`, and a press by pointer, Enter or Space starts no craft and opens no roll prompt.
   It states why with the reason the header already gives, a chosen short band frame's own reason or else the status wording, as its accessible description and as its tooltip.
   This holds for every recipe type, and for a player choice not yet made.
-  A redaction teaser draws the same unavailable Craft button in the same place, whatever it hides: its label is the plain Craft verb, its icon the same, and its described reason only the teaser's status wording, so it names and counts nothing hidden and a press does nothing.
+  A redaction teaser draws the same unavailable Craft button in the same place, whatever it hides: its label and icon are those every recipe's Craft carries, and its described reason only the teaser's status wording, so it names and counts nothing hidden and a press does nothing.
   A recipe that nothing has evaluated and the listing calls available draws none.
   A recipe that holds a workpiece shows Continue in Journal in its place.
   A craft in flight keeps the button, busy: it keeps focus, announces `aria-busy`, reads "Crafting…" and ignores a second press, and is never `disabled`.
