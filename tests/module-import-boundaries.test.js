@@ -24,6 +24,9 @@ const NORMALIZE_DIR = 'src/systems/normalize';
 const SVELTE_TREE = 'src/ui/svelte/';
 const APPS_TREE = 'src/ui/svelte/apps/';
 const PRESENTERS_DIR = 'src/ui/presenters';
+const GROUP_CHECK_TREE = 'src/systems/groupCheck/';
+/** The module minting trusted group contexts; only the group operations may reach it. */
+const TRUSTED_GROUP_CONTEXT = `${GROUP_CHECK_TREE}trustedGroupContext.js`;
 
 /**
  * Each continuation module and the modules allowed to import it: its one engine, and for gathering
@@ -154,6 +157,11 @@ function importsUnder(graph, files, prefix) {
   );
 }
 
+/** Importers of `file` that sit outside the `prefix` tree. */
+function importersOutside(graph, file, prefix) {
+  return graph.importersOf(file).filter((importer) => !importer.startsWith(prefix));
+}
+
 const live = measureImporters(repoRoot, 'src');
 const modelFiles = listJsFiles(MODEL_DIR);
 
@@ -195,6 +203,12 @@ test('the pipeline continuations are imported only by the modules allowed to dri
     assert.deepEqual(live.importersOf(file), allowed, file);
   }
   assert.deepEqual(continuationDrift(live, PRIVATE_CONTINUATIONS), []);
+});
+
+test('only src/systems/groupCheck imports the trusted group context', () => {
+  assert.ok(existsSync(`${repoRoot}/${TRUSTED_GROUP_CONTEXT}`), `${TRUSTED_GROUP_CONTEXT} is gone`);
+  assert.ok(live.importersOf(TRUSTED_GROUP_CONTEXT).length > 0, 'the walk sees no importer');
+  assert.deepEqual(importersOutside(live, TRUSTED_GROUP_CONTEXT, GROUP_CHECK_TREE), []);
 });
 
 test('NORMALIZE_PRIVATE and NORMALIZE_SHARED classify every normalize module', () => {
@@ -393,6 +407,14 @@ test('each predicate flags one injected forbidden edge and passes the clean grap
   assert.deepEqual(importsUnder(modelIterative, [modelFile], ITERATIVE_TREE), [
     `${modelFile} -> ${iterativeFile}`,
   ]);
+
+  const groupSettings = `${GROUP_CHECK_TREE}groupSettings.js`;
+  const trustLeak = syntheticGraph({
+    [TRUSTED_GROUP_CONTEXT]: [],
+    [groupSettings]: [TRUSTED_GROUP_CONTEXT],
+    [engine]: [TRUSTED_GROUP_CONTEXT],
+  });
+  assert.deepEqual(importersOutside(trustLeak, TRUSTED_GROUP_CONTEXT, GROUP_CHECK_TREE), [engine]);
 
   const normalizeIterative = syntheticGraph({ [components]: [iterativeFile], [iterativeFile]: [] });
   assert.deepEqual(importsUnder(normalizeIterative, [components], ITERATIVE_TREE), [

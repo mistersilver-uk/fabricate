@@ -38,7 +38,8 @@ export function dropAbsentGroupSubjectIds(system, present) {
 
 /**
  * Remove deleted subject ids from one kind's `subjectsOff` in place. Answers whether the list
- * changed, the save domains the change adds, and a `restore` that puts the list back.
+ * changed, `domainsWith(base)`, the save's domains (`base` itself when unchanged), and a
+ * `restore` that puts the list back.
  */
 export function pruneGroupSubjectIds(system, kind, ids) {
   const group = subjectsOffOf(system, kind);
@@ -46,12 +47,12 @@ export function pruneGroupSubjectIds(system, kind, ids) {
   const before = group?.subjectsOff ?? [];
   const after = before.filter((id) => !removed.has(id));
   if (!group || after.length === before.length) {
-    return { changed: false, domains: [], restore: () => {} };
+    return { changed: false, domainsWith: (base) => base, restore: () => {} };
   }
   group.subjectsOff = after;
   return {
     changed: true,
-    domains: domainsForSystemFields([GROUP_CHECK_FIELDS[kind]]),
+    domainsWith: (base) => [...base, ...domainsForSystemFields([GROUP_CHECK_FIELDS[kind]])],
     restore: () => {
       group.subjectsOff = before;
     },

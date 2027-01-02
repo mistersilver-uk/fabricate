@@ -327,7 +327,7 @@ export async function deleteRecipeSet(io, system, recipeIds, options = {}) {
     // `recipeIds` is an indexed field rewritten in place, so the retained index needs the advance.
     advanceDefinitionRevision(system.recipeItemDefinitions);
     try {
-      await io.saveSystems({ put: system, domains: [...RECIPE_ITEM_FACTS, ...groupPrune.domains] });
+      await io.saveSystems({ put: system, domains: groupPrune.domainsWith(RECIPE_ITEM_FACTS) });
     } catch (error) {
       groupPrune.restore();
       // Restore the live definitions before rethrowing, so this client never shows a prune the
@@ -473,7 +473,7 @@ export async function deleteComponentSet(io, systemId, componentIds) {
     await io.cleanupSalvageRunsForComponent(componentId, systemId);
   }
 
-  await io.saveSystems({ put: system, domains: [...ESSENCE_FACTS, ...groupPrune.domains] });
+  await io.saveSystems({ put: system, domains: groupPrune.domainsWith(ESSENCE_FACTS) });
   // Planned after the write resolves, so a membership written during it is read too.
   const membershipsParted = await pruneComponentMemberships(io, systemId, removedIds);
 
