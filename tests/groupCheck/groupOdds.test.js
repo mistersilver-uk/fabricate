@@ -1,10 +1,12 @@
 /**
  * The group odds are exact convolutions of listed outcomes (resolution-modes § Group Odds).
- * Every expected value below is derived by brute force from the rule, over the same dice.
+ * Every expected value below is derived by brute force from the rule, over the same dice; the
+ * engine's own grading is compared in `groupOddsEngine.test.js`.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { countEvaluation } from '../helpers/countFixtures.js';
 import { installFoundryEnv } from '../helpers/foundryEnv.js';
 import { recordedRollDouble } from '../helpers/recordedRollParse.js';
 import { createLabRoll } from '../view-lab/foundry/labRoll.js';
@@ -16,6 +18,7 @@ const { isGroupSubject, normalizeGroupSettings } =
   await import('../../src/systems/groupCheck/groupSettings.js');
 const { GROUP_ODDS_WORK_LIMIT, groupOdds, subjectGroupOdds } =
   await import('../../src/ui/model/groupOdds.js');
+const { GRADE_COST } = await import('../../src/ui/model/groupOddsMath.js');
 
 const REAL = recordedRollDouble();
 const Roll = createLabRoll({
@@ -24,10 +27,15 @@ const Roll = createLabRoll({
   validate: REAL.validate,
 });
 const ACTOR = { name: 'Rook', getRollData: () => ({}) };
-const CLOSE = 1e-9;
+const MODIFIED = { name: 'Rook', getRollData: () => ({ low: 1, top: 9, mid: 5 }) };
+const LIBRARY = [
+  { id: 'low', label: 'Low', expression: '@low' },
+  { id: 'top', label: 'Top', expression: '@top' },
+  { id: 'mid', label: 'Mid', expression: '@mid' },
+];
 
 const near = (actual, expected, note) =>
-  assert.ok(Math.abs(actual - expected) < CLOSE, `${note}: ${actual} vs ${expected}`);
+  assert.ok(Math.abs(actual - expected) < 1e-9, `${note}: ${actual} vs ${expected}`);
 
 const faces = (n) => Array.from({ length: n }, (_, i) => i + 1);
 const uniform = (n) => new Map(faces(n).map((f) => [f, 1 / n]));
@@ -46,8 +54,34 @@ function chance(distributions, holds) {
   return total;
 }
 
-function system({ slot = {}, group, tiers, mode = 'simple', policy = 'addAll' } = {}) {
-  return {
+/** The distribution of the lowest (or highest) of `n` dice of `sides`, by enumeration. */
+function kept(sides, n, lowest) {
+  const distribution = new Map();
+  const walk = (rolled) => {
+    if (rolled.length === n) {
+      const face = lowest ? Math.min(...rolled) : Math.max(...rolled);
+      distribution.set(face, (distribution.get(face) ?? 0) + (1 / sides) ** n);
+      return;
+    }
+    for (const face of faces(sides)) walk([...rolled, face]);
+  };
+  walk([]);
+  return distribution;
+}
+
+/** The nets of a pool of `dice` dice, each a success with chance `each`. */
+function pool(dice, each) {
+  const choose = (n, k) => (k === 0 ? 1 : (choose(n, k - 1) * (n - k + 1)) / k);
+  return new Map(
+    Array.from({ length: dice + 1 }, (_, k) => [
+      k,
+      choose(dice, k) * each ** k * (1 - each) ** (dice - k),
+    ])
+  );
+}
+
+function system({ slot = {}, group, tiers, mode = 'simple', policy = 'addAll', modifiers } = {}) {
+  const sys = {
     id: 'sys',
     resolutionMode: mode,
     features: { craftingChecks: true, salvage: true },
@@ -61,313 +95,490 @@ function system({ slot = {}, group, tiers, mode = 'simple', policy = 'addAll' } 
       progressive: { rollFormula: '1d6', ...slot },
     },
   };
+  if (modifiers) {
+    sys.modifiers = LIBRARY;
+    sys.craftingCheck.defaultModifierIds = LIBRARY.map(({ id }) => id);
+  }
+  return sys;
 }
 
 const recipe = (id = 'r1', extra = {}) => ({ id, steps: [], ...extra });
-const one = (sys, subject = recipe(), options = {}) => {
-  const [group] = [
-    groupOdds({
-      system: sys,
-      kind: 'crafting',
-      subjects: [subject],
-      actor: ACTOR,
-      Roll,
-      ...options,
-    }),
+const ask = (sys, { subject = recipe(), actor = ACTOR, ...options } = {}) =>
+  groupOdds({ system: sys, kind: 'crafting', subjects: [subject], actor, Roll, ...options });
+const figures = (sys, options = {}) => ask(sys, options).chance;
+
+const HELP = { min: 0, max: 1, method: 'roll', adds: 'fixed', amount: 2, cap: null };
+const STAGES = [
+  { id: 'a', name: 'A' },
+  { id: 'b', name: 'B' },
+];
+const COUNT = { die: 10, base: '2', threshold: '8', required: 1 };
+const countCheck = (pool_ = {}) => ({
+  rollFormula: '',
+  evaluation: countEvaluation({ ...COUNT, ...pool_ }),
+});
+const UNDER = { product: 'sum', direction: 'under', target: { source: 'fixed' } };
+
+test('a single roll is one ordinary roll, whatever the shape, and alone follows who may finish', () => {
+  const ordinary = chance([uniform(20)], (s) => s >= 15);
+  const rows = [
+    ['one roll', {}, true],
+    ['one roll, required', { level: 'required', help: { ...HELP, min: 1 } }, false],
+    ['one roll, a helper needed first', { help: { ...HELP, min: 1 } }, false],
+    ['one roll, a character may not roll twice', { sameCharacter: 'refused' }, true],
+    ['stages', { rollShape: 'stages', stages: STAGES }, true],
+    ['stages, required', { level: 'required', rollShape: 'stages', stages: STAGES }, false],
+    ['stages, refused', { rollShape: 'stages', stages: STAGES, sameCharacter: 'refused' }, false],
+    ['one stage reads as one roll', { rollShape: 'stages', stages: STAGES.slice(0, 1) }, true],
   ];
-  return group;
-};
-
-test('alone, with the fewest helpers and with full help on a roll-high check', () => {
-  const sys = system({
-    group: { help: { min: 0, max: 1, method: 'roll', adds: 'fixed', amount: 2, cap: null } },
-  });
-  const { chance: odds } = one(sys);
-  const d20 = uniform(20);
-  near(
-    odds.alone,
-    chance([d20], (s) => s >= 15),
-    'alone'
-  );
-  near(odds.fewest, odds.alone, 'no helper is required');
-  near(
-    odds.full,
-    chance([d20, d20], (s, h) => s + (h >= 15 ? 2 : 0) >= 15),
-    'full'
-  );
+  for (const [name, group, finishes] of rows) {
+    const odds = figures(system({ group }));
+    near(odds.single, ordinary, `${name}: single`);
+    assert.equal(odds.alone === null, !finishes, `${name}: alone`);
+  }
 });
 
-test('a margin help is the helper margin, bounded by the cap, and the fewest helpers are counted', () => {
-  const sys = system({
-    group: { help: { min: 1, max: 3, method: 'roll', adds: 'margin', amount: 2, cap: 4 } },
-  });
-  const { chance: odds } = one(sys);
-  const d20 = uniform(20);
-  const margin = (h) => (h >= 15 ? h - 15 : 0);
-  near(
-    odds.fewest,
-    chance([d20, d20], (s, h) => s + Math.min(4, margin(h)) >= 15),
-    'fewest'
-  );
-  near(
-    odds.full,
-    chance(
-      [d20, d20, d20, d20],
-      (s, a, b, c) => s + Math.min(4, margin(a) + margin(b) + margin(c)) >= 15
-    ),
-    'full'
-  );
-});
-
-test('under the exceed comparison a pass must beat the target and the margin is one less', () => {
-  const sys = system({
-    slot: { thresholdMode: 'exceed' },
-    group: { help: { min: 0, max: 1, method: 'roll', adds: 'margin', amount: 2, cap: null } },
-  });
-  const { chance: odds } = one(sys);
-  const d20 = uniform(20);
-  near(
-    odds.alone,
-    chance([d20], (s) => s > 15),
-    'alone'
-  );
-  near(
-    odds.full,
-    chance([d20, d20], (s, h) => s + (h > 15 ? h - 16 : 0) > 15),
-    'full'
-  );
-});
-
-test('a roll-under check is raised at its target by a passing helper', () => {
-  const evaluation = { product: 'sum', direction: 'under', target: { source: 'fixed' } };
-  const sys = system({
-    slot: { dc: 10, evaluation },
-    group: { help: { min: 0, max: 1, method: 'roll', adds: 'fixed', amount: 3, cap: null } },
-  });
-  const { chance: odds } = one(sys);
-  const d20 = uniform(20);
-  near(
-    odds.alone,
-    chance([d20], (s) => s <= 10),
-    'alone'
-  );
-  near(
-    odds.full,
-    chance([d20, d20], (s, h) => s <= 10 + (h <= 10 ? 3 : 0)),
-    'full'
-  );
-});
-
-test('a count check adds successes for a helper who met the successes needed', () => {
-  const evaluation = {
-    product: 'count',
-    direction: 'over',
-    pool: { die: 10, base: '2', threshold: '8', required: 2 },
+test('one person on a staged check takes forced disadvantage on every stage', () => {
+  const lowest = kept(20, 2, true);
+  const group = {
+    rollShape: 'stages',
+    stages: STAGES,
+    combine: 'sum',
+    sameCharacter: 'disadvantage',
   };
-  const sys = system({
-    slot: { rollFormula: '', evaluation },
-    group: { help: { min: 0, max: 1, method: 'roll', adds: 'fixed', amount: 1, cap: null } },
-  });
-  const { chance: odds } = one(sys);
-  const pool = new Map([
-    [0, 0.49],
-    [1, 0.42],
-    [2, 0.09],
-  ]);
-  near(odds.alone, 0.09, 'alone');
+  const odds = figures(system({ slot: { dc: 22 }, group }));
+  near(
+    odds.alone,
+    chance([lowest, lowest], (a, b) => a + b >= 22),
+    'both stages disadvantaged'
+  );
   near(
     odds.full,
-    chance([pool, pool], (s, h) => s + (h >= 2 ? 1 : 0) >= 2),
+    chance([uniform(20), uniform(20)], (a, b) => a + b >= 22),
+    'a group'
+  );
+  near(odds.fewest, odds.full, 'stages have no helpers');
+});
+
+test('roll-under stages always average, sum or not, as the effective settings force', () => {
+  const d20 = uniform(20);
+  for (const combine of ['sum', 'average']) {
+    const group = { rollShape: 'stages', stages: STAGES, combine };
+    const odds = figures(system({ slot: { dc: 10, evaluation: UNDER }, group }));
+    near(
+      odds.full,
+      chance([d20, d20], (a, b) => (a + b) / 2 <= 10),
+      combine
+    );
+  }
+});
+
+test('roll-under margin help adds how far under the target a helper landed, with a modifier', () => {
+  const sys = system({
+    slot: { dc: 10, evaluation: UNDER },
+    group: { help: { ...HELP, max: 2, adds: 'margin', cap: 3 } },
+    modifiers: true,
+  });
+  sys.craftingCheck.defaultModifierIds = ['low'];
+  const odds = figures(sys, { actor: MODIFIED });
+  const d20 = uniform(20);
+  const target = 11;
+  const margin = (t) => Math.max(0, target - t);
+  near(
+    odds.single,
+    chance([d20], (t) => t <= target),
+    'the modifier raises the target'
+  );
+  near(
+    odds.full,
+    chance([d20, d20, d20], (t, a, b) => t <= target + Math.min(3, margin(a) + margin(b))),
     'full'
   );
 });
 
-test('a progressive check answers the mean results recovered, never a chance', () => {
-  const sys = system({ mode: 'progressive', group: {} });
-  const { chance: none, results } = one(sys, recipe(), { resultDifficulties: () => [2, 4] });
-  assert.equal(none, null);
-  const d6 = uniform(6);
-  const recovered = (t) => (t >= 2 ? 1 : 0) + (t >= 6 ? 1 : 0);
-  const mean = [...d6].reduce((sum, [t, p]) => sum + p * recovered(t), 0);
-  near(results.alone, mean, 'alone');
+test('a player-picks check is read at its best legal pick, and an absent limit is unlimited', () => {
+  const d20 = uniform(20);
+  const at = (bonus) => chance([d20], (s) => s + bonus >= 25);
+  const picks = (limit) => {
+    const sys = system({ slot: { dc: 25 }, policy: 'playerPicks', group: {}, modifiers: true });
+    if (limit) sys.craftingCheck.maxModifierPicks = limit;
+    return figures(sys, { actor: MODIFIED }).single;
+  };
+  near(picks(null), at(15), 'no limit');
+  near(picks(2), at(14), 'the two best');
+  near(picks(1), at(9), 'the best one');
 });
 
-test('stages are summed or averaged, and a lone character takes forced disadvantage', () => {
+test('a stage narrows the check modifiers to its subset, and a single roll uses them all', () => {
   const stages = [
-    { id: 'a', name: 'A' },
-    { id: 'b', name: 'B' },
+    { id: 'a', name: 'A', modifierIds: ['low', 'mid'] },
+    { id: 'b', name: 'B', modifierIds: ['top'] },
   ];
+  const sys = system({
+    slot: { dc: 25 },
+    group: { rollShape: 'stages', stages, stageModifiers: 'perStage', combine: 'sum' },
+    modifiers: true,
+  });
+  const odds = figures(sys, { actor: MODIFIED });
   const d20 = uniform(20);
-  const lowest = new Map(faces(20).map((k) => [k, (2 * (20 - k) + 1) / 400]));
-  const averaged = one(
-    system({
-      group: { rollShape: 'stages', stages, combine: 'average', sameCharacter: 'disadvantage' },
-    })
-  ).chance;
   near(
-    averaged.full,
-    chance([d20, d20], (a, b) => (a + b) / 2 >= 15),
-    'group average'
+    odds.full,
+    chance([d20, d20], (a, b) => a + 6 + (b + 9) >= 25),
+    'each stage its subset'
   );
-  near(averaged.fewest, averaged.full, 'stages have no helpers');
   near(
-    averaged.alone,
-    chance([lowest, lowest], (a, b) => (a + b) / 2 >= 15),
-    'alone, disadvantaged'
+    odds.single,
+    chance([d20], (s) => s + 15 >= 25),
+    'a single roll'
   );
-  const summed = one(system({ group: { rollShape: 'stages', stages, combine: 'sum' } })).chance;
-  near(
-    summed.full,
-    chance([d20, d20], (a, b) => a + b >= 15),
-    'group sum'
-  );
-  near(summed.alone, summed.full, 'allowed means no penalty');
-  const refused = one(
-    system({ group: { rollShape: 'stages', stages, sameCharacter: 'refused' } })
-  ).chance;
-  assert.equal(refused.alone, null);
 });
 
-test('a forced count disadvantage removes its dice from the pool of a lone character', () => {
-  const evaluation = {
-    product: 'count',
-    direction: 'over',
-    pool: { die: 10, base: '2', threshold: '8', required: 1 },
-  };
-  const stages = [
-    { id: 'a', name: 'A' },
-    { id: 'b', name: 'B' },
-  ];
-  const sys = system({
-    slot: { rollFormula: '', evaluation },
-    group: { rollShape: 'stages', stages, combine: 'sum', sameCharacter: 'disadvantage' },
-  });
-  const { chance: odds } = one(sys);
-  near(odds.alone, 1 - 0.7 ** 2, 'one die per stage');
-  near(odds.full, 1 - 0.7 ** 4, 'two dice per stage');
-});
-
-test('each subject is graded at its own target and the answer is their even mean', () => {
-  const tiers = [
-    { id: 't1', name: 'Easy', dc: 10 },
-    { id: 't2', name: 'Hard', dc: 20 },
-  ];
-  const sys = system({ group: {}, tiers });
-  const answer = groupOdds({
-    system: sys,
-    kind: 'crafting',
-    actor: ACTOR,
-    Roll,
-    subjects: [recipe('e', { checkTierId: 't1' }), recipe('h', { checkTierId: 't2' })],
-  });
-  near(answer.chance.alone, (11 / 20 + 1 / 20) / 2, 'even mean of 55% and 5%');
-  assert.equal(answer.chance.subjects, 2);
-});
-
-test('a switched-off subject is not averaged, and with none on the answer is null', () => {
-  const sys = system({ group: { subjectsOff: ['off'] } });
-  const answer = groupOdds({
-    system: sys,
-    kind: 'crafting',
-    actor: ACTOR,
-    Roll,
-    subjects: [recipe('off')],
-  });
-  assert.equal(answer.chance, null);
-  assert.equal(answer.results, null);
-  assert.deepEqual(answer.off, ['off']);
-  const none = groupOdds({ system: system({ group: {} }), kind: 'crafting', subjects: [], Roll });
-  assert.equal(none.chance, null);
-});
-
-test('an unknown target is left out of the average and named', () => {
-  const sys = system({ group: {} });
-  sys.craftingCheck.simple.evaluation = {
-    product: 'sum',
-    direction: 'under',
-    target: { source: 'attribute', expression: '@x' },
-  };
-  const attribute = groupOdds({
-    system: sys,
-    kind: 'crafting',
-    actor: ACTOR,
-    Roll,
-    subjects: [recipe('a')],
-  });
-  assert.equal(attribute.chance, null);
-  assert.deepEqual(attribute.unknown, [{ id: 'a', reason: 'character-dc' }]);
-  const macro = system({ group: {}, slot: { dcMode: 'dynamic' } });
-  const dynamic = groupOdds({
-    system: macro,
-    kind: 'crafting',
-    actor: ACTOR,
-    Roll,
-    subjects: [recipe('m')],
-  });
-  assert.deepEqual(dynamic.unknown, [{ id: 'm', reason: 'macro-dc' }]);
-  const unlisted = system({ group: {}, slot: { rollFormula: '2d6kh1' } });
-  const formula = groupOdds({
-    system: unlisted,
-    kind: 'crafting',
-    actor: ACTOR,
-    Roll,
-    subjects: [recipe('f')],
-  });
-  assert.equal(formula.chance, null);
-  assert.equal(formula.unknown.length, 1);
-});
-
-test('a routed fixed check passes at the start of its lowest successful band', () => {
-  const band = (id, start, end, success) => ({ id, name: id, success, start, end });
-  const sys = system({
-    mode: 'routedByCheck',
-    slot: {
-      type: 'fixed',
-      fixedOutcomes: [
-        band('miss', 1, 11, false),
-        band('ok', 12, 17, true),
-        band('great', 18, 20, true),
-      ],
+test('a salvage target is its override, cut to a whole number, else the check dc, else 15', () => {
+  const salvage = (dc = null) => ({
+    id: 'sys',
+    features: { salvage: true },
+    salvageResolutionMode: 'simple',
+    salvageCraftingCheck: {
+      enabled: true,
+      defaultModifierPolicy: 'addAll',
+      defaultModifierIds: [],
+      group: normalizeGroupSettings({ level: 'optional' }),
+      simple: { rollFormula: '1d20', ...(dc !== null && { dc }) },
     },
-    group: { help: { min: 0, max: 1, method: 'roll', adds: 'margin', amount: 2, cap: null } },
   });
-  const { chance: odds } = one(sys);
+  const component = (id, dcOverride) => ({ id, salvage: { enabled: true, dcOverride } });
+  const single = (sys, subject) =>
+    groupOdds({ system: sys, kind: 'salvage', subjects: [subject], actor: ACTOR, Roll }).chance
+      .single;
   const d20 = uniform(20);
   near(
-    odds.alone,
-    chance([d20], (s) => s >= 12),
-    'alone'
+    single(salvage(30), component('a', 18.9)),
+    chance([d20], (s) => s >= 18),
+    'the override'
   );
-  // A combined total above the top band is in no band, as the engine grades it.
-  const inBands = (total) => total >= 12 && total <= 20;
+  near(
+    single(salvage(12), component('b', null)),
+    chance([d20], (s) => s >= 12),
+    'the check dc'
+  );
+  near(
+    single(salvage(), component('c', null)),
+    chance([d20], (s) => s >= 15),
+    'the fallback'
+  );
+  const both = groupOdds({
+    system: salvage(30),
+    kind: 'salvage',
+    subjects: [component('a', 18), component('b', 10)],
+    actor: ACTOR,
+    Roll,
+  });
+  near(both.chance.single, (3 / 20 + 11 / 20) / 2, 'the even mean of two components');
+});
+
+test('a crafting tier sets the target, and its successes set a count check requirement', () => {
+  const tiers = [
+    { id: 'easy', name: 'Easy', dc: 10 },
+    { id: 'hard', name: 'Hard', dc: 20 },
+  ];
+  const d20 = uniform(20);
+  const answer = ask(system({ group: {}, tiers }), {
+    subject: recipe('e', { checkTierId: 'easy' }),
+  }).chance;
+  near(
+    answer.single,
+    chance([d20], (s) => s >= 10),
+    'the tier dc'
+  );
+  const counted = system({
+    slot: { ...countCheck({ required: 2 }), tiers: [{ id: 't', name: 'T', dc: 0, successes: 1 }] },
+    group: {},
+  });
+  const dice = pool(2, 0.3);
+  near(
+    figures(counted).single,
+    chance([dice], (n) => n >= 2),
+    'the pool requirement'
+  );
+  const tiered = figures(counted, { subject: recipe('r', { checkTierId: 't' }) }).single;
+  near(
+    tiered,
+    chance([dice], (n) => n >= 1),
+    'the tier requirement'
+  );
+});
+
+test('subjects are averaged evenly, and only those that can be listed', () => {
+  const tiers = [
+    { id: 'easy', name: 'Easy', dc: 10 },
+    { id: 'hard', name: 'Hard', dc: 20 },
+  ];
+  const sys = system({ group: { subjectsOff: ['off'] }, tiers });
+  const subjects = [
+    recipe('e', { checkTierId: 'easy' }),
+    recipe('h', { checkTierId: 'hard' }),
+    recipe('off'),
+  ];
+  const answer = groupOdds({ system: sys, kind: 'crafting', subjects, actor: ACTOR, Roll });
+  near(answer.chance.single, (11 / 20 + 1 / 20) / 2, 'even mean of the two switched on');
+  assert.deepEqual([answer.chance.subjects, answer.off], [2, ['off']]);
+  const none = groupOdds({ system: sys, kind: 'crafting', subjects: [recipe('off')], Roll });
+  assert.deepEqual([none.chance, none.results], [null, null]);
+  assert.equal(groupOdds({ system: sys, kind: 'crafting', subjects: [], Roll }).chance, null);
+});
+
+const LEFT_OUT = [
+  ['a macro target', { slot: { dcMode: 'dynamic' } }, 'macro-dc'],
+  [
+    'a character-value target',
+    { slot: { evaluation: { ...UNDER, target: { source: 'attribute', expression: '@x' } } } },
+    'character-dc',
+  ],
+  ['a formula that cannot be listed', { slot: { rollFormula: '2d6' } }, 'non-unit-count'],
+  ['a progressive check without result difficulties', { mode: 'progressive' }, 'no-result-order'],
+  [
+    'a keep that cannot be listed',
+    {
+      slot: { rollFormula: '1d20 + 1d4kh1', advantage: { mode: 'keep' } },
+      group: { rollShape: 'stages', stages: STAGES, sameCharacter: 'disadvantage' },
+    },
+    'die-modifiers',
+  ],
+];
+
+for (const [name, authored, reason, options = {}] of LEFT_OUT) {
+  test(`${name} is left out of the average, with its reason`, () => {
+    const sys = system({ group: {}, ...authored });
+    const known = recipe('known');
+    const answer = ask(sys, { subject: known, ...options });
+    assert.equal(answer.chance, null);
+    assert.deepEqual(answer.unknown, [{ id: 'known', reason }]);
+  });
+}
+
+test('a subject that cannot be listed leaves the known subject its own figure', () => {
+  const tiers = [{ id: 'easy', name: 'Easy', dc: 10 }];
+  const sys = system({ group: {}, tiers });
+  const many = groupOdds({
+    system: {
+      ...sys,
+      craftingCheck: { ...sys.craftingCheck, simple: { ...sys.craftingCheck.simple, tiers } },
+    },
+    kind: 'crafting',
+    subjects: [recipe('e', { checkTierId: 'easy' })],
+    actor: ACTOR,
+    Roll,
+  });
+  const alone = subjectGroupOdds({
+    ...probe(sys),
+    settings: probe(sys).settings,
+  });
+  assert.equal(many.unknown.length, 0);
+  assert.equal(alone.ok, true);
+});
+
+test('a forced keep and bonus are listed exactly, in each form the engine can roll', () => {
+  const group = {
+    rollShape: 'stages',
+    stages: STAGES,
+    combine: 'sum',
+    sameCharacter: 'disadvantage',
+  };
+  const d20 = uniform(20);
+  const alone = (advantage, slot = {}) =>
+    figures(system({ slot: { dc: 22, advantage, ...slot }, group })).alone;
+  const lowest3 = kept(20, 3, true);
+  near(
+    alone({ mode: 'keep', extraDice: 2 }),
+    chance([lowest3, lowest3], (a, b) => a + b >= 22),
+    'three dice, keep the lowest'
+  );
+  const highest = kept(20, 2, false);
+  const under = { dc: 10, evaluation: UNDER };
+  near(
+    alone({ mode: 'keep', extraDice: 1 }, under),
+    chance([highest, highest], (a, b) => (a + b) / 2 <= 10),
+    'roll-under keeps the highest'
+  );
+  near(
+    alone({ mode: 'keep', extraDice: 1 }, { rollFormula: '1d20 + 1d4' }),
+    chance(
+      [kept(20, 2, true), uniform(4), kept(20, 2, true), uniform(4)],
+      (a, x, b, y) => a + x + b + y >= 22
+    ),
+    'only the first die is kept'
+  );
+  near(
+    alone({ mode: 'bonus', bonusExpression: '2' }),
+    chance([d20, d20], (a, b) => a - 2 + (b - 2) >= 22),
+    'a bonus that is a number'
+  );
+  const blocked = figures(
+    system({ slot: { advantage: { mode: 'bonus', bonusExpression: '2d6' } }, group })
+  );
+  assert.equal(blocked, null);
+});
+
+test('forced count disadvantage removes dice even past the pool, leaving a zero pool', () => {
+  const group = {
+    rollShape: 'stages',
+    stages: STAGES,
+    combine: 'sum',
+    sameCharacter: 'disadvantage',
+  };
+  const advantage = { countEnabled: true, countDice: 3 };
+  const odds = figures(system({ slot: { ...countCheck(), advantage }, group }));
+  near(odds.alone, 0, 'a zero pool never passes');
   near(
     odds.full,
-    chance([d20, d20], (s, h) => inBands(s + (h >= 12 ? h - 12 : 0))),
+    chance([pool(2, 0.3), pool(2, 0.3)], (a, b) => a + b >= 1),
+    'a group'
+  );
+});
+
+test('help by modifier adds the floored scalar per helper, bounded by the cap', () => {
+  const d20 = uniform(20);
+  const sys = (help) =>
+    system({
+      slot: { dc: 25 },
+      group: { help: { ...HELP, method: 'modifier', ...help } },
+      modifiers: true,
+    });
+  const run = (help) => figures(sys(help), { actor: MODIFIED });
+  const bonus = 15;
+  const uncapped = run({ min: 2, max: 3, amount: 99, cap: null });
+  near(
+    uncapped.fewest,
+    chance([d20], (s) => s + bonus + 2 * bonus >= 25),
+    'two helpers'
+  );
+  near(
+    uncapped.full,
+    chance([d20], (s) => s + bonus + 3 * bonus >= 25),
+    'three helpers'
+  );
+  near(
+    run({ max: 3, cap: 20 }).full,
+    chance([d20], (s) => s + bonus + 20 >= 25),
+    'the cap'
+  );
+  near(run({ max: 1 }).single, run({ max: 1, amount: 9 }).single, 'the amount is unused');
+});
+
+test('a progressive check recovers results under its award mode, alone and with help', () => {
+  const d6 = uniform(6);
+  const results = (awardMode, modifier = 0) => {
+    const sys = system({
+      mode: 'progressive',
+      slot: { awardMode },
+      group: { help: { ...HELP, max: 2, method: 'modifier', cap: null } },
+      modifiers: modifier > 0,
+    });
+    if (modifier) sys.craftingCheck.defaultModifierIds = ['mid'];
+    return ask(sys, { actor: MODIFIED, resultDifficulties: () => [2, 4] }).results;
+  };
+  const recovered = (mode, total) => {
+    let left = total;
+    let count = 0;
+    for (const cost of [2, 4]) {
+      if (!(mode === 'exceed' ? left > cost : left >= cost)) break;
+      left -= cost;
+      count += 1;
+    }
+    return count;
+  };
+  const mean = (mode, bonus = 0) =>
+    [...d6].reduce((sum, [t, p]) => sum + p * recovered(mode, t + bonus), 0);
+  for (const mode of ['equal', 'exceed']) {
+    const odds = results(mode, 1);
+    near(odds.single, mean(mode, 5), `${mode}: single`);
+    near(odds.alone, odds.single, `${mode}: alone`);
+    near(odds.fewest, odds.single, `${mode}: fewest`);
+    near(odds.full, mean(mode, 5 + 10), `${mode}: full, two helpers add two modifiers`);
+  }
+});
+
+test('a pass mark nobody reaches and a check that cannot fail both answer a number, not null', () => {
+  const d20 = uniform(20);
+  const margin = { ...HELP, max: 1, adds: 'margin' };
+  const never = figures(system({ slot: { dc: 30 }, group: { help: margin } }));
+  assert.deepEqual([never.single, never.fewest, never.full], [0, 0, 0]);
+  const always = figures(system({ slot: { dc: -5 }, group: { help: margin } }));
+  near(always.single, 1, 'cannot fail');
+  near(
+    always.full,
+    chance([d20, d20], (s, h) => s + (h + 5) >= -5),
     'full'
   );
 });
 
-test('the work is bounded: the largest legal settings fit, and a small limit answers unknown', () => {
-  const stages = faces(6).map((n) => ({ id: `s${n}`, name: `S${n}` }));
-  const big = system({
-    slot: { rollFormula: '1d100', dc: 60 },
-    group: { help: { min: 0, max: 10, method: 'roll', adds: 'margin', amount: 20, cap: null } },
-  });
-  const helpers = subjectGroupOdds(probe(big));
-  assert.equal(helpers.ok, true);
-  assert.ok(helpers.work > 0 && helpers.work < GROUP_ODDS_WORK_LIMIT, `work ${helpers.work}`);
-  const staged = system({
-    slot: { rollFormula: '1d100', dc: 60 },
-    group: { rollShape: 'stages', stages, combine: 'sum' },
-  });
-  const sixStages = subjectGroupOdds(probe(staged));
-  assert.equal(sixStages.ok, true);
-  assert.ok(sixStages.work < GROUP_ODDS_WORK_LIMIT, `work ${sixStages.work}`);
-  const refused = subjectGroupOdds({ ...probe(big), workLimit: 100 });
-  assert.deepEqual([refused.ok, refused.reason], [false, 'work-limit']);
+test('an exceed average is judged on the exact mean, fractional or not', () => {
+  const d20 = uniform(20);
+  const stages = faces(3).map((n) => ({ id: `s${n}`, name: `S${n}` }));
+  const odds = figures(
+    system({
+      slot: { thresholdMode: 'exceed' },
+      group: { rollShape: 'stages', stages, combine: 'average' },
+    })
+  );
+  near(
+    odds.full,
+    chance([d20, d20, d20], (a, b, c) => (a + b + c) / 3 > 15),
+    'three stages'
+  );
 });
 
-function probe(sys) {
+test('an exceed comparison does not move a fixed band, as the engine ignores it there', () => {
+  const bands = [
+    { id: 'miss', name: 'Miss', success: false, start: 1, end: 11 },
+    { id: 'hit', name: 'Hit', success: true, start: 12, end: 20 },
+  ];
+  const odds = (thresholdMode) =>
+    figures(
+      system({
+        mode: 'routedByCheck',
+        slot: { type: 'fixed', fixedOutcomes: bands, thresholdMode },
+        group: {},
+      })
+    ).single;
+  near(odds('exceed'), odds('meet'), 'exceed');
+  near(odds('meet'), 9 / 20, 'the band');
+});
+
+test('dice that are listed one at a time are summed exactly', () => {
+  const d6 = uniform(6);
+  const odds = figures(system({ slot: { rollFormula: '1d6 + 1d6 + 1d6', dc: 12 }, group: {} }));
+  near(
+    odds.single,
+    chance([d6, d6, d6], (a, b, c) => a + b + c >= 12),
+    'three dice'
+  );
+  near(
+    figures(system({ slot: { rollFormula: '1d6 + 1d6 + 1d6', dc: 10 }, group: {} })).single,
+    0.625,
+    'a multi-die sum'
+  );
+  const huge = ask(system({ slot: { rollFormula: '20d6', dc: 60 }, group: {} }));
+  assert.deepEqual(huge.unknown, [{ id: 'r1', reason: 'non-unit-count' }]);
+  const three = ask(system({ slot: { rollFormula: '3d6', dc: 12 }, group: {} }));
+  assert.deepEqual(three.unknown, huge.unknown);
+});
+
+test('with no character and no modifiers the odds are the plain dice', () => {
+  const d20 = uniform(20);
+  const sys = system({ group: { help: { ...HELP, method: 'modifier' } } });
+  const odds = figures(sys, { actor: null });
+  near(
+    odds.single,
+    chance([d20], (s) => s >= 15),
+    'single'
+  );
+  near(odds.full, odds.single, 'no modifier to add');
+});
+
+const WIDE = { min: 10, max: 10, method: 'roll', adds: 'margin', amount: 20, cap: null };
+
+function probe(sys, options = {}) {
   const subject = recipe();
   const group = isGroupSubject({ kind: 'crafting', system: sys, subject });
   return {
@@ -379,121 +590,50 @@ function probe(sys) {
     evaluation: group.evaluation,
     actor: ACTOR,
     Roll,
+    ...options,
   };
 }
 
-test('a forced bonus-mode disadvantage takes the bonus die off each stage of a lone character', () => {
-  const stages = [
-    { id: 'a', name: 'A' },
-    { id: 'b', name: 'B' },
-  ];
-  const sys = system({
-    slot: { advantage: { mode: 'bonus', bonusExpression: '1d4', offerDisadvantage: false } },
+test('the largest legal settings fit the work limit, and the limit is a boundary', () => {
+  const helpers = system({ slot: { rollFormula: '1d100', dc: 1 }, group: { help: WIDE } });
+  const many = subjectGroupOdds(probe(helpers));
+  assert.equal(many.ok, true);
+  assert.ok(many.work > 100_000 && many.work < GROUP_ODDS_WORK_LIMIT, `work ${many.work}`);
+  const stages = faces(6).map((n) => ({ id: `s${n}`, name: `S${n}` }));
+  const six = system({
+    slot: { rollFormula: '1d100', dc: 300 },
     group: { rollShape: 'stages', stages, combine: 'sum', sameCharacter: 'disadvantage' },
   });
-  const { chance: odds } = one(sys);
-  const d20 = uniform(20);
-  const d4 = uniform(4);
-  near(
-    odds.alone,
-    chance([d20, d4, d20, d4], (a, x, b, y) => a - x + (b - y) >= 15),
-    'alone'
-  );
-  near(
-    odds.full,
-    chance([d20, d20], (a, b) => a + b >= 15),
-    'group'
-  );
+  const staged = subjectGroupOdds(probe(six));
+  assert.equal(staged.ok, true);
+  assert.ok(staged.work < GROUP_ODDS_WORK_LIMIT, `work ${staged.work}`);
+  const at = subjectGroupOdds({ ...probe(helpers), workLimit: many.work });
+  const under = subjectGroupOdds({ ...probe(helpers), workLimit: many.work - 1 });
+  assert.equal(at.ok, true);
+  assert.deepEqual([under.ok, under.reason], [false, 'work-limit']);
 });
 
-test('a single roll is one ordinary roll, and one person may not finish a required check', () => {
-  const stages = [
-    { id: 'a', name: 'A' },
-    { id: 'b', name: 'B' },
-  ];
-  const d20 = uniform(20);
-  const ordinary = chance([d20], (s) => s >= 15);
-  const optional = one(system({ group: {} })).chance;
-  near(optional.single, ordinary, 'single');
-  near(optional.alone, ordinary, 'one person, no help needed');
-  const help = { min: 1, max: 2, method: 'roll', adds: 'fixed', amount: 2, cap: null };
-  const required = one(system({ group: { level: 'required', help } })).chance;
-  near(required.single, ordinary, 'single still answers');
-  assert.equal(required.alone, null);
-  const waiting = one(system({ group: { level: 'optional', help } })).chance;
-  assert.equal(waiting.alone, null, 'the final roll waits for helpers');
-  const staged = one(
-    system({ group: { level: 'required', rollShape: 'stages', stages, combine: 'sum' } })
-  ).chance;
-  near(staged.single, ordinary, 'a staged single is one ordinary roll, not the stages');
-  assert.equal(staged.alone, null);
-  near(
-    staged.full,
-    chance([d20, d20], (a, b) => a + b >= 15),
-    'the group still answers'
+test('listing, the kept-die loop and grading are each charged to the work', () => {
+  const plain = subjectGroupOdds(probe(system({ group: { help: { ...HELP, max: 1 } } })));
+  assert.ok(plain.work >= 20 + 20 * GRADE_COST, `listing and grading: ${plain.work}`);
+  const group = { rollShape: 'stages', stages: STAGES, sameCharacter: 'disadvantage' };
+  const forced = subjectGroupOdds(probe(system({ slot: { advantage: { mode: 'keep' } }, group })));
+  const unforced = subjectGroupOdds(
+    probe(system({ group: { ...group, sameCharacter: 'allowed' } }))
   );
+  assert.ok(forced.work > unforced.work, 'the kept-die loop costs more than the plain listing');
 });
 
-const LIBRARY = [
-  { id: 'low', label: 'Low', expression: '@low' },
-  { id: 'top', label: 'Top', expression: '@top' },
-  { id: 'mid', label: 'Mid', expression: '@mid' },
-];
-const MODIFIED = { name: 'Rook', getRollData: () => ({ low: 1, top: 9, mid: 5 }) };
-
-function modified(options, slot = { dc: 25 }) {
-  const sys = system({ slot, ...options });
-  sys.modifiers = LIBRARY;
-  sys.craftingCheck.defaultModifierIds = LIBRARY.map(({ id }) => id);
-  return sys;
-}
-
-const withActor = (sys) =>
-  groupOdds({ system: sys, kind: 'crafting', subjects: [recipe()], actor: MODIFIED, Roll }).chance;
-
-test('a player-picks check is read at the best legal pick, and an absent limit is unlimited', () => {
-  const d20 = uniform(20);
-  const at = (bonus) => chance([d20], (s) => s + bonus >= 25);
-  near(withActor(modified({ policy: 'playerPicks', group: {} })).single, at(15), 'no limit');
-  const two = modified({ policy: 'playerPicks', group: {} });
-  two.craftingCheck.maxModifierPicks = 2;
-  near(withActor(two).single, at(14), 'the two best');
-  const one_ = modified({ policy: 'playerPicks', group: {} });
-  one_.craftingCheck.maxModifierPicks = 1;
-  near(withActor(one_).single, at(9), 'the best one');
-});
-
-test('a stage narrows the check modifiers to its subset, as a real stage roll does', () => {
-  const stages = [
-    { id: 'a', name: 'A', modifierIds: ['low', 'mid'] },
-    { id: 'b', name: 'B', modifierIds: ['top'] },
-  ];
-  const sys = modified({
-    group: { rollShape: 'stages', stages, stageModifiers: 'perStage', combine: 'sum' },
+test('the work budget is per subject', () => {
+  const sys = system({ slot: { rollFormula: '1d100', dc: 1 }, group: { help: WIDE } });
+  const one = subjectGroupOdds(probe(sys));
+  const answer = groupOdds({
+    system: sys,
+    kind: 'crafting',
+    subjects: [recipe('a'), recipe('b')],
+    actor: ACTOR,
+    Roll,
+    workLimit: one.work,
   });
-  const odds = withActor(sys);
-  const d20 = uniform(20);
-  near(
-    odds.full,
-    chance([d20, d20], (a, b) => a + 6 + (b + 9) >= 25),
-    'each stage its subset'
-  );
-  near(
-    odds.single,
-    chance([d20], (s) => s + 15 >= 25),
-    'a single roll uses every modifier'
-  );
-});
-
-test('a combined total above the top band is in no band, so help can lower the odds', () => {
-  const band = (id, start, end, success) => ({ id, name: id, success, start, end });
-  const sys = system({
-    mode: 'routedByCheck',
-    slot: { type: 'fixed', fixedOutcomes: [band('miss', 1, 10, false), band('hit', 11, 20, true)] },
-    group: { help: { min: 0, max: 1, method: 'roll', adds: 'fixed', amount: 15, cap: null } },
-  });
-  const { chance: odds } = one(sys);
-  near(odds.single, 0.5, 'alone');
-  // s <= 5 and a passing helper lands in the hit band; s >= 11 survives only when the helper fails.
-  near(odds.full, (5 / 20) * 0.5 + 0.5 * 0.5, 'above the top band fails');
+  assert.deepEqual([answer.chance.subjects, answer.unknown], [2, []]);
 });

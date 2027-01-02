@@ -28,8 +28,9 @@ import {
   chanceToPass,
   helperScalar,
   meanResults,
-  passes,
-  passMark,
+  helperMark,
+  marginOver,
+  reaches,
   scoreSpread,
   unknown,
 } from './groupOddsPlan.js';
@@ -71,14 +72,14 @@ function checkDraft(system, kind) {
 }
 
 /** How one set of scores reads: a chance to pass, or the mean results a progressive check recovers. */
-function measurer(context, plan, family) {
+function measurer(context, plan, family, budget) {
   if (plan.kind === 'progressive') {
     const difficulties = context.resultDifficulties?.(context.subject);
     if (!Array.isArray(difficulties) || difficulties.length === 0) return null;
     const awardMode = context.draft?.awardMode || 'equal';
-    return (scores, read) => meanResults(scores, { difficulties, awardMode }, read);
+    return (scores, read) => meanResults(scores, { difficulties, awardMode }, read, budget);
   }
-  return (scores, read) => chanceToPass(plan, family, scores, read);
+  return (scores, read) => chanceToPass(plan, family, scores, read, budget);
 }
 
 function oneRollOdds({ context, settings, budget }) {
@@ -86,7 +87,7 @@ function oneRollOdds({ context, settings, budget }) {
   const spread = scoreSpread({ context, built: base, budget });
   if (!spread.ok) return spread;
   const { plan } = base;
-  const measure = measurer(context, plan, spread.family);
+  const measure = measurer(context, plan, spread.family, budget);
   if (!measure) return unknown('no-result-order');
   const { help } = settings;
   const cap = help.cap ?? null;
@@ -102,14 +103,12 @@ function oneRollOdds({ context, settings, budget }) {
       });
       return helped.ok ? measure(helped.scores) : null;
     }
-    const mark = passMark(plan, spread.family, spread.scores);
-    const each =
-      mark === null
-        ? new Map([[0, 1]])
-        : mapScores(spread.scores, (score) => {
-            if (!passes(plan, spread.family, score)) return 0;
-            return help.adds === 'margin' ? Math.max(0, score - mark) : help.amount;
-          });
+    const mark = helperMark(plan, spread.family);
+    budget.spend(spread.scores.size);
+    const each = mapScores(spread.scores, (score) => {
+      if (!reaches(mark, score)) return 0;
+      return help.adds === 'margin' ? marginOver(mark, score) : help.amount;
+    });
     return measure(join(spread.scores, helpTotal(each, count, cap, budget), budget));
   };
   const single = measure(spread.scores);
@@ -136,7 +135,7 @@ function stageOdds({ context, settings, budget }) {
   const lone = buildRollPlan({ context });
   const singleSpread = scoreSpread({ context, built: lone, budget });
   if (!singleSpread.ok) return singleSpread;
-  const singleMeasure = measurer(context, lone.plan, singleSpread.family);
+  const singleMeasure = measurer(context, lone.plan, singleSpread.family, budget);
   if (!singleMeasure) return unknown('no-result-order');
   const spreadFor = (forced) => {
     const spreads = [];
@@ -147,7 +146,7 @@ function stageOdds({ context, settings, budget }) {
       spreads.push({ ...spread, plan: built.plan });
     }
     const [first] = spreads;
-    const measure = measurer(context, first.plan, first.family);
+    const measure = measurer(context, first.plan, first.family, budget);
     if (!measure) return unknown('no-result-order');
     const average = settings.combine === 'average';
     const read = average ? (x) => x / stages.length : undefined;
@@ -181,12 +180,15 @@ function stageOdds({ context, settings, budget }) {
  * The odds of one subject's group check, from its effective settings:
  * `{ ok: true, measure, single, alone, fewest, full, work }` or `{ ok: false, reason, work }`:
  * - `single` is one ordinary, unaided roll of the check, for a one-roll and a staged check alike.
- * - `alone` is one person making the whole group check: the roll with no help, or every stage
- *   rolled by that person, who takes forced disadvantage on each stage under
- *   `sameCharacter: disadvantage`. It is null when one person may not complete the check:
- *   under `required`, when the final roll waits for helpers, and under `sameCharacter: refused`.
+ * - `alone` is one person doing it all from the start (a check opened `starterOnly`): the roll with
+ *   no help, or every stage rolled by that person, who takes forced disadvantage on every stage,
+ *   the first included, under `sameCharacter: disadvantage`. It is null where one person may not
+ *   complete the check: under `level: required`; on a one-roll check when `help.min` is 1 or more;
+ *   on a staged check under `sameCharacter: refused`.
  * - `fewest` and `full` assume `help.min` and `help.max` helpers on a one-roll check; on a staged
  *   check every stage is rolled by a different person, and both equal that figure.
+ * Help, its cap and who may finish come from `settings`, which belong to the check, so the
+ * subjects of one check cannot differ on who may finish.
  * `workLimit` bounds the convolution cost.
  */
 export function subjectGroupOdds({

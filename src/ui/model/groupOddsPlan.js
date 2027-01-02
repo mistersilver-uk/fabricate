@@ -34,7 +34,7 @@ import {
   previewEnumeration,
 } from '../svelte/apps/manager/checks/checkPreviewModel.js';
 
-import { certain, join, keptFace } from './groupOddsMath.js';
+import { GRADE_COST, addScore, certain, join, keptFace } from './groupOddsMath.js';
 
 const PLAIN_INTEGER = /^[+-]?\s*\d+$/u;
 
@@ -72,6 +72,7 @@ export function buildRollPlan({ context, modifierIds = null, help = 0, forced = 
     record,
     toolTerms,
   });
+  placeByKind(plan);
   if (Array.isArray(modifierIds)) {
     const craftingModifier = buildCheckModifierContext(system, kind, subject, null, {
       modifierIdsAllowed: modifierIds,
@@ -79,6 +80,22 @@ export function buildRollPlan({ context, modifierIds = null, help = 0, forced = 
     plan.args = { ...plan.args, craftingModifier };
   }
   return { plan, offer };
+}
+
+const TERM_SOURCES = Object.freeze({ Group: 'group', Disadvantage: 'advantage' });
+
+/**
+ * Gives each term its real source, so the placement is the engine's: a group term follows the
+ * check's destination, and a forced count disadvantage always leaves the pool.
+ */
+function placeByKind(plan) {
+  const list = plan.args?.rollOptions?.toolContributions;
+  if (!Array.isArray(list)) return;
+  const placed = list.map((term) => ({ ...term, source: TERM_SOURCES[term.label] ?? term.source }));
+  plan.args = {
+    ...plan.args,
+    rollOptions: { ...plan.args.rollOptions, toolContributions: placed },
+  };
 }
 
 /** Why a plan's odds cannot be known before any roll is listed, or null. */
@@ -89,7 +106,6 @@ function planRefusal(plan, draft) {
   if (!count && plan.kind !== 'progressive' && plan.evaluation.target?.source === 'attribute') {
     return 'character-dc';
   }
-  if (!count && plan.kind !== 'progressive' && plan.target?.ok !== true) return 'target-unresolved';
   return null;
 }
 
@@ -106,27 +122,38 @@ function bonusTaken(offer, Roll) {
   if (!listed.enumerable) return null;
   const taken = new Map();
   for (const outcome of listed.outcomes) {
-    taken.set(outcome.total, (taken.get(outcome.total) ?? 0) + 1 / listed.outcomes.length);
+    addScore(taken, outcome.total, 1 / listed.outcomes.length);
   }
   return taken;
 }
 
-/** Each outcome's score, with the first die replaced by the kept die of a forced keep. */
-function keepScores(plan, family, keep, listed) {
+/**
+ * Each outcome's score, with the first die replaced by the kept die of a forced keep. Outcomes are
+ * grouped by what the rest of the roll shows, so the cross product is faces times distinct rests.
+ */
+function keepScores(plan, family, keep, listed, budget) {
   const group = findKeepGroup(stripRetiredModifierPlaceholder(keep.formula));
   const first = listed.dice[0];
   if (!group.ok || group.number !== 1 || group.referenceFirst || first?.faces !== group.faces) {
     return null;
   }
   const kept = keptFace(group.faces, 1 + keep.extraDice, family === 'over');
-  const scores = new Map();
-  const weight = 1 / listed.outcomes.length;
+  budget.spend(listed.outcomes.length);
+  const rests = new Map();
   for (const outcome of listed.outcomes) {
-    const face = outcome.diceGroups[0].results[0];
+    const rest = outcome.total - outcome.diceGroups[0].results[0];
+    const key = `${rest}|${outcome.targetDelta ?? 0}`;
+    const entry = rests.get(key) ?? { rest, delta: outcome.targetDelta ?? 0, count: 0 };
+    entry.count += 1;
+    rests.set(key, entry);
+  }
+  budget.spend(rests.size * kept.size);
+  const scores = new Map();
+  for (const { rest, delta, count } of rests.values()) {
     for (const [keptValue, p] of kept) {
-      const total = outcome.total - face + keptValue;
-      const score = family === 'under' ? plan.args.dc + (outcome.targetDelta ?? 0) - total : total;
-      scores.set(score, (scores.get(score) ?? 0) + weight * p);
+      const total = rest + keptValue;
+      const score = family === 'under' ? plan.args.dc + delta - total : total;
+      addScore(scores, score, (count / listed.outcomes.length) * p);
     }
   }
   return scores;
@@ -147,11 +174,9 @@ export function scoreSpread({ context, built, budget }) {
   if (listed.enumerable !== true) return unknown(listed.reason);
   const family = familyOf(plan);
   if (family === 'count') {
+    budget.spend(listed.odds.outcomes.length);
     const scores = new Map();
-    for (const o of listed.odds.outcomes) {
-      const score = o.zeroPool ? 0 : o.net;
-      scores.set(score, (scores.get(score) ?? 0) + o.probability);
-    }
+    for (const o of listed.odds.outcomes) addScore(scores, o.zeroPool ? 0 : o.net, o.probability);
     return { ok: true, scores, family };
   }
   if (offer?.kind === 'keep') {
@@ -160,15 +185,17 @@ export function scoreSpread({ context, built, budget }) {
       plan,
       family,
       { formula, extraDice: forcedDisadvantageRule(draft.advantage).extraDice },
-      listed
+      listed,
+      budget
     );
     return scores ? { ok: true, scores, family } : unknown('keep-not-listable');
   }
+  budget.spend(listed.outcomes.length);
   const each = 1 / listed.outcomes.length;
   const scores = new Map();
   for (const o of listed.outcomes) {
     const score = family === 'under' ? plan.args.dc + (o.targetDelta ?? 0) - o.total : o.total;
-    scores.set(score, (scores.get(score) ?? 0) + each);
+    addScore(scores, score, each);
   }
   if (offer?.kind !== 'bonus') return { ok: true, scores, family };
   const taken = bonusTaken(offer, Roll);
@@ -188,10 +215,12 @@ export function passes(plan, family, score) {
           targetDelta: targetDeltaFor(args.dc, { direction: 'under' }, score),
         }
       : { total: score, diceGroups: [], targetDelta: 0 };
-  if (plan.kind === 'routed') {
-    return enumerateRoutedOdds({ outcomes: [outcome], args }).some((row) => row.success);
-  }
   const comparison = args.thresholdMode === 'exceed' ? 'exceed' : 'meet';
+  if (plan.kind === 'routed') {
+    return enumerateRoutedOdds({ outcomes: [outcome], args: { ...args, comparison } }).some(
+      (row) => row.success
+    );
+  }
   return enumeratePassFailOdds({
     outcomes: [outcome],
     args: { dc: args.dc, comparison, triggers: [], direction: plan.evaluation.direction },
@@ -222,42 +251,45 @@ function passesCount(plan, score) {
 }
 
 /**
- * The lowest whole score that passes, found by search on the engine's grader, or null when none
- * is found within the range. It is a helper's pass mark, and the base its margin is read from.
+ * The pass mark a helper's own score must reach, from the check's definition and never by search:
+ * `{ mark, strict }` in score space, where a helper passes at a score of `mark` or more (above
+ * `mark` when `strict`, the exceed comparison) and its margin is measured from the mark. It is the
+ * DC, the lowest successful tier's threshold, or the start of the lowest successful fixed band, so
+ * a score above the top band still reaches it. A check with no successful tier has an infinite mark.
  */
-export function passMark(plan, family, scores) {
-  const support = [...scores.keys()];
-  const top = Math.max(...support);
-  if (!passes(plan, family, top)) return null;
-  let high = Math.min(...support);
-  let fail;
-  if (passes(plan, family, high)) {
-    let step = 1;
-    fail = high - step;
-    while (passes(plan, family, fail)) {
-      high = fail;
-      step *= 2;
-      fail = high - step;
-      if (step > 1_000_000) return null;
-    }
-  } else {
-    fail = high;
-    high = top;
+export function helperMark(plan, family) {
+  const { args } = plan;
+  const count = family === 'count';
+  const exceed = !count && args.thresholdMode === 'exceed';
+  const under = family === 'under';
+  if (plan.kind !== 'routed') return { mark: under ? 0 : args.dc, strict: exceed };
+  const wins = (args.type === 'fixed' ? args.fixedOutcomes : args.relativeOutcomes) ?? [];
+  const successes = wins.filter((tier) => tier?.success === true);
+  if (successes.length === 0) return { mark: Infinity, strict: false };
+  if (args.type === 'fixed') {
+    if (!under) return { mark: lowest(successes.map((tier) => Number(tier.start))), strict: false };
+    const least = successes.reduce((a, b) => (Number(b.start) > Number(a.start) ? b : a));
+    return { mark: args.dc - Number(least.end) - 1, strict: true };
   }
-  while (high - fail > 1) {
-    const middle = Math.floor((high + fail) / 2);
-    if (passes(plan, family, middle)) high = middle;
-    else fail = middle;
-  }
-  return high;
+  const step = lowest(successes.map((tier) => Number(tier.dc)));
+  return { mark: under ? step : args.dc + step, strict: exceed };
 }
 
+const lowest = (values) => values.reduce((a, b) => Math.min(a, b), Infinity);
+
+/** Whether a helper's own score reaches the mark. */
+export const reaches = ({ mark, strict }, score) => (strict ? score > mark : score >= mark);
+
+/** What a passing helper adds as its margin: how far past the mark, less one under exceed. */
+export const marginOver = ({ mark, strict }, score) => Math.max(0, score - mark - (strict ? 1 : 0));
+
 /** The chance that a combined score passes. */
-export function chanceToPass(plan, family, scores, read = (x) => x) {
+export function chanceToPass(plan, family, scores, read, budget) {
+  budget.spend(scores.size * GRADE_COST);
   let chance = 0;
   const graded = new Map();
   for (const [score, p] of scores) {
-    const value = read(score);
+    const value = read ? read(score) : score;
     if (!graded.has(value)) graded.set(value, passes(plan, family, value));
     if (graded.get(value)) chance += p;
   }
@@ -265,13 +297,14 @@ export function chanceToPass(plan, family, scores, read = (x) => x) {
 }
 
 /** The mean number of results a progressive check recovers from its ordered difficulties. */
-export function meanResults(scores, { difficulties, awardMode }, read = (x) => x) {
+export function meanResults(scores, { difficulties, awardMode }, read, budget) {
+  budget.spend(scores.size * GRADE_COST);
   const results = difficulties.map((difficulty, index) => ({ index, difficulty }));
   let mean = 0;
   for (const [score, p] of scores) {
     const { awarded } = resolveProgressiveAward({
       results,
-      initialRemaining: Math.max(0, read(score)),
+      initialRemaining: Math.max(0, read ? read(score) : score),
       costFor: (result) => Number(result.difficulty),
       awardMode,
       invalidCost: 'skip',

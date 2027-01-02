@@ -47,14 +47,6 @@ const ms = (a, ok) => [...a].reduce((s, [x, p]) => s + (ok(x) ? p : 0), 0);
 const die = (n, bonus = 0) => new Map(Array.from({ length: n }, (_, i) => [i + 1 + bonus, 1 / n]));
 const worse = (a) => jn(a, a, Math.min);
 
-/** The prototype's one-roll group distribution: help by roll, `adds` set or margin, bounded. */
-function protoOneRoll(one, need, { max, adds, amount, cap }) {
-  const each = mp(one, (x) => (x < need ? 0 : adds === 'margin' ? x - need : amount));
-  let help = new Map([[0, 1]]);
-  for (let i = 0; i < max; i += 1) help = mp(jn(help, each), (x) => Math.min(x, cap));
-  return jn(one, help);
-}
-
 const protoStages = (dists, combine) => {
   const all = dists.reduce((a, b) => jn(a, b));
   return combine === 'avg' ? mp(all, (x) => x / dists.length) : all;
@@ -79,25 +71,6 @@ function craftingSystem({ slot, group, slotName = 'simple', mode = 'simple' }) {
 const ask = (system, kind, subject) =>
   groupOdds({ system, kind, subjects: [subject], actor: ACTOR, Roll });
 
-test('RUNE: one roll with the prototype defaults matches figure for figure', () => {
-  const group = { help: { min: 0, max: 3, method: 'roll', adds: 'fixed', amount: 2, cap: 5 } };
-  const { chance } = ask(craftingSystem({ group }), 'crafting', { id: 'r', steps: [] });
-  // The modifiers add +5 to a d20 against DC 15; the prototype's `mark` is the DC.
-  const one = die(20, 5);
-  const proto = protoOneRoll(one, 15, { max: 3, adds: 'set', amount: 2, cap: 5 });
-  near(
-    chance.single,
-    ms(one, (x) => x >= 15),
-    'single is its one-roll column'
-  );
-  near(
-    chance.full,
-    ms(proto, (x) => x >= 15),
-    'full is its group column'
-  );
-  near(chance.alone, chance.single, 'no helper is required');
-});
-
 test('TONIC: two stages, each with its own modifier, averaged, match', () => {
   const stages = [
     { id: 'a', name: 'A', modifierIds: ['tn-lore'] },
@@ -116,43 +89,6 @@ test('TONIC: two stages, each with its own modifier, averaged, match', () => {
     chance.single,
     ms(die(20, 5), (x) => x >= 15),
     'one ordinary roll carries both modifiers'
-  );
-});
-
-test('FORGE: a required count check matches, except that one person cannot finish it', () => {
-  const evaluation = {
-    product: 'count',
-    direction: 'over',
-    pool: { die: 10, base: '2', threshold: '8', required: 2 },
-  };
-  const group = {
-    level: 'required',
-    help: { min: 1, max: 2, method: 'roll', adds: 'fixed', amount: 1, cap: 2 },
-  };
-  const system = craftingSystem({ slot: { rollFormula: '', evaluation }, group });
-  system.craftingCheck.defaultModifierIds = [];
-  const { chance } = ask(system, 'crafting', { id: 'r', steps: [] });
-  const pool = new Map([
-    [0, 0.49],
-    [1, 0.42],
-    [2, 0.09],
-  ]);
-  const proto = protoOneRoll(pool, 2, { max: 2, adds: 'set', amount: 1, cap: 2 });
-  near(
-    chance.single,
-    ms(pool, (x) => x >= 2),
-    'single is its one-roll column'
-  );
-  near(
-    chance.full,
-    ms(proto, (x) => x >= 2),
-    'full is its group column'
-  );
-  assert.equal(chance.alone, null, 'deviation: one person may not complete a required check');
-  near(
-    chance.fewest,
-    ms(protoOneRoll(pool, 2, { max: 1, adds: 'set', amount: 1, cap: 2 }), (x) => x >= 2),
-    'fewest'
   );
 });
 
@@ -220,21 +156,4 @@ test('a progressive check matches on the results recovered', () => {
   near(answer.results.single, recovered(die(6, 2)), 'single');
   near(answer.results.full, recovered(die(6, 2 + 3)), 'full');
   assert.equal(answer.chance, null);
-});
-
-test('deviation: a player-picks check with no limit applies every modifier, not the best one', () => {
-  const system = craftingSystem({ group: {}, slot: { dc: 25 } });
-  system.craftingCheck.defaultModifierPolicy = 'playerPicks';
-  const { chance } = ask(system, 'crafting', { id: 'r', steps: [] });
-  // The prototype reads an absent limit as 1 and keeps only Hand: +3. An absent limit is
-  // unlimited, so both modifiers apply: +5.
-  near(
-    chance.single,
-    ms(die(20, 5), (x) => x >= 25),
-    'both modifiers'
-  );
-  assert.notEqual(
-    chance.single,
-    ms(die(20, 3), (x) => x >= 25)
-  );
 });

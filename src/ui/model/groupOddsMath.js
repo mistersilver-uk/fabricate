@@ -37,9 +37,19 @@ export class WorkBudget {
 /** `{ 0: 1 }`: the distribution of nothing having happened. */
 export const certain = (value = 0) => new Map([[value, 1]]);
 
+/** A score to nine decimals, so keys that differ only by rounding are one key (and never -0). */
+export const quantize = (score) => Math.round(score * 1e9) / 1e9 + 0;
+
+/** The work one grading of a score is charged, in multiply-adds. */
+export const GRADE_COST = 25;
+
 function addMass(distribution, key, probability) {
-  distribution.set(key, (distribution.get(key) ?? 0) + probability);
+  const merged = quantize(key);
+  distribution.set(merged, (distribution.get(merged) ?? 0) + probability);
 }
+
+/** Adds `probability` at `score` in `distribution`, merging keys that differ only by rounding. */
+export const addScore = addMass;
 
 /** The distribution of `combine(x, y)` for independent `x` from `a` and `y` from `b`. */
 export function join(a, b, budget, combine = (x, y) => x + y) {
