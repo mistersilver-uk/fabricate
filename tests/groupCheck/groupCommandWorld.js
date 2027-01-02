@@ -42,12 +42,14 @@ function character(uuid, owner, extra = {}, rollData = {}) {
   };
 }
 
+const slot = (check) => ({ rollFormula: '1d1 + 14', dc: DC, ...check });
+
 const system = (check, { resolutionMode = 'simple', modifiers = [], policy = {} }) => ({
   id: 'sys',
   resolutionMode,
   features: { craftingChecks: true },
   modifiers,
-  craftingCheck: { ...policy, simple: { rollFormula: '1d1 + 14', dc: DC, ...check } },
+  craftingCheck: { ...policy, simple: slot(check), progressive: slot(check) },
 });
 
 /** A crafting run store holding each actor's active runs, asserting a write's revision. */

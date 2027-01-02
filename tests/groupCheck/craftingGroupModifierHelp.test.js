@@ -54,7 +54,7 @@ describe('help by modifier', () => {
     ['a roll-high check', {}],
     ['a roll-under check', { check: { evaluation: { product: 'sum', direction: 'under' } } }],
     ['a count check', { check: { evaluation: { product: 'count' } } }],
-    ['a progressive check', { subject: { resolutionMode: 'progressive' } }],
+    ['a one-roll progressive check', { subject: { resolutionMode: 'progressive' } }],
   ]) {
     it(`records its amount on ${family}, with no roll, prompt or preparation`, async () => {
       open(options);

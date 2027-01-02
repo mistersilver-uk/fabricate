@@ -3767,7 +3767,7 @@ GroupSettings = {
    At most 6 stages are kept, in order.
 6. `subjectsOff` keeps the trimmed, non-empty, de-duplicated strings of a stored array.
 7. The effective settings are derived each time they are needed and are never stored on the check; an Open Group Check keeps a snapshot of them (§ Open Group Check Record):
-   - `help.method` reads `modifier` on a progressive check.
+   - `help.method` reads `modifier` on a progressive check, so help on a one-roll progressive check is by modifier; a staged progressive check rolls and combines its named stages as any staged check does.
    - `combine` reads `average` on a summed check that rolls under its target.
    - `stageModifiers` reads `shared` under the `bySubject` modifier policy, and under `shared` every stage's `modifierIds` reads null.
    - `rollShape` reads `oneRoll` when fewer than two stages are stored.
