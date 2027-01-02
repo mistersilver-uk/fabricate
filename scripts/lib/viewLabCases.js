@@ -82,6 +82,7 @@ import { CASES as playerItemDetailsCases } from './view-lab-cases/playerItemDeta
 import { CASES as playerJournalCases } from './view-lab-cases/playerJournal.js';
 import { CASES as playerJournalIterativeCases } from './view-lab-cases/playerJournalIterative.js';
 import { CASES as playerJournalIterativeSupplyCases } from './view-lab-cases/playerJournalIterativeSupply.js';
+import { CASES as playerRecentCraftsCases } from './view-lab-cases/playerRecentCrafts.js';
 import { CASES as playerStageOrderResetCases } from './view-lab-cases/playerStageOrderReset.js';
 import { CASES as publishedActionMenuUnavailableCases } from './view-lab-cases/publishedActionMenuUnavailable.js';
 import { CASES as publishedDisclosureTitleCases } from './view-lab-cases/publishedDisclosureTitle.js';
@@ -242,6 +243,7 @@ export const VIEW_LAB_CASE_FILES = Object.freeze([
   caseFile('playerCraftingFilters', playerCraftingFiltersCases),
   caseFile('playerCraftingScopes', playerCraftingScopesCases),
   caseFile('playerCraftingWorkshop', playerCraftingWorkshopCases),
+  caseFile('playerRecentCrafts', playerRecentCraftsCases),
   caseFile('coverageMatrix', coverageMatrixCases),
   caseFile('canvasInteractables', canvasInteractablesCases),
   caseFile('managerRecipePreview', managerRecipePreviewCases),

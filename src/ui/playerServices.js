@@ -23,22 +23,42 @@ import { createCraftingStore } from './svelte/stores/craftingStore.svelte.js';
 import { createInventoryStore } from './svelte/stores/inventoryStore.svelte.js';
 import { createJournalStore } from './svelte/stores/journalStore.svelte.js';
 import { confirmDialog, isGameMaster, localize, notifyWarn } from './svelte/util/foundryBridge.js';
+import { RUN_KINDS } from './svelte/util/journalRunKinds.js';
 
 /** Open run `runId`, a `runType` run, crafting unless named, in the Journal, as an outcome that
  *  left a reward to pick does. The Journal first switches, quietly, to `actorId` when it lists
  *  another actor, through the actor bar so the bar and the Journal agree. */
 function journalRunNavigator(services, selectTab) {
-  const open = (runId, runType) => {
-    if (runId) services.journal?.select?.(runId, runType);
-    selectTab('journal');
-  };
-  return (runId, actorId = null, runType = 'crafting') => {
-    if (!actorId || String(services.getSelectedActorId?.() || '') === String(actorId)) {
-      return open(runId, runType);
-    }
-    services.actorBar?.selectScopedActor?.(actorId);
-    return Promise.resolve(services.journal?.load?.(true)).then(() => open(runId, runType));
-  };
+  return (runId, actorId = null, runType = 'crafting') =>
+    inJournalOf(services, actorId, () => {
+      if (runId) services.journal?.select?.(runId, runType);
+      selectTab('journal');
+    });
+}
+
+/**
+ * Open the Journal with its search set to `recipeName`, every run kind shown and no status filter,
+ * so that recipe's crafts are listed, under way or finished, and ask the Journal to put focus in its
+ * search field.
+ */
+function journalHistoryNavigator(services, selectTab) {
+  return (recipeName, actorId = services.getSelectedCraftingActorId?.() || null) =>
+    inJournalOf(services, actorId, () => {
+      const journal = services.journal;
+      const shown = journal?.kindFilter ?? RUN_KINDS;
+      for (const kind of RUN_KINDS) if (!shown.includes(kind)) journal?.toggleKind?.(kind);
+      if (journal?.activeStatusFilter !== 'all') journal?.setActiveStatusFilter?.('all');
+      journal?.setSearch?.(recipeName);
+      services.journalSearchFocusPending = true;
+      selectTab('journal');
+    });
+}
+
+/** Run `open` at once, or after the Journal has switched to `actorId` when it lists another actor. */
+function inJournalOf(services, actorId, open) {
+  if (!actorId || String(services.getSelectedActorId?.() || '') === String(actorId)) return open();
+  services.actorBar?.selectScopedActor?.(actorId);
+  return Promise.resolve(services.journal?.load?.(true)).then(open);
 }
 
 // componentId is a per-system id, so the system is carried with it: a station from system A must
@@ -247,5 +267,6 @@ export function createPlayerServices({ activeCanvasTool, scopedInteractableRef, 
   };
   services.journal = createJournalStore({ services });
   services.navigateToJournalRun = journalRunNavigator(services, (tab) => selectTab(tab));
+  services.navigateToJournalHistory = journalHistoryNavigator(services, (tab) => selectTab(tab));
   return services;
 }

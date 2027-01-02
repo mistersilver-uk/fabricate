@@ -1352,7 +1352,20 @@
           "OptionBlocked": "Blocked",
           "OptionMissing": "Missing {count}",
           "SelectedRoute": "Selected route",
-          "OptionProduces": "Produces"
+          "OptionProduces": "Produces",
+          "Recent": {
+            "Title": "Recent crafts",
+            "Empty": "You have not crafted this yet.",
+            "FullHistory": "Full history in the Journal",
+            "NothingMade": "Nothing made",
+            "NothingRecorded": "Nothing recorded",
+            "Failed": "Failed",
+            "Cancelled": "Cancelled",
+            "UnderWay": "Under way",
+            "ReadyIn": "Ready in {time}",
+            "RewardToChoose": "Reward to choose",
+            "ListLabel": "Recent crafts of {name}"
+          }
         },
         "Check": {
           "Title": "Crafting check",

@@ -36,6 +36,7 @@ import {
 import { AlchemyListingBuilder } from '../ui/presenters/AlchemyListingBuilder.js';
 import { CraftingListingBuilder } from '../ui/presenters/CraftingListingBuilder.js';
 import { InventoryListingBuilder } from '../ui/presenters/InventoryListingBuilder.js';
+import { recordedOutcomeIds, withRecentCrafts } from '../ui/presenters/recentCraftsProjection.js';
 import { resolveAlchemySubmissions } from '../utils/alchemySubmissions.js';
 import { findMatchingComponent } from '../utils/essenceResolver.js';
 
@@ -87,6 +88,9 @@ const COLLECTION_WRITES = Object.freeze({
   reorder: reorderCollections,
   restore: restoreCollection,
 });
+
+// One warning per session: the card draws nothing while the Journal cannot be read.
+let recentCraftsWarned = false;
 
 export const craftingFacade = {
   _getCraftingListingBuilder() {
@@ -147,12 +151,41 @@ export const craftingFacade = {
       rememberedActorId: actorId,
       componentSourceActorIds,
     });
-    return craftingBuilderFor(this, presentTools).buildRecipeDetail({
+    const detail = craftingBuilderFor(this, presentTools).buildRecipeDetail({
       recipeId,
       craftingActor,
       componentSourceActors,
       viewer: game.user,
     });
+    return withRecentCrafts(detail, (id) => this._journalRunsFor(craftingActor, id, presentTools));
+  },
+
+  /**
+   * The Journal's runs of `recipeId` for `actor`, read through its own builder so its redaction and
+   * entitlement apply, dismissed runs included, with the outcome each finished run recorded.
+   * `null` when they could not be read.
+   */
+  _journalRunsFor(actor, recipeId, presentTools = null) {
+    if (!actor) return { history: [], active: [], now: null, outcomeIds: {} };
+    try {
+      const listing = this._journalBuilderFor(presentTools).buildListing({
+        actor,
+        viewer: game.user,
+        includeDismissed: true,
+        recipeId,
+      });
+      const recorded = this.craftingRunManager?.getRunHistory?.(actor) ?? [];
+      return {
+        history: listing.history,
+        active: listing.activeRuns,
+        now: listing.worldTime,
+        outcomeIds: recordedOutcomeIds([...recorded].filter((run) => run?.recipeId === recipeId)),
+      };
+    } catch (error) {
+      if (!recentCraftsWarned) console.warn('Fabricate | Recent crafts could not be read', error);
+      recentCraftsWarned = true;
+      return null;
+    }
   },
 
   /** `recipeVisibility` keeps a teaser recipe out of a non-GM viewer's used-by list. */

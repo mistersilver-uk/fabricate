@@ -579,6 +579,47 @@ describe('Back in the player shell', () => {
       assert.equal(crafting.screen, 'shopping', 'the missing screen is not selected');
     });
 
+    it('returns from another tab to the same recipe and puts focus in its details', async () => {
+      const crafting = fakeCraftingStore({ recipes: [recipe({ id: 'r1' })], selectedIndex: 0 });
+      crafting.setScreen = (next) => {
+        crafting.screen = next;
+      };
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      assert.equal(root.querySelector('[data-crafting-detail]') !== null, true);
+      await select(host, root, TABS.board);
+      assert.ok(root.querySelector('[data-crafting-detail]') === null, 'the other tab is shown');
+      backButton(root).click();
+      await harness.setProps(host.props());
+      await settle();
+      await wait(ANNOUNCE_AFTER_FOCUS_MS + 50);
+      assert.equal(host.activeTab, TABS.crafting);
+      assert.equal(crafting.selectedRecipeId, 'r1', 'the same recipe is still selected');
+      const detail = root.querySelector('[data-crafting-detail]');
+      assert.equal(detail !== null, true, 'its details are open');
+      const focused = root.ownerDocument.activeElement;
+      assert.equal(detail.contains(focused), true, 'focus is in them');
+      assert.equal(focused.hasAttribute('data-crafting-detail-close'), true, 'never on Craft');
+    });
+
+    it('leaves focus on Back when it only changes the Crafting screen', async () => {
+      const crafting = fakeCraftingStore({ recipes: [recipe({ id: 'r1' })], selectedIndex: 0 });
+      crafting.setScreen = (next) => {
+        crafting.screen = next;
+      };
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      await chooseScreen(host, root, crafting, 'shopping');
+      await chooseScreen(host, root, crafting, 'library');
+      await chooseScreen(host, root, crafting, 'shopping');
+      const button = backButton(root);
+      button.focus();
+      button.click();
+      await harness.setProps(host.props());
+      await settle();
+      await wait(ANNOUNCE_AFTER_FOCUS_MS + 50);
+      assert.equal(crafting.screen, 'library');
+      assert.equal(root.ownerDocument.activeElement === button, true);
+    });
+
     it('skips a screen that no longer exists', async () => {
       const crafting = craftingStore();
       const { host, root } = await mountOn(TABS.crafting, crafting);

@@ -652,6 +652,7 @@
               onToggleFavourite={(id) => favouriteUndo?.toggle(id)}
               onAddToShoppingList={(id) => shoppingUndo?.add(id)}
               onOpenShoppingList={() => shoppingUndo?.showList()}
+              onOpenJournalHistory={() => services?.navigateToJournalHistory?.(selectedRecipe.name)}
             />
           {/if}
         </CraftingDetailPane>

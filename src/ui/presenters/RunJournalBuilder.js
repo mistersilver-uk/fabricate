@@ -334,11 +334,13 @@ export class RunJournalBuilder {
    * @param {object} options
    * @param {object|null} [options.actor] The resolved selected actor (world actor).
    * @param {object|null} [options.viewer] The Foundry user requesting the listing.
+   * @param {boolean} [options.includeDismissed] Keep runs the viewer dismissed; redaction still applies.
+   * @param {string|null} [options.recipeId] Build only that recipe's crafting runs.
    * @returns {{selectedActorId: string|null, selectedActorUuid: string|null,
    *   actor: object|null, worldTime: number, activeRuns: object[], history: object[],
    *   counts: {active: number, history: number}}}
    */
-  buildListing({ actor = null, viewer = null } = {}) {
+  buildListing({ actor = null, viewer = null, includeDismissed = false, recipeId = null } = {}) {
     const worldTime = Number(this._nowWorldTime() || 0);
     const resolvedViewer = viewer ?? this._getViewer();
     if (!actor) {
@@ -353,25 +355,23 @@ export class RunJournalBuilder {
       };
     }
 
-    // Crafting runs and their recipes are resolved ONCE for the whole pass, then reused by
-    // both phases. Redaction asks the visibility service about every one of them,
-    // and on an `item`-visibility-mode system that question re-enumerated the actor's whole
-    // inventory PER RUN. One snapshot answers all of them; it needs the recipes anyway, for
-    // their legacy book links.
-    const activeCraftingRuns = iterableToArray(this._craftingRunManager?.getActiveRuns?.(actor));
-    const historyCraftingRuns = iterableToArray(this._craftingRunManager?.getRunHistory?.(actor));
+    // Recipes are resolved once per pass and one snapshot answers every run's redaction, so the
+    // visibility service does not re-enumerate the actor's inventory per run.
+    const ofRecipe = (run) => !recipeId || run?.recipeId === recipeId;
+    const activeCraftingRuns = iterableToArray(
+      this._craftingRunManager?.getActiveRuns?.(actor)
+    ).filter(ofRecipe);
+    const historyCraftingRuns = iterableToArray(
+      this._craftingRunManager?.getRunHistory?.(actor)
+    ).filter(ofRecipe);
     const recipesByRunId = this._craftingRunRecipes([
       ...activeCraftingRuns,
       ...historyCraftingRuns,
     ]);
-    // A per-pass VALUE, discarded when this returns — never a field. Nothing mints a revision
-    // token when `actor.items` changes, and a stale read here would redact (or un-redact) a
-    // run against a book the actor no longer holds.
+    // A per-pass value, never a field: nothing revises a stale read when `actor.items` changes.
     const snapshot = buildPassInventorySnapshot({
       craftingActor: actor,
-      // The Journal is scoped to ONE actor: it has no component-source selection, and the
-      // redaction call it makes passes none either. Stated rather than defaulted so the
-      // snapshot's actor set is visibly the same set the question is asked about.
+      // One actor, no component-source selection, as the redaction call below.
       componentSourceActors: [],
       recipes: [...recipesByRunId.values()],
       resolveComponent: this._resolveComponentForItem,
@@ -379,13 +379,16 @@ export class RunJournalBuilder {
 
     const authority = this._actionAvailability(resolvedViewer);
     const identity = resultIdentityReader({ isGM: resolvedViewer?.isGM === true, actor });
-    const dismissedRunKeys = this._dismissedRunKeys(actor, resolvedViewer);
+    const dismissedRunKeys = new Set(
+      includeDismissed ? [] : this._dismissedRunKeys(actor, resolvedViewer)
+    );
     const activeRuns = this._buildRunModels({
       actor,
       viewer: resolvedViewer,
       worldTime,
       terminal: false,
       craftingRuns: activeCraftingRuns,
+      craftingOnly: Boolean(recipeId),
       recipesByRunId,
       snapshot,
       authority,
@@ -397,6 +400,7 @@ export class RunJournalBuilder {
       worldTime,
       terminal: true,
       craftingRuns: historyCraftingRuns,
+      craftingOnly: Boolean(recipeId),
       recipesByRunId,
       snapshot,
       authority,
@@ -448,6 +452,7 @@ export class RunJournalBuilder {
     worldTime,
     terminal,
     craftingRuns = null,
+    craftingOnly = false,
     recipesByRunId = null,
     snapshot = null,
     authority = null,
@@ -498,11 +503,11 @@ export class RunJournalBuilder {
       })
     );
 
-    const salvage = iterableToArray(
-      terminal
-        ? this._salvageRunManager?.getRunHistory?.(actor)
-        : this._salvageRunManager?.getActiveRuns?.(actor)
-    ).map((run) =>
+    const otherRuns = (manager) =>
+      craftingOnly
+        ? []
+        : iterableToArray(manager?.[terminal ? 'getRunHistory' : 'getActiveRuns']?.(actor));
+    const salvage = otherRuns(this._salvageRunManager).map((run) =>
       this._passthroughRunModel({
         run,
         runType: 'salvage',
@@ -515,11 +520,7 @@ export class RunJournalBuilder {
       })
     );
 
-    const gathering = iterableToArray(
-      terminal
-        ? this._gatheringRunSource?.getRunHistory?.(actor)
-        : this._gatheringRunSource?.getActiveRuns?.(actor)
-    ).map((run) =>
+    const gathering = otherRuns(this._gatheringRunSource).map((run) =>
       this._passthroughRunModel({
         run,
         runType: 'gathering',
@@ -677,6 +678,7 @@ export class RunJournalBuilder {
         subtitle: redacted ? '' : stringOrEmpty(system?.name),
       },
       redacted,
+      historyEntitled,
       img: redacted ? DEFAULT_RUN_IMAGE : this._resolveCraftingRunImg(recipe),
       stepIndex: Number.isFinite(currentStepIndex) ? currentStepIndex : null,
       stepCount,
@@ -1959,11 +1961,8 @@ export class RunJournalBuilder {
    * @private
    */
   _craftingAccess({ recipe, actor, viewer, snapshot = null }) {
-    // The GM bypass must precede the missing-recipe guard: a recipe that
-    // no longer resolves (edited id / deleted) still has a run whose persisted step
-    // snapshots (requirements, roll, consumed items) the GM must see — collapsing it
-    // to a redacted empty card hid a GM's own history. A non-GM viewer still cannot
-    // verify visibility of an unresolvable recipe, so it stays redacted for them.
+    // The GM bypass precedes the missing-recipe guard: a GM still sees the run of a recipe that no
+    // longer resolves. A non-GM cannot verify one, so it stays redacted for them.
     if (viewer?.isGM === true) return { visible: true };
     if (!recipe) return null;
     if (typeof this._recipeVisibility?.evaluateRecipeAccess !== 'function') return null;

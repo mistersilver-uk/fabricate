@@ -867,6 +867,7 @@
     },
     "localize": "[FABRICATE.Key]",
     "navigateToCraftingRecipe": "<undefined>",
+    "navigateToJournalHistory": "<undefined>",
     "navigateToJournalRun": "<undefined>",
     "newAttemptId": "attemptId000000a",
     "notify": "<undefined>",
@@ -1124,6 +1125,12 @@
         "presentTools": null,
         "recipeId": "recipe-alpha"
       }
+    ],
+    [
+      "fabricate.getSelectedCraftingActorId"
+    ],
+    [
+      "fabricate.getSelectedGatheringActorId"
     ],
     [
       "notify.warn",

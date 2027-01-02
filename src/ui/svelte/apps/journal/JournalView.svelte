@@ -96,6 +96,14 @@
     void services?.actorBar?.selectedActorId;
     journal?.load?.();
   });
+
+  // A navigation that sets the search asks for focus there, once, when the Journal is drawn.
+  let viewHost = $state(null);
+  $effect(() => {
+    if (!viewHost || services?.journalSearchFocusPending !== true) return;
+    services.journalSearchFocusPending = false;
+    viewHost.querySelector('[data-journal-search] input')?.focus();
+  });
   $effect(() => subscribeSceneChange(() => journal?.load?.(true)));
   $effect(() =>
     subscribeWorldTime(() => {
@@ -115,7 +123,7 @@
   </div>
 {:else}
   <PlayerViewState branches={viewStates}>
-    <div class="journal-view-container" data-journal-state="populated">
+    <div class="journal-view-container" data-journal-state="populated" bind:this={viewHost}>
       <div class="journal-view-grid">
         <aside class="journal-browse" aria-label={localize('FABRICATE.App.Journal.Browse.Label')}>
           <div class="journal-browse-controls">
