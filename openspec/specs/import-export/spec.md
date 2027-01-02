@@ -427,6 +427,7 @@ Copy-mode import MUST also regenerate recipe identifiers, and MUST atomically re
 The remap MUST be key-aware and per id class: a value at a non-reference position that coincidentally equals an id MUST NOT be rewritten by that class's remap.
 A `recipeIds[]` entry is protected from the component-id remap but IS rewritten by the recipe-id remap; an outcome or salvage-group id, or a scene or macro UUID, is rewritten by no remap.
 A membership entry naming a recipe id absent from the payload MUST be preserved verbatim and reported as a broken internal reference.
+Copy-mode import MUST remap every `craftingCheck.group.subjectsOff` recipe id to the regenerated recipe id, and every `salvageCraftingCheck.group.subjectsOff` component id to the id the copy binds or mints for that component; an entry naming an id absent from the payload is dropped and reported as a broken internal reference.
 After the transform, no within-payload reference may point at a pre-regeneration or absent component id, and no `recipeIds[]` membership entry may point at a pre-regeneration recipe id.
 The map MUST additionally rewrite every component reference INSIDE the three world-scope entity slices — each `defaults` record and each `membership` record, on the same section shape the shared walk already visits for a membership record — together with each `defaults` record's own `id`, each `membership` record's own `entityId`, and the incoming world entity roster's own `id`.
 A MATCHED entity's roster record MUST be DROPPED from the incoming roster rather than added under its pre-import id, which would create a second world record for an item the destination already holds and would leave every membership record naming a world entity absent from the merged roster.
@@ -460,6 +461,12 @@ A material option naming a component the payload does not carry is reported as a
 `iterative.statuses` and `iterative.everySession` round-trip in keep and copy mode with their ids, as do a status effect's `statusId` and a status rule's `statusIds`, and no remap rewrites them, because they are local to their system and name no component.
 `iterative.circumstances`, each step's `circumstances` and each circumstance rule round-trip in keep and copy mode, and no remap rewrites a circumstance id, its `startId`, a `next.circumstanceId` or a step list's ids, even one equal to a component id the component remap re-keys.
 No exporter or importer remaps a `craftingCheck.routed.tiers` id or an outcome tier id, so a difficulty `tierId` and the check's `landingOutcomeId` stay valid in copy mode.
+
+### Group Subject Ids on Delete
+
+Deleting a recipe or component removes its id from the matching `subjectsOff` in the same delete operation.
+A component delete does it in the system write it already makes.
+A recipe delete saves the system when the list changed.
 
 ### Environment persistence
 
