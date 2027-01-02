@@ -26,6 +26,7 @@ import { activeCheckEvaluation, actorRollData } from './checkTarget.js';
 import { countRequired } from './countCheck.js';
 import { additionalDiceOffer } from './countCheckRoll.js';
 import { resolvePool } from './countEvaluation.js';
+import { groupRequirementRefusal } from './groupCheck/groupSettings.js';
 import { awardReceipts } from './runHistoryEvidence.js';
 import { resolveSalvageCheck } from './salvageCheckUsability.js';
 import { resolvedComponentsFor, salvageToolsFor } from './scopedEntityReads.js';
@@ -169,6 +170,7 @@ export const BULK_SALVAGE_SKIP_REASONS = Object.freeze({
   unknownComponent: 'unknownComponent',
   salvageDisabled: 'salvageDisabled',
   duplicate: 'duplicate',
+  groupRequired: 'groupRequired',
   bulkLimit: 'bulkLimit',
   resourceExhausted: 'resourceExhausted',
 });
@@ -521,6 +523,8 @@ export class BulkSalvageService {
     if (!component) return reasons.unknownComponent;
     if (component.salvage?.enabled !== true) return reasons.salvageDisabled;
     if (seen.has(key)) return reasons.duplicate;
+    if (groupRequirementRefusal({ kind: 'salvage', system, subject: component }))
+      return reasons.groupRequired;
     return null;
   }
 

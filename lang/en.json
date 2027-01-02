@@ -12982,7 +12982,7 @@
     },
     "Group": {
       "Refusal": {
-        "Required": "This needs a group check."
+        "Required": "This needs a group check, so one character can’t do it alone."
       }
     }
   }

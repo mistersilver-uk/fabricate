@@ -58,7 +58,7 @@ import {
 import { awardRoutedResults, memberResultRow } from './choiceGroupAward.js';
 import { fireComplications } from './complicationRuntime.js';
 import { createOrStackComponentItem } from './componentStacking.js';
-import { countRequired, progressiveCheckRefusal, resolveActivityCheck } from './countCheck.js';
+import { progressiveCheckRefusal } from './countCheck.js';
 import { checkRequest, checkRequestOptions } from './countCheckRoll.js';
 import {
   checkDisplayForCard,
@@ -113,6 +113,7 @@ import {
 } from './currencyAffordance.js';
 import { normalizeCurrencyUnit } from './currencyProfile.js';
 import { createDiscoveryTracker } from './discoveredResults.js';
+import { groupRequirementRefusal } from './groupCheck/groupSettings.js';
 import {
   hasStackQuantity,
   readStoredStackQuantity,
@@ -177,6 +178,7 @@ import {
 } from './runHistoryEvidence.js';
 import { getRunLifecycleContract } from './runLifecycleState.js';
 import { resolveRunRecipe, snapshotRunTerms, withAcceptedCraftingCheck } from './runTerms.js';
+import { resolveSalvageTarget } from './salvageCheckTarget.js';
 import { resolveSalvageCheck } from './salvageCheckUsability.js';
 import {
   beginSalvageSettlement,
@@ -737,6 +739,7 @@ export class CraftingEngine {
     resultOrder,
     executionGrant,
     requestId,
+    trustedGroup = null,
   }) {
     const trusted = await this._consumeVersionedGrant(executionGrant, {
       operation: 'start',
@@ -747,14 +750,9 @@ export class CraftingEngine {
     });
     const runManager = this._craftingRunManager();
     const recipe = this.recipeManager?.getRecipe?.(recipeId) ?? null;
-    const refusal = this._versionedRunStartRefusal({
-      viewer,
-      actor,
-      sourceActors,
-      recipe,
-      trusted,
-      runManager,
-    });
+    const start = { viewer, actor, sourceActors, recipe, trusted, runManager };
+    const refusal =
+      this._versionedRunStartRefusal(start) ?? this._craftGroupRefusal(recipe, trustedGroup);
     if (refusal) return refusal;
 
     const run = await runManager.createRun(actor, recipe, sourceActors, viewer?.id ?? null, {
@@ -2882,21 +2880,29 @@ export class CraftingEngine {
       return ctx;
     }
 
-    if (ctx.runManager) {
-      ctx.run = options?.runId
-        ? ctx.runManager.getActiveRun(craftingActor, options.runId)
-        : ctx.runManager.findActiveRunForRecipe(craftingActor, recipe.id);
-      if (!ctx.run) {
-        ctx.run = await ctx.runManager.createRun(
-          craftingActor,
-          recipe,
-          componentSourceActors,
-          ctx.user?.id || null
-        );
-        ctx.createdThisCall = true;
-      }
+    ctx.run = options?.runId
+      ? (ctx.runManager?.getActiveRun(craftingActor, options.runId) ?? null)
+      : (ctx.runManager?.findActiveRunForRecipe(craftingActor, recipe.id) ?? null);
+    // Only a run of this recipe is under way for the gate; another recipe's run id passes nothing.
+    if (ctx.run?.recipeId !== recipe.id) {
+      ctx.refusal = this._craftGroupRefusal(recipe, options?.trustedGroup);
     }
+    if (ctx.run || ctx.refusal || !ctx.runManager) return ctx;
+    ctx.run = await ctx.runManager.createRun(
+      craftingActor,
+      recipe,
+      componentSourceActors,
+      ctx.user?.id || null
+    );
+    ctx.createdThisCall = true;
     return ctx;
+  }
+
+  /** A new craft's required-group refusal, or null when it may start. */
+  _craftGroupRefusal(recipe, trusted) {
+    const system = this._getRecipeSystem(recipe);
+    const refusal = groupRequirementRefusal({ kind: 'crafting', system, subject: recipe, trusted });
+    return refusal && { results: null, ...refusal };
   }
 
   /** Discard a run this call created that never armed a gate or completed a step, with no
@@ -6126,10 +6132,23 @@ export class CraftingEngine {
     }
 
     const validation = validateSalvage(ctx, this.resolutionModeService);
-    if (!validation.valid) {
-      ctx.refusal = misconfiguredSalvageRefusal(validation);
-    }
+    ctx.refusal = validation.valid
+      ? this._salvageGroupRefusal(ctx)
+      : misconfiguredSalvageRefusal(validation);
     return ctx;
+  }
+
+  /** A new salvage's required-group refusal; a run already under way for this component passes. */
+  _salvageGroupRefusal({ actor, system, component, craftingSystemId, componentId, options }) {
+    const gate = { kind: 'salvage', system, subject: component, trusted: options?.trustedGroup };
+    const refusal = groupRequirementRefusal(gate);
+    if (!refusal) return null;
+    const runs = this._getSalvageRunManager();
+    const run = options?.runId
+      ? runs?.getActiveRun(actor, options.runId)
+      : runs?.findActiveRunForComponent(actor, craftingSystemId, componentId);
+    const underWay = run?.craftingSystemId === craftingSystemId && run?.componentId === componentId;
+    return underWay ? null : { results: null, salvageRun: null, ...refusal };
   }
 
   /** An interrupted salvage's uncertain effect, recorded on the still-active run so a resumed run
@@ -6465,32 +6484,6 @@ export class CraftingEngine {
     return { success: true, outcome: null, value: null, data: {} };
   }
 
-  /** The salvage target: the fixed DC, or the actor's character value adjusted by the
-   * component's adjustment override, else the base. */
-  _resolveSalvageTarget(checkMode, component, actor) {
-    return resolveActivityCheck(checkMode, {
-      anchor: this._resolveSalvageDc(checkMode, component),
-      override: component?.salvage?.adjustmentOverride,
-      required: this._resolveSalvageRequired(checkMode, component),
-      readRollData: () => actorRollData(actor),
-    });
-  }
-
-  /** A count salvage check's required count: the component's non-null `successesOverride`, else
-   * the pool's; the DC override is never read. */
-  _resolveSalvageRequired(checkMode, component) {
-    return countRequired(activeCheckEvaluation(checkMode), component?.salvage?.successesOverride);
-  }
-
-  /** Resolve the salvage check DC: the per-component override when set, else the
-   * check sub-object's default DC (fallback 15). */
-  _resolveSalvageDc(checkMode, component) {
-    const override = component?.salvage?.dcOverride;
-    if (Number.isFinite(override)) return Math.trunc(override);
-    const dc = Number(checkMode?.dc);
-    return Number.isFinite(dc) ? Math.trunc(dc) : 15;
-  }
-
   /** {@link salvageRollOptions} with this engine's prompt options and modifier choice. */
   _salvageRollOptions(input) {
     const buildModifierChoice = (...args) => this._buildInteractiveModifierChoice(...args);
@@ -6500,7 +6493,7 @@ export class CraftingEngine {
   /** Salvage simple pass/fail check: compare the rolled total against the resolved DC
    * (per-component override ?? default), honouring per-die crits via {@link runFormulaPassFail}. */
   async _runSalvageSimpleCheck(simple, component, actor, run = {}) {
-    const target = this._resolveSalvageTarget(simple, component, actor);
+    const target = resolveSalvageTarget(simple, component, actor);
     if (!target.ok) return checkTargetRefusal(target.reason, 'Salvage', target);
     const dc = target.target;
     const evaluation = activeCheckEvaluation(simple);
@@ -6560,7 +6553,7 @@ export class CraftingEngine {
   /** Salvage routed check via {@link runFormulaRouted}: the total maps to a tier whose name feeds
    * `component.salvage.outcomeRouting`; a `dcOverride` shifts every relative threshold. */
   async _runSalvageRoutedCheck(routed, component, actor, run = {}) {
-    const target = this._resolveSalvageTarget(routed, component, actor);
+    const target = resolveSalvageTarget(routed, component, actor);
     if (!target.ok) return checkTargetRefusal(target.reason, 'Salvage', target);
     const dc = target.target;
     const evaluation = activeCheckEvaluation(routed);
