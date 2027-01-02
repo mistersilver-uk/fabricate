@@ -130,13 +130,14 @@
 
   .workshop-header {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: var(--fab-space-3);
   }
 
+  /* The search field gives way first, so the title, the search and Browse keep one row. */
   .workshop-title {
     flex: 1 1 auto;
+    min-width: 0;
     margin: 0;
     border: 0;
     font-family: var(--fab-font-serif);
@@ -145,8 +146,8 @@
   }
 
   .workshop-header > :global(.workshop-search) {
-    flex: 0 1 320px;
-    min-width: 0;
+    flex: 0 20 320px;
+    min-width: 180px;
   }
 
   .workshop-key {

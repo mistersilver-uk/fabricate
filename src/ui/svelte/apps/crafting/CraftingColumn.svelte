@@ -128,7 +128,7 @@
         </div>
         {@render rows(libraryEntries)}
         {#if systemEntries.length > 1}
-          {@render rows(systemEntries, { itemClass: 'crafting-column-system' })}
+          {@render rows(systemEntries)}
         {/if}
       {/if}
     {/snippet}
@@ -166,11 +166,6 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--fab-text-muted);
-  }
-
-  /* The systems sit under All recipes, one step in. */
-  .crafting-column :global(.crafting-column-system) {
-    margin-inline-start: var(--fab-space-3);
   }
 
   .crafting-column-filters {
