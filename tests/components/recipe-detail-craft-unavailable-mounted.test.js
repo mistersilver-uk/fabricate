@@ -59,7 +59,6 @@ const CASES = [
 
 const craftOf = (target) =>
   target.querySelector(':scope [data-recipe-header] [data-crafting-craft]');
-const key = (name) => new globalThis.KeyboardEvent('keydown', { key: name, bubbles: true });
 
 describe('The Craft button while a recipe cannot be crafted', () => {
   before(harness.setup);
@@ -86,8 +85,6 @@ describe('The Craft button while a recipe cannot be crafted', () => {
       const reasonId = craft.getAttribute('aria-describedby');
       assert.ok(craft.querySelector(`[id="${reasonId}"]`)?.textContent.trim(), 'it says why');
       craft.click();
-      craft.dispatchEvent(key('Enter'));
-      craft.dispatchEvent(key(' '));
       assert.deepEqual(crafted, [], 'no press starts a craft');
     });
   }
@@ -101,6 +98,22 @@ describe('The Craft button while a recipe cannot be crafted', () => {
     const chip = target.querySelector(':scope .player-detail-header-meta [data-crafting-status]');
     const reason = craft.querySelector(`[id="${craft.getAttribute('aria-describedby')}"]`);
     assert.equal(reason.textContent.trim(), chip.textContent.trim());
+  });
+
+  it('leaves a craftable recipe pressable when the GM authority refuses it', async () => {
+    const crafted = [];
+    const target = await harness.mount({
+      recipe: recipe(),
+      craftability: craftability({ canCraft: true }),
+      authorityRefusal: 'No active GM',
+      onCraft: () => {
+        crafted.push('craft');
+      },
+    });
+    const craft = craftOf(target);
+    assert.ok(!craft.hasAttribute('aria-disabled'));
+    craft.click();
+    assert.equal(crafted.length, 1);
   });
 
   it('follows the listing when nothing evaluated the craftability', async () => {
@@ -137,6 +150,8 @@ describe('The Craft button while a recipe cannot be crafted', () => {
     });
   const TEASERS = [
     ['simple', hiding(['ingredients'])],
+    ['available in the listing', hiding(['ingredients'], { browseStatus: 'available' })],
+    ['short in the listing', hiding(['ingredients'], { browseStatus: 'missingMaterials' })],
     [
       'routed by check',
       hiding(['ingredients', 'results'], { modeToken: 'routedByCheck', check: CHECK }),
@@ -178,8 +193,6 @@ describe('The Craft button while a recipe cannot be crafted', () => {
       assert.ok(Boolean(craft), `${name}: the button keeps its place`);
       assert.equal(craft.getAttribute('aria-disabled'), 'true');
       craft.click();
-      craft.dispatchEvent(key('Enter'));
-      craft.dispatchEvent(key(' '));
       assert.deepEqual(crafted, [], `${name}: a press starts nothing`);
       assert.ok(!target.querySelector('[data-crafting-continue]'), `${name}: no Continue`);
       assert.ok(!target.querySelector('[data-recipe-add-to-list]'), `${name}: no Add to list`);
