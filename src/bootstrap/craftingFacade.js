@@ -721,14 +721,19 @@ export const craftingFacade = {
    */
   async craftingGroupCheck(
     action,
-    { actorId, hostActorId = actorId, runId = '', ...options } = {}
+    { actorId, hostActorId = actorId, runId = '', componentSourceActorIds = null, ...options } = {}
   ) {
     this._requireReady();
-    const actor = game.actors?.get(actorId);
-    const host = game.actors?.get(hostActorId);
+    const opened =
+      action === 'open'
+        ? this._resolveCraftingSources({ rememberedActorId: actorId, componentSourceActorIds })
+        : null;
+    const actor = opened ? opened.craftingActor : game.actors?.get(actorId);
+    const host = opened ? actor : game.actors?.get(hostActorId);
     if (!actor || !host) return { success: false, reason: 'host-not-found' };
     const hostRun = this.craftingRunManager?.getActiveRun(host, runId) ?? null;
-    const command = craftingGroupCommand(action, { actor, host, hostRun, runId, options });
+    const sources = opened?.componentSourceActors;
+    const command = craftingGroupCommand(action, { actor, host, hostRun, runId, sources, options });
     return this.executeJournalRunCommand(command, { interactive: options.interactive === true });
   },
 
