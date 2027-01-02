@@ -1,11 +1,12 @@
 /**
  * GA150 and GA151: a timed attempt whose required Tool is deleted from the library while it waits
  * (#3887). Scrape Ridge Moss costs 4 stamina, takes an hour and needs the row's Pick, which the
- * actor holds. The GM starts it, deletes the Pick, passes the hour and presses the Journal's
- * Finish: whichever of world time and Finish reaches the run first closes it, as both close it
- * the same way. After a reload the player's Journal lists it once, closed by Fabricate, with the
+ * actor holds. The player starts it; the GM deletes the Pick, passes the hour and sends the command
+ * the Journal's Finish sends: whichever of world time and Finish reaches the run first closes it,
+ * as both close it the same way. After a reload the player's Journal lists it once, closed by Fabricate, with the
  * stamina its start spent, and the pool is still 4 lower. GA151 does the same in a hidden place
- * over the one task: both Journals list the generic entry, with no Spent row. The frame is the
+ * over the one task, where the player's own start is stored blind, which a GM's would not be: both
+ * Journals list the generic entry, with no Spent row. The frame is the
  * player's Journal on the closed run. Each row puts back
  * the settings, the system's Tools, the actor and the chat it changed, after it is recorded.
  */
@@ -96,51 +97,57 @@ export async function removePick({ systemId, actorId, pick, itemId }) {
   return failed;
 }
 
-/**
- * In-page: the timed start, the Pick deleted from the library, the clock past the run's hour,
- * then the Journal's Finish. Answers whether the start was accepted and waited, the run's id,
- * the pool before the start and after the Finish, and the Finish's code, which only a refusal
- * carries.
- */
-export async function startDeleteFinish({ systemId, actorId, environmentId, taskId, pickId }) {
-  const actor = game.actors.get(actorId);
-  const runs = game.fabricate.getGatheringRunManager();
-  const pool = () => actor.getFlag('fabricate', 'gatheringState')?.stamina?.[systemId]?.current;
-  const before = pool() ?? null;
+/** In-page (player): the timed start; a hidden place's names no task. Answers what it replied. */
+export async function startAsPlayer({ actorId, environmentId, taskId }) {
   await game.fabricate.setSelectedGatheringActorId(actorId);
-  const started = await game.fabricate.startGatheringAttempt({
+  const reply = await game.fabricate.startGatheringAttempt({
     rememberedActorId: actorId,
     environmentId,
     taskId,
   });
-  const run = runs.getActiveRuns(actor).find((entry) => entry.environmentId === environmentId);
-  if (!run) return { started: started?.accepted === true, waiting: false, runId: null, before };
+  return {
+    started: reply?.accepted === true || reply?.success === true,
+    runId: reply?.runId ?? null,
+    reason: reply?.reason ?? reply?.blockedReasons?.[0]?.code ?? null,
+  };
+}
+
+/** In-page (GM): the gatherer's stored stamina in `systemId`, or null. */
+export function storedPool({ systemId, actorId }) {
+  const state = game.actors.get(actorId).getFlag('fabricate', 'gatheringState');
+  return state?.stamina?.[systemId]?.current ?? null;
+}
+
+/**
+ * In-page (GM): with the run `runId` waiting, the Pick deleted from the library, the clock past the
+ * run's hour, then the command the Journal's Finish sends where world time left the run to it.
+ * Answers whether it waited, the task its run stores, and the pool before and after the close.
+ */
+export async function deleteThenFinish({ systemId, actorId, runId, pickId }) {
+  const actor = game.actors.get(actorId);
+  const runs = game.fabricate.getGatheringRunManager();
+  const active = () => runs.getActiveRuns(actor).find((entry) => entry.id === runId);
+  const pool = () => actor.getFlag('fabricate', 'gatheringState')?.stamina?.[systemId]?.current;
+  const waiting = active();
+  if (!waiting) return { waiting: false, storedTask: null };
   const spent = pool() ?? null;
   await game.fabricate.getCraftingSystemManager().deleteTool(systemId, pickId);
   await game.time.advance(2 * 3600);
-  const current = runs.getActiveRuns(actor).find((entry) => entry.id === run.id);
-  const answer = current
-    ? await game.fabricate.executeJournalRunCommand(
-        {
-          actorUuid: actor.uuid,
-          runType: 'gathering',
-          runId: run.id,
-          expectedRevision: current.runRevision,
-          action: 'execute',
-          payload: { trigger: 'manual' },
-        },
-        { interactive: false }
-      )
-    : null;
-  return {
-    started: started?.accepted === true,
-    waiting: true,
-    runId: run.id,
-    before,
-    spent,
-    after: pool() ?? null,
-    code: answer?.code ?? null,
-  };
+  const current = active();
+  if (current) {
+    await game.fabricate.executeJournalRunCommand(
+      {
+        actorUuid: actor.uuid,
+        runType: 'gathering',
+        runId,
+        expectedRevision: current.runRevision,
+        action: 'execute',
+        payload: { trigger: 'manual' },
+      },
+      { interactive: false }
+    );
+  }
+  return { waiting: true, storedTask: waiting.taskId, spent, after: pool() ?? null };
 }
 
 /** The row: `hidden` runs it in the hidden place. */
@@ -164,11 +171,18 @@ function refusedRunRow(id, { hidden = null } = {}) {
       return restoring(c, after, async () => {
         await c.gm.evaluate(storeFailureCosts, { ...where, cost: COST, pool: POOL, nodes: NODES });
         itemId = await c.gm.evaluate(storePick, { ...where, pick: PICK, hidden });
-        const run = await c.gm.evaluate(startDeleteFinish, {
-          ...where,
+        const before = await c.gm.evaluate(storedPool, where);
+        const start = await c.player.evaluate(startAsPlayer, {
+          actorId: c.ids.actorId,
           environmentId: hidden?.id ?? SPEC.environmentId,
+          taskId: hidden ? null : TASK,
+        });
+        const ended = await c.gm.evaluate(deleteThenFinish, {
+          ...where,
+          runId: start.runId,
           pickId: PICK.id,
         });
+        const run = { ...start, ...ended, before };
         // What fresh clients read from the stored actor, not the pages' memory.
         await c.reloadGm();
         await c.reloadPlayer();
@@ -190,6 +204,8 @@ function refusedRunRow(id, { hidden = null } = {}) {
           {
             'a timed start that needs the Pick is accepted, spends its stamina and waits':
               run.started && run.waiting && run.spent === run.before - COST,
+            [hidden ? 'stored blind, its task unnamed' : 'stored with its task']:
+              run.storedTask === (hidden ? `blind:${hidden.id}` : TASK),
             "after a reload the player's Journal lists it once, closed by Fabricate":
               closed(player),
             "and the GM's the same": closed(gm),
