@@ -1,9 +1,10 @@
 /**
  * The Crafting tab's collections: the New collection dialog, its icon grid and name error, a
- * collection's page and its Add recipes panel, and the dialog in a 700px window's drawer.
+ * collection's page and its Add recipes panel, the dialog in a 700px window's drawer, Save to a
+ * collection from the details and from Save all, and the workshop's My collections shelf.
  */
 
-import { CRAFTING_SHARED } from './caseConstants.js';
+import { CRAFTING_SHARED, CRAFTING_SIMPLE } from './caseConstants.js';
 import { playerCase } from './caseFactories.js';
 
 const COLLECTION_SOURCES = [
@@ -46,6 +47,9 @@ const CREATED = [
   // The panel is pictured unfiltered, with its ticks, its art and its full length.
   { selector: '[data-crafting-add-recipes-search]', fill: '' },
 ];
+
+const FILLED = [...CREATED, { selector: '[data-crafting-add-recipes-done]' }];
+const LIBRARY = { selector: '[data-crafting-page-link="library"]' };
 
 // A window cannot go below 1024px, so the container is held at a 700px window's content width.
 const NARROW = { selector: '.crafting-view-container', width: 628 };
@@ -94,5 +98,38 @@ export const CASES = Object.freeze([
     position: { width: 1024, height: 800 },
     kinds: ['player', 'crafting', 'responsive'],
     expectSelector: `${DIALOG} [data-crafting-collection-name]`,
+  }),
+  playerCase({
+    ...SHARED,
+    id: 'player-crafting-save-to-collection',
+    label: 'Player app — Crafting details with Save to a collection open',
+    steps: [
+      ...FILLED,
+      LIBRARY,
+      { selector: '.crafting-recipe-row[data-recipe-id="sm-r-longsword"]' },
+      { selector: '[data-recipe-save]' },
+    ],
+    expectSelector: '[data-crafting-save] [data-crafting-save-name]',
+    // The longsword is a simple recipe, so its details draw the simple body.
+    sourceMatches: [...COLLECTION_SOURCES, CRAFTING_SIMPLE],
+  }),
+  playerCase({
+    ...SHARED,
+    id: 'player-crafting-save-all',
+    label: 'Player app — Crafting library narrowed by a search, with Save all open',
+    steps: [
+      ...FILLED,
+      LIBRARY,
+      { selector: '.crafting-browser-search input', fill: 'ingot' },
+      { selector: '[data-crafting-save-all]' },
+    ],
+    expectSelector: '[data-crafting-save] [data-crafting-save-collection]',
+  }),
+  playerCase({
+    ...SHARED,
+    id: 'player-crafting-workshop-collections',
+    label: 'Player app — Crafting workshop with My collections',
+    steps: [...FILLED, { selector: '[data-crafting-page-link="workshop"]' }],
+    expectSelector: '[data-workshop-shelf="collections"] [data-workshop-add-collection]',
   }),
 ]);

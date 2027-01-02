@@ -21,6 +21,7 @@
   | `shoppingIds` / `onRemoveFromShoppingList` | recipe ids on the shopping list, whose cart button takes them off again |
   | `onRemoveFilter(tag)` / `onClearFilters()` | a tag, or a suggestion, was removed; everything was cleared |
   | `renderedRows` / `onRenderedChange` | rows drawn so far, so a returning page draws as many again |
+  | `saver` | `SaveToCollection`'s, or null: while a search or filter narrows the list, "Save all N" saves what it lists |
 -->
 <script>
   import { tick } from 'svelte';
@@ -33,6 +34,8 @@
   import RecipeArrangePanel from './RecipeArrangePanel.svelte';
   import RecipeGroupList from './RecipeGroupList.svelte';
   import RecipeListRow from './RecipeListRow.svelte';
+  import RecipeCountTools from './RecipeCountTools.svelte';
+  import { savableIds } from '../../../model/recipeCollectionView.js';
 
   let {
     recipes = [],
@@ -62,6 +65,7 @@
     onAddToShoppingList = null,
     onRemoveFromShoppingList = null,
     onToggleFavourite = null,
+    saver = null,
   } = $props();
 
   let list = $state(null);
@@ -88,6 +92,7 @@
   const clearable = $derived(
     tags.length > 1 || String(search ?? '').trim() !== '' || tags.some((tag) => tag.kind === 'show')
   );
+  const saveIds = $derived(isFiltering ? savableIds(recipes) : []);
   const favouriteSet = $derived(new Set(Array.isArray(favouriteIds) ? favouriteIds : []));
   const shoppingSet = $derived(new Set(Array.isArray(shoppingIds) ? shoppingIds : []));
   const countText = $derived(
@@ -169,17 +174,20 @@
       onRemove={onRemoveFilter}
       onClearAll={clearEverything}
     />
-    <p
-      class="crafting-browser-count"
-      aria-live="polite"
-      aria-atomic="true"
-      data-crafting-browser-count
-      tabindex="-1"
-      data-keyboard-focus="true"
-      data-chip-remove-fallback
-    >
-      {countText}
-    </p>
+    <div class="crafting-browser-countline">
+      <p
+        class="crafting-browser-count"
+        aria-live="polite"
+        aria-atomic="true"
+        data-crafting-browser-count
+        tabindex="-1"
+        data-keyboard-focus="true"
+        data-chip-remove-fallback
+      >
+        {countText}
+      </p>
+      <RecipeCountTools {saver} {saveIds} />
+    </div>
   </header>
 
   {#if hasResults}
@@ -269,6 +277,14 @@
     font-family: var(--fab-font-serif);
     font-size: 18px;
     font-weight: 600;
+  }
+
+  .crafting-browser-countline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--fab-space-2);
+    min-height: 28px;
   }
 
   .crafting-browser-count {

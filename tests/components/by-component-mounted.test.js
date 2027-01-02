@@ -298,6 +298,31 @@ describe('By component on the mounted crafting view', () => {
     assert.ok(Boolean(gone.querySelector('[data-recipe-id="candle"]')));
   });
 
+  it('offers Save all once a component is ticked, for the matching rows only', async () => {
+    const { target, store, relist } = await mountPage();
+    const saveAll = () => target.querySelector(':scope [data-crafting-save-all]');
+    assert.ok(!saveAll(), 'not with nothing ticked');
+    store.componentPicks.setTerms([{ kind: 'component', id: 'wax' }]);
+    await settle();
+    assert.ok(
+      saveAll().textContent.includes(
+        localized('FABRICATE.App.Crafting.Collections.SaveAll', { count: '2' })
+      ),
+      'the two recipes that use or make it'
+    );
+    await relist(
+      SUMMARIES.map((item) => (item.id === 'candle' ? make('candle', ['spirit']) : item))
+    );
+    assert.ok(Boolean(target.querySelector(':scope [data-crafting-group="gone"]')));
+    assert.ok(
+      saveAll().textContent.includes(localized('FABRICATE.App.Crafting.Collections.SaveIt')),
+      'a row under No longer matches is not counted'
+    );
+    await press(saveAll());
+    const heading = target.querySelector('.crafting-save-title');
+    assert.ok(heading.textContent.includes('Recipe tonic'), 'nor saved');
+  });
+
   it('keeps focus after Untick all, Close all and removing a tag', async () => {
     const { target, store } = await mountPage();
     await press(boxOf(target, 'item:wax'));

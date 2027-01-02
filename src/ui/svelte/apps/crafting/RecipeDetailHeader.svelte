@@ -19,7 +19,8 @@
   `summary` (the library row's summary, so both word a status alike and read its learn time),
   `worldClock` (`{ now, secondsPerDay }`), `favourite`, `favouriteLocked` (the viewer may not
   change this character's favourites), `inShoppingList`, and `onToggleFavourite` /
-  `onAddToShoppingList` (each called with the recipe's id) and `onOpenShoppingList`.
+  `onAddToShoppingList` (each called with the recipe's id) and `onOpenShoppingList`, and `saver`
+  (`SaveToCollection`'s, or null where the viewer may not edit the character's collections).
   An iterative recipe holding a workpiece (`recipe.iterative.workpiece`) is mid-work, so the header
   states no status, scrim or blocker for it.
 -->
@@ -33,6 +34,8 @@
   import Callout from '../../components/Callout.svelte';
   import Chip from '../../components/Chip.svelte';
   import Notice from '../../components/Notice.svelte';
+  import { collectionsHolding } from '../../../model/recipeCollectionView.js';
+  import SaveToCollection from './SaveToCollection.svelte';
   import {
     craftingRecipeStatus,
     craftingRowStatus,
@@ -65,6 +68,7 @@
     onToggleFavourite = null,
     onAddToShoppingList = null,
     onOpenShoppingList = null,
+    saver = null,
     children = null,
   } = $props();
 
@@ -217,6 +221,15 @@
       ? choiceReason || (!redacted && (refusal || unconfirmed) ? statusLabel : chipLabel)
       : ''
   );
+  // The collections holding the recipe name the button: one by its name, more by how many.
+  const holding = $derived(collectionsHolding(saver?.list, id));
+  const saveLabel = $derived(
+    holding.length === 1
+      ? holding[0].name
+      : holding.length > 1
+        ? localize('FABRICATE.App.Crafting.Collections.InCount', { count: holding.length })
+        : localize('FABRICATE.App.Crafting.Collections.AddToCollection')
+  );
   const primaryLabel = $derived(
     busy && craftLabel ? localize('FABRICATE.App.Crafting.Button.Crafting') : craftLabel
   );
@@ -325,6 +338,15 @@
     >
       {localize('FABRICATE.App.Crafting.Detail.Favourite')}
     </Button>
+    {#if saver && !redacted}
+      <SaveToCollection
+        {saver}
+        ids={[id]}
+        label={saveLabel}
+        data-recipe-save=""
+        data-recipe-saved={String(holding.length > 0)}
+      />
+    {/if}
     {#if !redacted && !shortfall && onAddToShoppingList}
       <Button
         size="28"

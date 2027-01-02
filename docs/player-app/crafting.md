@@ -105,6 +105,16 @@ The button at the end of a row also takes that recipe out.
 Press **Shop for** to put every recipe you cannot craft yet on your shopping list.
 The up and down arrows move a recipe, as on the Favourites page.
 
+To save the open recipe to a collection, press **Add to collection** beside **Favourite**.
+Tick a collection to put the recipe in it, or untick one to take it out.
+To make a new collection with the recipe in it, type a name in the field at the foot and press **Create**.
+The button then shows the collection's name, or how many collections hold the recipe.
+
+When a search or filter narrows the **Recipe library**, **Save all** saves every recipe it lists in the same way.
+**By component** offers it too once you tick a component, and it leaves out any recipe shown under "No longer matches".
+Your workshop shows your collections under **My collections**, with a card to make another.
+After each save, a notice offers **Undo**.
+
 Press the pencil on the page to change the collection, or to delete it.
 After you delete one, a notice offers **Undo**, which brings it back.
 Deleting a collection never removes its recipes from your library.

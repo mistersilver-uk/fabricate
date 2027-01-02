@@ -1280,7 +1280,19 @@
           "ShopOne": "Shop for 1 recipe",
           "Remove": "Remove {recipe} from {name}",
           "EmptyTitle": "This collection is empty",
-          "EmptyHint": "Add recipes here."
+          "EmptyHint": "Add recipes here.",
+          "AddToCollection": "Add to collection",
+          "InCount": "In {count} collections",
+          "SaveTitle": "Save to a collection",
+          "SaveCount": "Save {count} recipes",
+          "QuickName": "New collection name",
+          "QuickPlaceholder": "New collection",
+          "Saved": "Saved to {name}",
+          "RemovedFrom": "Removed from {name}",
+          "OpenCollection": "Open collection",
+          "SaveAll": "Save all {count}",
+          "SaveIt": "Save it",
+          "SaveAllHint": "Save these recipes to a collection"
         },
         "Scope": {
           "SearchLabel": "Search {scope}",
@@ -1364,6 +1376,13 @@
           "Almost": {
             "Title": "Almost craftable",
             "Hint": "One component away"
+          },
+          "Collections": {
+            "Hint": "Yours to name, fill and arrange",
+            "AddAnother": "Add another collection",
+            "NoneTitle": "No collections yet",
+            "NoneHint": "Group recipes by trip, by person or by habit. They can come from any crafting system.",
+            "TileEmpty": "No recipes yet"
           }
         },
         "Filters": {

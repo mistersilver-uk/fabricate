@@ -11,6 +11,10 @@ import { moveFavourite } from '../../model/favouriteOrder.js';
 const REFUSED = Object.freeze({ ok: false, reason: 'refused' });
 const FAILED = Object.freeze({ ok: false, reason: 'failed' });
 
+/** `list` with the recipes of the collection `id` passed through `change`. */
+const changedRecipes = (list, id, change) =>
+  list.map((entry) => (entry.id === id ? { ...entry, recipeIds: change(entry.recipeIds) } : entry));
+
 export function createRecipeCollections({ services, currentActorId }) {
   const editable = (actorId) => services?.canEditFavouriteRecipes?.(actorId) !== false;
   let viewedActorId = $state(currentActorId());
@@ -61,10 +65,7 @@ export function createRecipeCollections({ services, currentActorId }) {
     return next;
   }
 
-  const withRecipes = (id, change) =>
-    current(viewedActorId).map((entry) =>
-      entry.id === id ? { ...entry, recipeIds: change(entry.recipeIds) } : entry
-    );
+  const withRecipes = (id, change) => changedRecipes(current(viewedActorId), id, change);
 
   /** Adds `add` and drops `remove` from the collection `id`, shown at once. */
   function changeRecipes(id, { add = [], remove = [] }) {
@@ -80,11 +81,15 @@ export function createRecipeCollections({ services, currentActorId }) {
   function move(id, recipeId, visible, step) {
     const entry = current(viewedActorId).find((item) => item.id === id);
     const next = entry ? moveFavourite(entry.recipeIds, visible, recipeId, step) : null;
-    if (!next) return Promise.resolve(null);
+    return next ? order(id, next) : Promise.resolve(null);
+  }
+
+  /** Puts `recipeIds` first in that order, adding any missing, shown at once: an Undo's restore. */
+  function order(id, recipeIds) {
     return write(
       'orderRecipes',
-      { id, recipeIds: next },
-      withRecipes(id, () => next)
+      { id, recipeIds },
+      withRecipes(id, (ids) => [...new Set([...recipeIds, ...ids])])
     );
   }
 
@@ -92,6 +97,7 @@ export function createRecipeCollections({ services, currentActorId }) {
     read,
     changeRecipes,
     move,
+    order,
     create: (fields) => write('create', fields),
     update: (id, patch) => write('update', { id, patch }),
     remove: (id) => write('delete', { id }),

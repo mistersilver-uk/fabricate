@@ -75,6 +75,8 @@
     onToggleFavourite = null,
     onAddToShoppingList = null,
     onOpenShoppingList = null,
+    // "Save to a collection" for the action row, or null where it is not offered.
+    saver = null,
     // Opens the Journal at this recipe's history: `() => void`.
     onOpenJournalHistory = null,
   } = $props();
@@ -183,6 +185,7 @@
       {onToggleFavourite}
       {onAddToShoppingList}
       {onOpenShoppingList}
+      {saver}
     >
       <Body
         {recipe}

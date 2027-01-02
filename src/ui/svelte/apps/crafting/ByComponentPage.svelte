@@ -44,8 +44,10 @@
   const heldIds = $derived(new Set(held.map((item) => item.id)));
   const matching = (recipe) => heldIds.has(recipe.id);
 
-  // A new tick is a new list, as a change of view is, so no row is kept in place.
+  // A new tick is a new list, as a change of view is, so no row is kept in place. Ticked or
+  // narrowed, the page offers Save all for the recipes it lists as matching.
   const page = $derived({
+    saveAll: true,
     resetToken: `${store.favourites.actorId} ${store.scope.epoch} ${picks.mode} ${terms.map(termKey)}`,
     total: summaries.length,
     scopeTags: {

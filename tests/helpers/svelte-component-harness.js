@@ -918,6 +918,7 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   // The collection pages' figures and the dialog's verbs.
   'src/ui/model/recipeCollectionView.js',
   'src/ui/svelte/apps/crafting/collectionActions.js',
+  'src/ui/svelte/apps/crafting/collectionSaves.js',
   // The Filters and Sort panels' anchored popover.
   'src/ui/svelte/actions/followAnchor.js',
   'src/ui/svelte/actions/popoverFocus.js',
@@ -1083,6 +1084,10 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   // A collection's page, its Add recipes panel and the New and Edit dialog.
   'src/ui/svelte/apps/crafting/CollectionPage.svelte',
   'src/ui/svelte/apps/crafting/AddRecipesPanel.svelte',
+  // Save to a collection, from the details, Save all and the workshop's collection cards.
+  'src/ui/svelte/apps/crafting/SaveToCollection.svelte',
+  'src/ui/svelte/apps/crafting/RecipeCountTools.svelte',
+  'src/ui/svelte/apps/crafting/CollectionCard.svelte',
   'src/ui/svelte/apps/crafting/CollectionDialog.svelte',
   'src/ui/svelte/components/Caption.svelte',
   // The workshop landing page, its scope pages and cards, and the shelf that holds them.
