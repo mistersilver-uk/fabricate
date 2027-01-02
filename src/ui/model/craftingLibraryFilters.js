@@ -180,3 +180,81 @@ export function timeBandRuns(ids) {
   }
   return runs;
 }
+
+/**
+ * One removable tag per active filter value, as tokens and never text: each Show tick, the system,
+ * the category, and one tag per run of neighbouring time bands. `withSystem: false` leaves the
+ * system out, for a page whose own column already names it.
+ *
+ * @returns {{ kind: 'show'|'system'|'category'|'time', id: string, ids?: string[] }[]}
+ */
+export function activeFilterTags(filters, { withSystem = true } = {}) {
+  const all = { ...NO_LIBRARY_FILTERS, ...filters };
+  return [
+    ...normalizeShow(all.show).map((id) => ({ kind: 'show', id })),
+    ...(withSystem && all.systemId ? [{ kind: 'system', id: all.systemId }] : []),
+    ...(all.category ? [{ kind: 'category', id: all.category }] : []),
+    ...timeBandRuns(all.times).map((run) => ({
+      kind: 'time',
+      id: run.ids.join(','),
+      ids: run.ids,
+    })),
+  ];
+}
+
+/**
+ * `filters` with one thing taken off: a tag from {@link activeFilterTags}, the search
+ * (`{ kind: 'search' }`), or both readiness ticks at once (`{ kind: 'ready' }`).
+ */
+export function withoutFilter(filters, tag) {
+  const all = { ...NO_LIBRARY_FILTERS, ...filters };
+  switch (tag?.kind) {
+    case 'search': {
+      return { ...all, search: '' };
+    }
+    case 'ready': {
+      return { ...all, show: all.show.filter((id) => id === 'favourites') };
+    }
+    case 'show': {
+      return { ...all, show: all.show.filter((id) => id !== tag.id) };
+    }
+    case 'system': {
+      return { ...all, systemId: null };
+    }
+    case 'category': {
+      return { ...all, category: null };
+    }
+    case 'time': {
+      return { ...all, times: all.times.filter((id) => !(tag.ids ?? []).includes(id)) };
+    }
+    default: {
+      return all;
+    }
+  }
+}
+
+const SUGGESTION_LIMIT = 4;
+
+/**
+ * What to take off to bring recipes back when nothing matches: each narrowing on its own, with how
+ * many recipes the list would then hold, the ones that would still list nothing left out. The
+ * count comes from the same filter that builds the list, so it never says more than the list would.
+ *
+ * @returns {{ tag: object, count: number }[]} At most four, in the order the filters read.
+ */
+export function filterSuggestions(summaries, filters, favourites = [], options = {}) {
+  const all = { ...NO_LIBRARY_FILTERS, ...filters };
+  const drops = [
+    ...(String(all.search ?? '').trim() ? [{ kind: 'search' }] : []),
+    ...(all.show.some((id) => id !== 'favourites') ? [{ kind: 'ready' }] : []),
+    ...(all.show.includes('favourites') ? [{ kind: 'show', id: 'favourites' }] : []),
+    ...activeFilterTags(all, options).filter((tag) => tag.kind !== 'show'),
+  ];
+  return drops
+    .map((tag) => ({
+      tag,
+      count: filterLibrary(summaries, withoutFilter(all, tag), favourites).length,
+    }))
+    .filter((suggestion) => suggestion.count > 0)
+    .slice(0, SUGGESTION_LIMIT);
+}
