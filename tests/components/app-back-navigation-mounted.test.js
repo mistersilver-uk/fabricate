@@ -702,4 +702,15 @@ describe('craftingBackScreens', () => {
     assert.equal(screens.screenLabel(TABS.crafting, 'retired'), '');
     assert.equal(screens.screenLabel(TABS.board, 'shopping'), '');
   });
+
+  it('remembers a collection page only while the collection is there, named for it', () => {
+    const kit = { id: 'kit', name: 'Ruins kit' };
+    const held = { ...store, collections: { list: [kit] } };
+    const screens = craftingBackScreens(held, TABS.crafting);
+    assert.equal(screens.screenExists(TABS.crafting, 'collection:kit'), true);
+    assert.equal(screens.screenLabel(TABS.crafting, 'collection:kit'), kit.name);
+    held.collections.list = [];
+    assert.equal(screens.screenExists(TABS.crafting, 'collection:kit'), false);
+    assert.equal(screens.screenLabel(TABS.crafting, 'collection:kit'), '');
+  });
 });

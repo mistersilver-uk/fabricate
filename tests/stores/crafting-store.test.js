@@ -201,8 +201,9 @@ const CRAFTING_STORE_SHAPE = {
     'tickWorldTime',
     'toggleFavourite',
   ],
-  // The favourites controller and the library's arrangement, which their pages drive directly.
-  stores: ['arrangement', 'favourites'],
+  // The favourites and collections controllers and the library's arrangement, which their pages
+  // drive directly.
+  stores: ['arrangement', 'collections', 'favourites'],
 };
 
 describe('craftingStore', () => {
@@ -219,7 +220,7 @@ describe('craftingStore', () => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 79 public members the crafting view reads, each still a getter', () => {
+  it('returns exactly the 80 public members the crafting view reads, each still a getter', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const shape = expectedMemberKinds(CRAFTING_STORE_SHAPE);
 

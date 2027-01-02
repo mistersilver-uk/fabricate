@@ -6,7 +6,7 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `entries` | model rows and `kind: 'group'` groups | `[]` | rendered in order; a row with an `img` draws that picture in place of its `icon` glyph |
+  | `entries` | model rows and `kind: 'group'` groups | `[]` | rendered in order; a row with an `img` draws that picture in place of its `icon` glyph, and a `tint`, a bare `--fab-tag-*` key, inks the glyph |
   | `itemClass` | class string | `''` | appended to every top-level row and group parent |
   | `groupClasses` | `{[groupId]: class}` | `{}` | one group's own class beside `manager-nav-group` |
   | `childClasses` | `{[groupId]: class}` | `{}` | appended to every child row of that group |
@@ -102,6 +102,7 @@
   >
     {#if item.img}<img class="manager-nav-img" src={item.img} alt="" />{:else}<i
         class={item.icon}
+        style:color={item.tint ? `var(--fab-tag-${item.tint})` : undefined}
         aria-hidden="true"
       ></i>{/if}
     <span class="manager-nav-label" id={item.labelId}>{item.label}</span>

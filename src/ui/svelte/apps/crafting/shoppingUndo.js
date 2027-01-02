@@ -56,6 +56,12 @@ export function createShoppingUndo({ store, notice, localize, read, showList, fo
     return localize('FABRICATE.App.Crafting.Undo.LeftToFind', { items: gaps.join(', ') });
   }
 
+  const viewList = () => ({
+    label: localize('FABRICATE.App.Crafting.Undo.ViewList'),
+    available: () => read.screen() !== 'shopping',
+    onClick: showList,
+  });
+
   return {
     showList,
     add(recipeId) {
@@ -67,11 +73,26 @@ export function createShoppingUndo({ store, notice, localize, read, showList, fo
         detail: leftToFind(),
         before,
         recipeId,
-        extra: {
-          label: localize('FABRICATE.App.Crafting.Undo.ViewList'),
-          available: () => read.screen() !== 'shopping',
-          onClick: showList,
-        },
+        extra: viewList(),
+      });
+    },
+    /** Adds each recipe not already on the list, announced as one change with one Undo. */
+    addAll(recipeIds) {
+      const before = copy(store.shoppingEntries);
+      const adding = recipeIds.filter((id) => before.every((entry) => entry.recipeId !== id));
+      for (const id of adding) store.addToShoppingList(id, 1);
+      if (sameList(before, store.shoppingEntries)) return;
+      announce({
+        title:
+          adding.length > MOST_NAMED
+            ? localize('FABRICATE.App.Crafting.Undo.AddedCount', { count: adding.length })
+            : localize('FABRICATE.App.Crafting.Undo.Added', {
+                name: adding.map((id) => read.nameOf(id)).join(', '),
+              }),
+        detail: leftToFind(),
+        before,
+        recipeId: adding[0],
+        extra: viewList(),
       });
     },
     remove(recipeId) {

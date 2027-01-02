@@ -21,6 +21,7 @@
 
   Callbacks: `onSelect(id)`, `onAddToShoppingList(id)`, `onRemoveFromShoppingList(id)` and
   `onToggleFavourite(id)`, each a row's; the last is the caller's, which announces it.
+  Any other prop, such as `header` or `onRemove`, is passed on to `RecipeScopePage`.
 -->
 <script>
   import { listedSystems } from '../../../model/craftingLibraryFilters.js';
@@ -48,6 +49,7 @@
     onRemoveFromShoppingList = null,
     onToggleFavourite = null,
     children = null,
+    ...pageProps
   } = $props();
 
   const scope = $derived(store.scope);
@@ -55,6 +57,7 @@
 </script>
 
 <RecipeScopePage
+  {...pageProps}
   {title}
   {searchScope}
   {held}

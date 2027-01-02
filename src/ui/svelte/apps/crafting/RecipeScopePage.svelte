@@ -23,12 +23,15 @@
   | `systemImages` | each crafting system's picture by id, drawn as the system's glyph on a row |
   | `newMark` | whether a row carries the New mark; a page of only newly learned recipes draws none |
   | `emptyTitle`, `emptyHint`, `emptyIcon` | what an empty scope says; the page's `children` snippet draws the way out beneath |
+  | `header` | a snippet drawn in place of the title, for a scope that heads itself, such as a collection |
+  | `removeLabel` | given with `onRemove`, the name of a row's button that takes it out of the scope |
 
   Callbacks:
   - `onSearch`, `onReady`, `onSystem`, `onCategories`, `onTimes`, `onSort`, `onGroup` — a view
     change; the page then starts over. `onFold(key, folded)` folds a group in place.
   - `onClear()` — Clear all or Clear everything; without it the page clears through the callbacks above.
   - `onMove(id, step)` — a row's up (`-1`) or down (`1`) button.
+  - `onRemove(id)` — a row's remove button, drawn only on a row the scope holds.
   - `onSelect`, `onAddToShoppingList`, `onRemoveFromShoppingList`, `onToggleFavourite` — a row's.
 
   A kept row reads "No longer in this list" until the view changes or a row is moved, so a
@@ -100,6 +103,9 @@
     onAddToShoppingList = null,
     onRemoveFromShoppingList = null,
     onToggleFavourite = null,
+    onRemove = null,
+    removeLabel = '',
+    header = null,
     children = null,
   } = $props();
 
@@ -271,7 +277,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <section class="crafting-scope" data-crafting-scope bind:this={root} onkeydown={onKeydown}>
   <header class="crafting-scope-header">
-    <h2 class="crafting-scope-title">{title}</h2>
+    {#if header}{@render header()}{:else}<h2 class="crafting-scope-title">{title}</h2>{/if}
     <SearchField
       class="crafting-browser-search"
       value={shown.search}
@@ -365,6 +371,7 @@
           inShoppingList={shoppingSet.has(recipe.id)}
           gone={!heldIds.has(recipe.id)}
           reorder={heldIds.has(recipe.id) ? reorder(recipe.id) : null}
+          remove={onRemove && heldIds.has(recipe.id) ? { label: removeLabel, onRemove } : null}
           {worldClock}
           {showTime}
           {newMark}

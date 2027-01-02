@@ -31,7 +31,8 @@ A source-text guard cannot see it: the subscription sites sit within a few hundr
 
 ### Back
 
-The player window's top bar (`ActorSelectTopBar`) offers Back beside the actor picker on every tab the bar shows on, returning to the previous tab, or to the previous Crafting screen (Workshop, All recipes, Favourites, Shopping list, Newly learned, Recently crafted or Search results), with its scroll positions and undoing nothing.
+The player window's top bar (`ActorSelectTopBar`) offers Back beside the actor picker on every tab the bar shows on, returning to the previous tab, or to the previous Crafting screen (Workshop, All recipes, Favourites, a collection, Shopping list, Newly learned, Recently crafted or Search results), with its scroll positions and undoing nothing.
+A collection's page is offered only while the collection exists, and is named for it.
 Selecting a recipe is not a screen, so Back never steps through selections.
 A screen returned to draws as many library rows as it had drawn, so its scroll position can be restored.
 The shell's Back requirement in `design-system/spec.md` holds its rules.
@@ -1177,6 +1178,44 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 
 - **WHEN** the player presses the star on a favourite and then Undo
 - **THEN** the row stays, reading "No longer in this list", and after Undo the list returns with the recipe in its old place
+
+#### Collections
+
+- The left column lists **My collections** under the pages, with a New collection button, and one row per collection with its icon in its colour and how many of its recipes the listing holds.
+  With none it invites the player to group recipes however suits them, from any crafting system.
+- **New collection** and the page's **Edit collection** pencil open one dialog: a preview of the tile, the name ("Your collection" while empty) and the note ("This is how it will look in your workshop." while empty), then **Name**, **Icon**, **Colour** and **Note, if you want one**.
+  Icon is the shared picker's square grid of glyphs, searchable, with the chosen glyph first.
+  Colour is the palette's swatches behind a full-width button like Icon's, which shows the chosen swatch and names the colour.
+  A new collection starts on a bookmark and the next colour in the palette.
+- **Create** or **Save** refuses an empty name with "Give the collection a name." and a name another collection has, once trimmed and compared without case, with "You already have a collection with that name.".
+  The message is stated under Name, announced, and focus returns to Name.
+  Any other write that is not saved keeps the dialog open and says so in its footer.
+  Created, the collection's page opens with focus on **Add recipes**.
+- Edit also offers **Delete**, which deletes at once and opens the workshop, with the undo notice "Deleted {name}" and "Its recipes are still in your library.".
+  Its Undo puts the collection back in its place with its own id and opens its page again.
+- A collection's page is a scope page headed by its tile, its name, its note and "X of Y craftable.", with **Add recipes**, **Shop for N recipes** and the edit pencil.
+  Its rows keep the order the player set, with up and down buttons as on Favourites and a button that takes the recipe out of the collection.
+  With no recipes it says "This collection is empty" with **Add recipes**.
+- **Add recipes** opens a panel headed "Add to {name}": a search, "Find a recipe", a tick box for each of the first seven recipes that match, "No recipe you know has that name." when none do, how many recipes the collection holds, and **Done**.
+  A tick adds the recipe and an untick takes it out, at once.
+- **Shop for N recipes** adds every recipe of the collection that is not craftable and not already on the shopping list, announced by the undo notice with one Undo, and is drawn only while there is such a recipe.
+- A recipe the listing does not hold is never named or counted.
+  A redacted teaser in a collection is drawn as the Favourites page draws it and counted as a row, but it is never counted as craftable, never shopped for and never offered by Add recipes.
+- Every change is saved through the character's recipe lists, one write at a time in the order made.
+  Adding, removing and moving show at once, and one that is refused or fails is put back to what is stored and announced as not saved.
+- A user who may not edit the character sees the collections and their pages but no New collection button, pencil, Add recipes, move or remove buttons.
+- A collection's page whose collection is deleted, here or elsewhere, gives way to the workshop.
+- At a content width of 960px or less, My collections is in the drawer with the rest of the column, and the dialog stays within the window.
+
+##### Scenario: A player creates a collection with a taken name
+
+- **WHEN** the player presses Create with a name another collection has, in other case
+- **THEN** nothing is saved, the dialog says "You already have a collection with that name." under Name, and focus is on Name
+
+##### Scenario: A player deletes a collection and takes it back
+
+- **WHEN** the player deletes a collection from its Edit dialog and then presses Undo
+- **THEN** the workshop opens with the notice, and after Undo the collection is back in its place and its page is open
 
 #### Workshop
 
