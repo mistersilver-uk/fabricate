@@ -211,7 +211,7 @@ export class RunContainerManagerBase {
     }
 
     const candidates = [];
-    // ratchet-exempt(lint): the one actor read, moved here from the crafting run manager
+    // ratchet-exempt(lint): recovery scans the runs of every actor this client may write
     for (const actor of selectWritableActors(game.actors)) {
       this.invalidateCache(actor.id);
       const container = this._getContainer(actor);

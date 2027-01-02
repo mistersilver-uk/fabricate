@@ -279,9 +279,16 @@ export class SalvageRunManager extends RunContainerManagerBase {
    * Write a changed copy of an active Group Salvage Run, one revision on. The stored run and the
    * copy must both stand at `expectedRevision`, the copy's own by default. A flag write merges, so
    * a field is cleared by writing it `null`. Answers a copy, or `null` when no such run is active.
+   * A terminal status is refused: `completeGroupRun` ends a run.
    */
   async updateGroupRun(actor, run, { expectedRevision, executionOperationId = null } = {}) {
     this._assertGroupWriter();
+    if (isTerminalRunStatus(run?.status)) {
+      throw new RunLifecycleError(
+        'Only completeGroupRun ends a group salvage run',
+        'INVALID_STATUS'
+      );
+    }
     const location = this._locateRunPersistence(actor, run?.id);
     if (!location) return null;
     const guard = { expectedRevision: expectedRevision ?? run.runRevision, executionOperationId };
@@ -400,16 +407,18 @@ export class SalvageRunManager extends RunContainerManagerBase {
 
   /**
    * The record a subject delete archives an active run as: cancelled, a version-1 run one
-   * revision on, so the write is not refused as stale.
+   * revision on, so the write is not refused as stale, and a group run without its accepted terms.
    */
   _removedRunRecord(run, cancellationReason) {
-    return incrementRunRevision({
+    const removed = {
       ...run,
       status: 'cancelled',
       failureReason: run.failureReason || cancellationReason,
       updatedAt: this._nowWorldTime(),
       finishedAt: this._nowWorldTime(),
-    });
+    };
+    if (isGroupSalvageRun(run)) delete removed.termsSnapshot;
+    return incrementRunRevision(removed);
   }
 
   async removeRunsForSystem(systemId, options = {}) {

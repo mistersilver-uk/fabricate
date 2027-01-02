@@ -185,6 +185,11 @@ test('the finish archives it one revision on and drops its accepted terms', asyn
   const { actor, gm } = world();
   const run = await gm.createGroupRun(actor, openFields(actor));
   await refusedWith('INVALID_STATUS', () => gm.completeGroupRun(actor, run, 'open'), actor);
+  await refusedWith(
+    'INVALID_STATUS',
+    () => gm.updateGroupRun(actor, { ...run, status: 'succeeded' }),
+    actor
+  );
   const archived = await gm.completeGroupRun(actor, run, 'succeeded');
   const { active, history } = stored(actor);
   assert.equal(active[run.id], undefined, 'no longer active');
@@ -302,6 +307,19 @@ test('a subject delete archives an active one cancelled, one revision on', async
     [archived.id, archived.status, archived.runRevision],
     [run.id, 'cancelled', run.runRevision + 1]
   );
+  assert.equal(Object.hasOwn(archived, 'termsSnapshot'), false, 'without its accepted terms');
+});
+
+test('a subject delete that drops history leaves no group run, active or archived', async () => {
+  for (const cancelActive of [true, false]) {
+    const { actor, gm } = world();
+    const ended = await gm.createGroupRun(actor, openFields(actor));
+    await gm.completeGroupRun(actor, ended, 'succeeded');
+    await gm.createGroupRun(actor, openFields(actor));
+    await gm.removeRunsForSystem(SYSTEM_ID, { cancelActive, removeHistory: true });
+    const fresh = new SalvageRunManager();
+    assert.deepEqual([fresh.getActiveRuns(actor), fresh.getRunHistory(actor)], [[], []]);
+  }
 });
 
 test('a DC edit after the first stage grades on the accepted terms', async () => {
