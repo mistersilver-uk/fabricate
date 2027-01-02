@@ -413,7 +413,7 @@ It is mutated on the constructed `Roll` — `term.number`, a pushed keep modifie
 A roll without a `group` option is unchanged: the same dice, in the same order, with the same evidence.
 A group roll passes one `group` option to the check engine, and every check roll honours it before any roll, count pool or dice-engine exit.
 The option is `{ replacesRoll?, forceDisadvantage? }`, and a `replacesRoll` wins over `forceDisadvantage`; an option with neither, or with a `forceDisadvantage` that is not `true`, rolls untouched.
-Only the issuing authority's own preparation carries it, in its decision policy: a check config, a public descriptor, a companion request or a client option does not.
+A prepared check reads it from its preparation's decision policy alone, and a salvage runner from its run options; a check config, a public descriptor, a companion request or a client option does not carry it.
 
 ### Check Modifier Subset and Group Benefits
 
