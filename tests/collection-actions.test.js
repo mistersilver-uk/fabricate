@@ -18,7 +18,7 @@ function makeWorld() {
       held.push(() => done(answer));
     });
   world.release = async () => {
-    while (held.length) held.shift()();
+    while (held.length > 0) held.shift()();
     await new Promise((done) => setTimeout(done, 0));
   };
   world.writes = [];
@@ -43,10 +43,16 @@ function makeWorld() {
   };
   world.actions = createCollectionActions({
     store: { collections },
-    notice: { show: (notice) => world.notices.push(notice) },
+    notice: {
+      show: (notice) => {
+        world.notices.push(notice);
+      },
+    },
     localize: (key) => key,
     read: { screen: () => world.screen },
-    openCollection: (id) => world.opened.push([id, world.actorId]),
+    openCollection: (id) => {
+      world.opened.push([id, world.actorId]);
+    },
     leave: () => {
       world.left += 1;
     },
