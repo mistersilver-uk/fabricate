@@ -1407,6 +1407,9 @@
         "Slots": {
           "Title": "Requirements",
           "Hint": "Choose what this craft will use for each requirement.",
+          "NotDiscovered": "Not yet discovered",
+          "NotDiscoveredTitle": "Something else is needed",
+          "NotDiscoveredNote": "This recipe has a requirement your character has not discovered. Ask your GM what is missing.",
           "ReadOnly": "This isn't the step being crafted, so its requirements can't be changed yet.",
           "ReadOnlyInProgress": "A run is in progress, so this step's requirements can't be changed.",
           "PickForMe": "Pick for me",

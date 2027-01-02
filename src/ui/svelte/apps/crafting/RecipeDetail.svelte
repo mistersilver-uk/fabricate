@@ -3,8 +3,8 @@
   RecipeDetail is the centre-column dispatcher. It renders the shared RecipeDetailHeader for ALL
   modes, which carries the pane's Craft primary, then a mode-keyed body (simple /
   routedByIngredients / routedByCheck / progressive). A redaction teaser renders
-  the header only — never any ingredient/result/check detail. When no recipe is
-  selected it shows a select-a-recipe hint.
+  the header and the sections its `hiddenFields` do not name, never a requirement reading.
+  When no recipe is selected it shows a select-a-recipe hint.
 -->
 <script>
   import { localize } from '../../util/foundryBridge.js';
@@ -173,7 +173,7 @@
       <Body
         {recipe}
         {selectedSetId}
-        {craftability}
+        craftability={redacted ? null : craftability}
         {rollResult}
         {onChoose}
         {onChooseOption}
@@ -186,7 +186,7 @@
         stageOrderBusy={busy}
         {onResetStageOrder}
         {steps}
-        {rail}
+        rail={redacted ? {} : rail}
         {activeStepId}
         {displayedStepId}
       />

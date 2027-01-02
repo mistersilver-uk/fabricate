@@ -890,7 +890,7 @@ describe('RecipeDetail mounted behavior', () => {
     assert.ok(!target.querySelector('.is-formula-error'), 'no card tint marks the error');
   });
 
-  it('renders only the teaser header for a redaction-redacted recipe — no ingredient/result detail', async () => {
+  it('renders only the teaser header and one undiscovered tile for a recipe hiding every field', async () => {
     const teaser = recipe({
       redaction: { redacted: true, hiddenFields: ['ingredients', 'results', 'description'] },
       browseStatus: 'discovery',
@@ -912,12 +912,17 @@ describe('RecipeDetail mounted behavior', () => {
     // A teaser offers no action and states no shortfall.
     assert.ok(!target.querySelector('[data-recipe-actions]'), 'no action row on a teaser');
     assert.ok(!target.querySelector('[data-recipe-duration]'), 'and no time leaks');
-    // None of the body detail (sections, IO, outcome tiers, craft button) leaks.
+    // None of the body detail (results, tools, outcome tiers, craft button) leaks.
     assert.ok(
-      target.querySelector('[data-recipe-section]') === null,
-      'no detail sections rendered'
+      target.querySelector('[data-io-group="outputs"], [data-io-group="tools"]') === null,
+      'no result or tool rows rendered'
     );
-    assert.ok(target.querySelector('[data-io-group]') === null, 'no IO rows rendered');
+    assert.equal(
+      target.querySelectorAll('[data-io-group]').length,
+      1,
+      'the undiscovered requirements card is the only group'
+    );
+    assert.ok(target.querySelector('[data-requirement-undiscovered]'), 'and it is the tile');
     assert.ok(
       target.querySelector('[data-recipe-section="outcome-tiers"]') === null,
       'no outcome tiers rendered'

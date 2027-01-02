@@ -1230,6 +1230,23 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting'],
     sourceMatches: [CRAFTING_SHARED, CRAFTING_SIMPLE],
   }),
+  // A Discovery Mode teaser that hides its ingredients: one Not yet discovered tile and its callout.
+  playerCase({
+    id: 'player-crafting-detail-undiscovered',
+    label: 'Player app — Crafting details, a requirement not yet discovered',
+    smokeLabels: [],
+    reaches: 'beyond',
+    query: { tab: 'crafting', resultRowState: 'teaser-ingredients' },
+    steps: [
+      { selector: '.crafting-browser-search input', fill: 'Fold Steel Ingot' },
+      { selector: '.crafting-recipe-row[data-recipe-id="sm-r-steel-ingot"]' },
+    ],
+    position: { width: 1100, height: 860 },
+    expectTab: 'crafting',
+    expectSelector: '[data-requirement-undiscovered]',
+    kinds: ['player', 'crafting'],
+    sourceMatches: [CRAFTING_SHARED, CRAFTING_SIMPLE],
+  }),
   // The player side of a currency requirement. Bend Horseshoe costs gold under a
   // currency-enabled Smithing, and the four cases photograph the four states the rail and the
   // shopping list draw for it.

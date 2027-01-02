@@ -881,6 +881,9 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   `teaserState.hiddenFields` (default `['ingredients', 'results', 'description']`).
 - A redacted recipe surfaces only a generic name/image and the `discovery` status;
   no ingredient, result, or check detail is computed or leaked.
+- The details draw the header and every section `hiddenFields` does not name.
+- Hidden ingredients draw one "Not yet discovered" tile with a question glyph in the Requirements card, and an info callout explains it.
+  The tile states no count, name or kind of the hidden requirements, and the details offer no gap notice, set selector or Add to shopping list for it.
 - A GM bypasses redaction and sees the full recipe.
 - The "exhausted" status uses the read-only
   `RecipeVisibilityService.isKnowledgeItemExhausted` probe, which agrees with what
