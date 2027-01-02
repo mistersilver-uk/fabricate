@@ -424,11 +424,15 @@ Every group roll is described and evaluated on the active GM for the rolling cha
 - with additional dice bought from that character's own resource;
 - graded against the starter's anchor, a DC macro read for the starter.
 
-The GM takes a Group Stage's modifier subset and any forced disadvantage from the Open Group Check record, never from the request.
+A roller who may not see the subject is prompted with the generic prompt of any redacted check.
+
+The GM takes a stage's modifier subset and any forced disadvantage from the Open Group Check record, never from the request.
 A decision naming a modifier outside the subset, or choosing advantage under forced disadvantage, has no effect.
-A help roll or Group Stage roll fires no trigger, uses or breaks no Tool, spends no material, posts to no run history and fires no hook.
+A help roll or stage roll fires no trigger, uses or breaks no Tool, spends no material, posts to no run history and fires no hook.
 A helper or stage roller needs no knowledge of the recipe, no prerequisites and no materials.
 Each roll is graded pass/fail against the same anchor with no triggers, and a progressive check keeps its own grading.
+A one-roll progressive check takes help by modifier only, so its helpers roll nothing.
+A staged progressive check has no helpers, and its stages are rolled as on any staged check.
 Help by modifier needs no roll: it adds the helper's library-modifier contribution to the check, chosen by the check's own rule, the best legal choice under `playerPicks`, with only scalar terms counting, floored and at least 0.
 The starter's final roll takes the recorded help by modifier, bounded by `help.cap`, as a `group` benefit.
 When help by modifier changes after the starter's final roll was prepared, the preparation no longer stands, and the starter is asked again through the prompt's `changed` path.

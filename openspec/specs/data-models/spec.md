@@ -3767,7 +3767,9 @@ GroupSettings = {
    At most 6 stages are kept, in order.
 6. `subjectsOff` keeps the trimmed, non-empty, de-duplicated strings of a stored array.
 7. The effective settings are derived each time they are needed and are never stored on the check; an Open Group Check keeps a snapshot of them (§ Open Group Check Record):
-   - `help.method` reads `modifier` on a progressive check, so help on a one-roll progressive check is by modifier; a staged progressive check rolls and combines its named stages as any staged check does.
+   - `help.method` reads `modifier` on a progressive check.
+     Only help on a one-roll progressive check is limited to modifiers: each helper adds their modifier and rolls nothing.
+     Named stages work on a progressive check: each stage is rolled as on any staged check, and the stage totals combine under `combine`.
    - `combine` reads `average` on a summed check that rolls under its target.
    - `stageModifiers` reads `shared` under the `bySubject` modifier policy, and under `shared` every stage's `modifierIds` reads null.
    - `rollShape` reads `oneRoll` when fewer than two stages are stored.
@@ -3988,39 +3990,55 @@ Contribution = {
 
 ## Group Check Commands
 
+In this section the host run is the run of the starter that carries `groupCheck`, and the host actor is the starter's actor, named by `payload.host.actorUuid`.
+
 ### Requirements
 
 1. `openGroup`, `contribute`, `decline` and `finish` are Journal run actions of a crafting run, and `contribute` is a checked action.
+   `openGroup` and `finish` are reserved and answer `unsupported-operation`.
 2. `contribute` and `decline` are addressed to the rolling character's own world actor.
    They send `expectedRevision: 0` and carry `payload.host.actorUuid` and the host `runId`, and a `contribute` also carries a `contributionKey`.
    A `help` key always names the sender's addressed actor, whatever character the request names.
-3. Ownership is checked for the addressed actor against the attested sender, so a player who owns the character but not the host may contribute, and a contribute addressed to a host the sender does not own is refused.
+3. Ownership is checked for the addressed actor against the attested sender, so a player who owns the character but not the host may contribute, and a contribute or decline addressed to a character the sender does not own is refused, whether or not that character is the starter.
    A sender the active GM cannot resolve is refused, and with no active GM the command answers `active-gm-missing` and nothing is written.
 4. A `contribute` or `decline` is guarded as an exception to the run-revision binding in § Authority Ledger and Recovery Boundary:
    - it is not bound to the host revision;
-   - under the claim, before any roll is evaluated, the GM re-reads the host run and applies every rule in § Group Check Participation, refusing with `check-closed` unless the check is open on an active run and with `check-expired` once world time reaches `expiresAt`;
-   - the rules are applied again to the host run as re-read at the commit, and the write is bound to the revision that read found.
-5. The prepare token of a `contribute` binds the host run id, the check id and the `contributionKey`.
+   - under the claim, before any roll is evaluated, the GM reads the world time once, re-reads the host run and applies every rule in § Group Check Participation at that time, refusing with `check-closed` unless the check is open on an active run, and with `check-expired` once world time reaches `expiresAt`, or when `expiresAt` is set and world time cannot be read;
+   - a `contribute` is refused with `world-time-unknown`, before any roll, when world time cannot be read;
+   - the rules are applied again, at the same world time, to the host run as re-read at the commit, and the write is bound to the revision that read found, so a check that expires while a roll resolves still takes that roll.
+
+   A `finish` is likewise not bound to the host revision, and is refused with `check-damaged` or `check-closed` unless the check reads open on an active run.
+5. The host actor must be a world Actor: an Actor in the world's actor collection and not from a compendium.
+   Any other host, an Item carrying a run included, answers `host-not-found` and nothing further of it is read.
+6. The prepare token of a `contribute` binds the host run id, the check id and the `contributionKey`.
    It also binds whether the record forces disadvantage on a stage roll, and on a final roll the help by modifier it takes, so a preparation the record has since moved is refused and prepared again before any roll.
-6. A key already filled by the same character answers `already-contributed` with the total stored at that key; it evaluates nothing, writes nothing and spends no dice.
+   Closing the roll prompt sends a `releaseCheck` carrying the same host and key, which releases that token under the same binding and answers `{ success: true, cancelled: true }`; it releases only a token prepared for the same character and sender.
+7. A roller who may not see the subject is prompted with the generic prompt of any redacted check: it names no subject, image, formula, target or modifier, and offers the same roll decisions.
+8. A key already filled by the same character answers `already-contributed`; it evaluates nothing, writes nothing and spends no dice.
+   A decline by a character who already took part also answers `already-contributed`.
+   Either names the total at the key, or for a decline the total of the character's first contribution, only when that contribution is public: a private total is never repeated.
    A key filled by another character answers `slot-taken`.
-7. A contribution is recorded from the active GM's own evaluation alone: its total, verdict, help, role, key, dice and disadvantage are never read from the request.
-   Its `userId` is the attested sender's and its `recordedAt` the world time of the commit.
-8. A contribution is private when its check was secret to the roller, when the roller may not see the subject, or when its roll mode is `gmroll`, `blindroll` or `selfroll`.
-   A private contribution stores only its total, and on a roll-under check its own target.
-   A public contribution also stores whether it passed, a help roll what it adds, and a final roll its dice.
-   A roll-high contribution never stores a target, because that target is the subject's DC.
-9. A `help` contribution under help by modifier rolls nothing, asks nothing and needs no preparation.
-   The active GM reads the helper's library-modifier contribution to the subject's check from the helper's own actor, and records it as `total`, and on a public contribution as `adds` with `passed` true.
-10. While a check is open, every other action on the host run is refused with `group-check-open`, a world-time execute included, except `chooseAward`.
+9. A contribution is recorded from the active GM's own evaluation alone: its total, verdict, help, role, key, dice and disadvantage are never read from the request.
+   Its `userId` is the attested sender's and its `recordedAt` the world time read under the claim before the roll.
+   A refused `contribute` answers no roll handoff and no check, so its evaluated roll is never posted.
+10. A contribution is public only when its check was not secret to the roller and its roll mode is `publicroll`; every other contribution is private, a roller who may not see the subject included.
+    A private contribution stores only its total, and on a roll-under check its own target.
+    A public contribution also stores whether it passed, a help roll what it adds, and a final roll its dice.
+    A roll-high contribution never stores a target, because that target is the subject's DC.
+    This is a disclosure limit, not confidentiality: the record is in the run's actor flags and reaches every client, but no Fabricate screen shows a private roll's total.
+11. Additional dice bought for a group roll are spent when the roll is settled, before the commit re-applies the rules.
+    A roll the commit then refuses keeps those dice spent, and its reply reports them as any refused checked action's does; a refusal before the roll, a replay or an expiry included, buys none.
+12. A `help` contribution under help by modifier rolls nothing, asks nothing and needs no preparation.
+    The active GM reads the helper's library-modifier contribution to the subject's check from the helper's own actor, and records it as `total`, and on a public contribution as `adds` with `passed` true.
+13. While a check is open, every other action on the host run is refused with `group-check-open`, a world-time execute included, except `chooseAward` and `releaseCheck`, which spend nothing.
     `listDueVersionedRuns` skips a run holding an open check.
-11. A starter or contributor whose actor is a synthetic token actor is refused with `token-actor-refused`, and a host actor that no longer resolves answers `host-not-found`.
-12. Every refusal has a localized reason.
+14. A starter, or a character who rolls or declines, whose actor is a synthetic token actor is refused with `token-actor-refused`, and a host actor that no longer resolves answers `host-not-found`.
+15. Every refusal has a localized reason.
 
 #### Scenario: A repeated contribution names its own total
 
 - **WHEN** a character who rolled stages A and B sends stage B again
-- **THEN** it answers `already-contributed` with stage B's total, and nothing is rolled or written
+- **THEN** it answers `already-contributed`, naming stage B's total when stage B was public, and nothing is rolled or written
 
 #### Scenario: A roll lands during another character's preparation
 
@@ -4217,7 +4235,7 @@ A late success that carries an evaluated-roll handoff posts it once, as an on-ti
 The authority ledger MUST NOT be copied into actor flags or reply payloads.
 Initial prompt redaction MUST use the initiating viewer's current entitlement before returning protected identity, image, formula, DC or modifier information.
 Post-commit evaluated-roll handoff MUST independently recheck entitlement against the current actor, viewer and run; that later check cannot protect an already-disclosed initial prompt.
-Secret checks MUST use generic local prompts, GM private posting and sanitized transition replies without serialized roll data, except that a Group Contribution records its total, and on a roll-under check its own target, under § Group Check Commands.
+Secret checks MUST use generic local prompts, GM private posting and sanitized transition replies without serialized roll data, except that a contribution records its total, and on a roll-under check its own target, under § Group Check Commands.
 Non-secret entitled handoffs carry already-evaluated roll data for initiating-client posting, never client-supplied authoritative totals or awards.
 
 ## CraftingRun
