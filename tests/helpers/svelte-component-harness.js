@@ -903,6 +903,10 @@ export const CRAFTING_APP_RAW_MODULES = Object.freeze([
   'src/ui/model/craftingScreens.js',
   'src/ui/model/workshopShelves.js',
   'src/ui/presenters/listingSystems.js',
+  // The listing's component index and the leaves it reads.
+  'src/models/match/matchTypes.js',
+  'src/ui/presenters/componentIndex.js',
+  'src/utils/ingredientOptionLeaves.js',
   'src/ui/svelte/apps/crafting/recipeRowStatus.js',
   'src/ui/svelte/apps/crafting/recipeCardTime.js',
   'src/ui/svelte/util/shelfScroll.js',

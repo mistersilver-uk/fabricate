@@ -1,4 +1,4 @@
-// ratchet-exempt(file-size): one import and one call add the learn time to each row's summary; the rule and the flag read live in recipeLearnedWorld.js.
+// ratchet-exempt(file-size): one import and one call add the learn time to each row's summary, and one more pair files its components into the listing's index; both rules live in their own modules.
 /**
  * CraftingListingBuilder — player-facing recipe listing / view-model construction
  * for the unified-window Crafting tab.
@@ -66,6 +66,7 @@ import { createCategoryPlacement } from '../model/recipeCategoryPlacement.js';
 import { resolveRecipeImage } from '../svelte/util/craftingImageDefaults.js';
 
 import { countSuccessesNeeded, describeCheckTarget } from './checkDescriptor.js';
+import { createComponentIndex } from './componentIndex.js';
 import {
   BROWSE_BLOCKING_REASON_KEYS,
   CRAFTING_BROWSE_STATUS,
@@ -78,7 +79,7 @@ import * as iterativeFace from './iterative/iterativeCraftingFace.js';
 import { buildListingSystems } from './listingSystems.js';
 import { durationOrNull, recipeDurationFields } from './recipeDuration.js';
 import { learnedWorldOf } from './recipeLearnedWorld.js';
-import { veilStages } from './resultIdentity.js';
+import { resultIdentityReader, veilStages } from './resultIdentity.js';
 import { resultOutputRows, resultSignature, taughtNameReader } from './resultOutputRows.js';
 import { SUMMARY_AUDIENCE, projectRecipeSummary } from './summaryProjection.js';
 import { createToolReadinessProbe } from './summaryToolPresence.js';
@@ -204,6 +205,8 @@ export class CraftingListingBuilder {
    *   worldTime: number,
    *   summaries: object[],
    *   systems: Array<{ id: string, name: string, description: string, img: string|null }>,
+   *   components: Array<{ id: string, name: string, img: string|null, held: number, category: string,
+   *     categoryLabel: string, categoryParent: string, categoryRank: number }>,
    *   total: number,
    *   counts: { available: number, total: number }
    * }}
@@ -245,23 +248,33 @@ export class CraftingListingBuilder {
       resolveDefinitions: resolveCharacterPrerequisiteLibrary,
     });
     const categoryPlacement = createCategoryPlacement();
+    const componentIndex = createComponentIndex({
+      snapshot,
+      identity: resultIdentityReader({ isGM, actor: craftingActor }),
+      localize: this.localize,
+    });
     for (const entry of visibleEntries) {
       const recipe = entry?.recipe;
       if (!recipe) continue;
       if (!isGM && this._isSystemBlockedForRecipes(recipe.craftingSystemId)) continue;
+      const summary = this._buildRecipeSummary({
+        recipe,
+        access: entry.access ?? {},
+        isGM,
+        snapshot,
+        craftingActor,
+        knowledgeSources,
+        readRollData,
+        toolReadinessOf,
+        iterativeRowFlags,
+        categoryPlacement,
+      });
       summaries.push(
-        this._buildRecipeSummary({
+        componentIndex.annotate(
+          summary,
           recipe,
-          access: entry.access ?? {},
-          isGM,
-          snapshot,
-          craftingActor,
-          knowledgeSources,
-          readRollData,
-          toolReadinessOf,
-          iterativeRowFlags,
-          categoryPlacement,
-        })
+          this.craftingSystemManager?.getSystem?.(recipe.craftingSystemId)
+        )
       );
     }
 
@@ -276,6 +289,7 @@ export class CraftingListingBuilder {
       worldTime: Number(this._nowWorldTime() || 0),
       summaries,
       systems: buildListingSystems(summaries, (id) => this.craftingSystemManager?.getSystem?.(id)),
+      components: componentIndex.build(),
       total: summaries.length,
       counts: { available, total: summaries.length },
     };

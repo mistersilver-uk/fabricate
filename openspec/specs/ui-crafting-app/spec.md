@@ -85,7 +85,7 @@ and the browse half is the one that scales with the corpus.
 
 - **The listing seam returns cheap summary rows.**
   `listCraftingForActor({ rememberedActorId, componentSourceActorIds, presentTools })` answers
-  `{ summaries, total, counts, recentlyCraftedIds }`, where each summary is the
+  `{ summaries, total, counts, components, recentlyCraftedIds }`, where each summary is the
   canonical recipe summary (`data-models/spec.md` § Summary Projections) for the viewer's
   audience.
   Search, the library filters and the A–Z sort
@@ -641,6 +641,7 @@ The rail's geometry — a 72px column of labelled 44px icon wells, with the Jour
   projected; everything else is filtered out upstream.
 - The listing also carries `systems`: `{ id, name, description, img }` for each crafting system of a listed recipe, in the order its first recipe appears, and for no other system.
   The picture is the system's `img` or `null`, and nothing else of a system crosses to the client.
+- The listing also carries `components`, the player component index of `data-models/spec.md` § Player component index, and each summary shown in full carries `usesComponentIds` and `makesComponentIds`; a redacted summary carries neither.
 - Each `RecipeListingModel` carries `modeToken` plus a localized `modeLabel`
   (resolved through the resolution-mode label keys — the raw `simple` token is
   never surfaced to the UI), `browseStatus`, per-set `ingredientSets[].craftability`,

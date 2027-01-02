@@ -5949,8 +5949,26 @@ A summary built with no access result is unredacted and reads as available, whic
 | `locked` | GM only | `Recipe.locked`. Authoring state; it says nothing a player can act on and MUST NOT cross to a player client |
 | `enabled` | GM only | `Recipe.enabled`, absent reading as ON per the model default. Authoring state for the same reason `locked` is, and it would be a constant `true` on a player summary in any case, since the visibility service never surfaces a disabled recipe to one |
 | `favourite` | player only | Whether the character being viewed has favourited the recipe (_Recipe Lists Flag_). It is per-VIEWER, and the GM manager has no viewer to read it for, so a `false` there would assert something untrue rather than something absent |
+| `usesComponentIds` | listing, unredacted only | The ids of the components the recipe spends, across every step, ingredient set, alternative and All-of row, each once and only those the recipe's own system defines. A tag or essence requirement adds the components that meet it, as the Player component index states, a currency requirement names none, and a Tool is not a component the recipe spends. The listing adds it after projection, so a redacted summary has no such key at all, not an empty list |
+| `makesComponentIds` | listing, unredacted only | The ids of the components the recipe can award, across every step, result group, check outcome, choice alternative and All-of row, each once. A result hidden from the viewer until the character makes it is left out, read through the same veil as the detail model. Absent on a redacted summary, as `usesComponentIds` is |
 
 <!-- markdownlint-enable markdownlint-sentences-per-line -->
+
+### Player component index
+
+The player crafting listing carries `components`, one entry per component that at least one recipe shown in full uses or makes, by name.
+An entry is `{ id, name, img, held, category, categoryLabel, categoryParent, categoryRank }`.
+A component reached only through redacted recipes, or only as a result hidden from the viewer, has no entry, and the index carries nothing a summary's `usesComponentIds` and `makesComponentIds` do not already name.
+A component is one entry however many systems define it, because systems share it through the world record; the entry's name, picture and category come from the first system that reads it, ordered by system id, so the order of the recipes never changes an entry.
+`held` is the quantity the crafting character and the chosen component sources hold, read from the pass snapshot's tally of that same system and so counted once, never once per system.
+It is `0` with no character.
+`category` is the component's resolved category, with a system's override applied, and `categoryParent` is the parent of that category in the system's component category tree.
+A category nests under a parent only where every system that files an indexed component under it agrees, and is top level otherwise, as the recipe category filter does.
+`categoryRank` is the category's depth-first position in that system's tree.
+Recipe counts are not carried: the By component screen counts recipes under its own filters, so an unfiltered count would be wrong as soon as one is set.
+A tag requirement is met by each component carrying its tags, any or all of them as the requirement asks, and an essence requirement by each component carrying that essence while the system uses essences.
+A recipe with such a requirement lists in `usesComponentIds` only those of these components that the crafting character or the chosen component sources hold, or that a recipe shown in full names outright.
+No other component carrying the tag or essence is listed, so the index never tells a player of a component they have not met.
 
 The GM browsers' SORT keys are NOT served by this contract yet, and the gap is recorded rather than left to be discovered.
 The recipe browser sorts on activation-blocked state, check DC, ingredient count and result count; the component browser sorts on salvage result-group count.

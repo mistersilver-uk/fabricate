@@ -187,6 +187,8 @@ Hooks.once('fabricate.ready', async () => {
   A row reporting unavailable is definitive; the optimism only ever runs in the makeable direction.
   A recipe whose required Tools are not held — or supplied by `presentTools`, the Active Canvas Tool's payload — never reads available.
   `recentlyCraftedIds` lists the recipes the character has crafted, latest first, from the crafts the Journal still keeps; it names only recipes the listing shows in full.
+  `components` lists each component that a recipe shown in full uses or makes, with its name, picture, category and how many the character and the chosen sources hold.
+  Each row shown in full names its own in `usesComponentIds` and `makesComponentIds`; a redacted row has neither.
 - `hydrateCraftingRecipe({ recipeId, actorId, componentSourceActorIds, presentTools })` is the **detail phase**.
   It returns the exact rich model — per-set craftability, ingredient assignment, check resolution, outcome tiers, steps and progressive stages — for the one recipe the player has opened.
   `recipeId` arrives from a client and is not trusted: the recipe's visibility, its `enabled` flag, and its crafting system's blocked state are all re-evaluated from scratch rather than taken from the summary pass.
