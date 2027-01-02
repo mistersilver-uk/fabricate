@@ -36,7 +36,10 @@ describe('craftingStore arrangement', () => {
 
   it('starts A to Z and Automatic, with nothing folded', () => {
     const { arrangement } = createCraftingStore({ services });
-    assert.deepEqual([arrangement.sort, arrangement.group, arrangement.folds], ['name', 'auto', []]);
+    assert.deepEqual(
+      [arrangement.sort, arrangement.group, arrangement.folds],
+      ['name', 'auto', []]
+    );
   });
 
   it('starts the list over on a new sort or grouping, and not on a fold', async () => {
