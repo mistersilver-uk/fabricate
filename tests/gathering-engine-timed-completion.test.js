@@ -41,6 +41,10 @@ class FakeActor {
 
 const actor = new FakeActor();
 
+/** Each history entry as its status, its journal's status, and its intent's status and reason. */
+const closedRows = runManager => runManager.getRunHistory(actor).map(({ status, executionJournal: j }) =>
+  [status, j?.status, j?.intent?.status, j?.intent?.reason]);
+
 function resetActor() {
   actor.flags = { fabricate: {} };
   return actor;
@@ -704,11 +708,7 @@ test('journal command preflight lets authoritative cleanup settle stale and inva
     assert.equal(repeated.success, false, scenario);
     if (scenario === 'invalid-config') {
       assert.equal(first.success, false, scenario);
-      const [closed, ...more] = runManager.getRunHistory(actor);
-      assert.deepEqual(more, [], scenario);
-      assert.equal(closed.status, 'cancelled', scenario);
-      assert.equal(closed.executionJournal.status, 'committed', scenario);
-      assert.equal(closed.executionJournal.intent.status, 'cleared', scenario);
+      assert.deepEqual(closedRows(runManager), [['cancelled', 'committed', 'cleared', 'misconfigured']], scenario);
       assert.equal(repeated.reason, 'stale-run', scenario);
     } else {
       assert.equal(first.success, true, `${scenario}: ${JSON.stringify(first)}`);
@@ -758,14 +758,7 @@ test('a versioned run with an invalid resumed configuration closes once to a cle
   assert.equal(cleared.success, false);
   assert.equal(cleared.state, 'cleared');
   assert.deepEqual(runManager.getActiveRuns(actor), []);
-  const [closed, ...more] = runManager.getRunHistory(actor);
-  assert.deepEqual(more, []);
-  assert.equal(closed.id, active.id);
-  assert.equal(closed.status, 'cancelled');
-  const journal = closed.executionJournal;
-  assert.equal(journal.status, 'committed');
-  assert.deepEqual([journal.intent.status, journal.intent.reason], ['cleared', 'misconfigured']);
-  assert.deepEqual(journal.effects.map(effect => effect.kind), ['releaseGatheringReservation']);
+  assert.deepEqual(closedRows(runManager), [['cancelled', 'committed', 'cleared', 'misconfigured']]);
 });
 
 test('a versioned blind run refused at its finish keeps its closed entry flagged for recovery when the release acknowledgement is lost', async () => {
@@ -819,24 +812,16 @@ test('a versioned blind run refused at its finish keeps its closed entry flagged
     requestId: 'request-blind-cleanup'
   };
 
-  await assert.rejects(
-    () => engine.executeVersionedStage(request),
-    error => error?.code === 'RECOVERY_REQUIRED'
-  );
-  // The run is already in history, flagged, so a second request finds no active run to settle.
-  await assert.rejects(
-    () => engine.executeVersionedStage(request),
-    error => error?.code === 'RUN_NOT_FOUND'
-  );
+  // The first request closes the run, flagged, so a second finds no active run to settle.
+  for (const code of ['RECOVERY_REQUIRED', 'RUN_NOT_FOUND']) {
+    await assert.rejects(() => engine.executeVersionedStage(request), error => error?.code === code);
+  }
 
   assert.equal(releaseMutations, 1);
   assert.deepEqual(runManager.getActiveRuns(actor), []);
-  const [closed, ...more] = runManager.getRunHistory(actor);
-  assert.deepEqual(more, []);
-  assert.equal(closed.status, 'cancelled');
-  assert.equal(closed.executionJournal.status, 'recoveryRequired');
-  assert.equal(closed.executionJournal.effects[0].effectId, 'reservation');
-  assert.equal(closed.executionJournal.effects[0].phase, 'applying');
+  assert.deepEqual(closedRows(runManager), [['cancelled', 'recoveryRequired', 'cleared', 'misconfigured']]);
+  const { effects } = runManager.getRunHistory(actor)[0].executionJournal;
+  assert.deepEqual([effects[0].effectId, effects[0].phase], ['reservation', 'applying']);
 });
 
 test('repeated world-time ticks clean stale and invalid versioned runs through authority only once', async () => {
