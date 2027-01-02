@@ -1,12 +1,12 @@
 /**
  * The group seam through the real runners: a combined result replaces the roll of a prepared
- * check and of a salvage check, in every evaluation and routing, and is graded by the existing
- * graders; modifier help lands as a `group` benefit; a Group Stage subset bounds every decision.
+ * check and of each salvage runner and is graded by the existing graders; a `group` contribution
+ * lands as a `group` benefit; a modifier subset bounds every policy; no `group` changes nothing.
  */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
-import { evaluatePreparedRunCheck } from '../../src/systems/checkRoll.js';
+import { evaluatePreparedRunCheck, runFormulaPassFail } from '../../src/systems/checkRoll.js';
 import { sumGrading } from '../../src/systems/checkRouting.js';
 import { CraftingEngine } from '../../src/systems/CraftingEngine.js';
 import { settleGroupRolled, targetDeltaFor } from '../../src/systems/groupCheck/settleGroupRoll.js';
@@ -17,15 +17,23 @@ import { checkEvidenceRows } from '../../src/ui/presenters/checkEvidenceRows.js'
 import { installCountDice } from '../helpers/countEngineDice.js';
 import { countEvaluation, preparedCountCheck } from '../helpers/countFixtures.js';
 import { createKeyedI18n, mentions } from '../helpers/localizedCopy.js';
-import { installTermBearingRoll } from '../helpers/termBearingRoll.js';
 
-const OVER = { product: 'sum', direction: 'over', target: { source: 'fixed' } };
-const UNDER = { product: 'sum', direction: 'under', target: { source: 'fixed' } };
-const ACTOR = { id: 'roller', uuid: 'Actor.roller', name: 'Roller', getRollData: () => ({}) };
-const TIERS = [
-  { id: 'fine', name: 'Fine', success: true, breakTools: false, dc: 0 },
-  { id: 'botch', name: 'Botch', success: false, breakTools: false, dc: -5 },
-];
+import {
+  ACTOR,
+  HELP,
+  LIBRARY,
+  MODES,
+  OVER,
+  UNDER,
+  VALUE,
+  installSumDice,
+  preparedCount,
+  preparedSum,
+  replaced,
+  salvage,
+  salvageSystem,
+} from './groupRollFixtures.js';
+
 const NAT_ONE = {
   id: 'nat1',
   condition: { type: 'diceGroup', groupId: 0, aggregate: 'anyDie', operator: '==', value: 1 },
@@ -36,76 +44,154 @@ const HIGH_TOTAL = {
   condition: { type: 'rollTotal', operator: '>=', value: 20 },
   outcome: 'success',
 };
-const LIBRARY = [
-  { id: 'flat', label: 'Flat', expression: '2' },
-  { id: 'big', label: 'Big', expression: '5' },
-];
-const HELP = [{ source: 'group', label: 'Help', form: 'scalar', value: 3 }];
-const replaced = (replacesRoll) => ({ replacesRoll });
+const FINAL_DICE = [{ groupId: 0, group: '1d20', sum: 1, results: [1] }];
+const CAPTURED = preparedCountCheck().decisionPolicy.count;
+const LOTS = Array.from({ length: 40 }, () => 9);
 
-let constructed = [];
-let restore = () => {};
-
+let dice;
 beforeEach(() => {
-  constructed = [];
-  // The double rolls the middle face, 11 on a d20.
-  const dice = installTermBearingRoll({
-    onConstruct: (roll) => {
-      constructed.push(roll._formula);
-    },
-  });
-  Reflect.set(globalThis, 'game', { user: { id: 'user-1', name: 'GM' } });
-  restore = dice.restore;
+  dice = installSumDice();
 });
+afterEach(() => dice.restore());
 
-afterEach(() => {
-  restore();
-  Reflect.deleteProperty(globalThis, 'game');
-});
+const run = (preparation, options = {}) =>
+  evaluatePreparedRunCheck(preparation, ACTOR, {}, options);
 
-/** A prepared summed check of `kind` against 14, carrying the GM's `group` when given. */
-function prepared({ kind = 'simple', evaluation = OVER, group = null, triggers = [] } = {}) {
-  const graded = kind !== 'progressive';
-  const mode = { simple: 'simple', routed: 'routedByCheck', progressive: 'progressive' }[kind];
-  return {
-    mode,
-    slot: kind,
-    rollFormula: '1d20',
-    checkConfig: { rollFormula: '1d20', dc: 14, evaluation, checkBreakage: { triggers } },
-    decisionPolicy: {
-      dc: graded ? 14 : null,
-      target: graded ? 14 : null,
-      targetSource: graded ? 'fixed' : null,
-      targetTerms: graded ? [{ kind: 'anchor', value: 14 }] : null,
-      thresholdMode: 'meet',
-      type: kind === 'routed' ? 'relative' : null,
-      relativeOutcomes: kind === 'routed' ? TIERS : [],
-      fixedOutcomes: [],
-      clampToNearest: kind === 'routed',
-      minOutcomeId: null,
-      ...(group && { group }),
-    },
-  };
+/** Runs `body` with the count dice installed, every die showing 9. */
+async function withCountDice(body) {
+  const count = installCountDice({ faces: LOTS, chat: false });
+  try {
+    return await body(count);
+  } finally {
+    count.restore();
+  }
 }
 
-const run = (preparation) => evaluatePreparedRunCheck(preparation, ACTOR, {});
+describe('the seam contract', () => {
+  for (const group of [null, {}, { forceDisadvantage: false }, { forceDisadvantage: 'true' }]) {
+    it(`rolls untouched, once, with the options as given: ${JSON.stringify(group)}`, async () => {
+      const options = { evaluation: OVER, marker: 1 };
+      const answer = { engine: true, total: 4 };
+      const calls = [];
+      const roll = async (passed) => {
+        calls.push(passed);
+        return answer;
+      };
+      const settled = await settleGroupRolled({ group, evaluation: OVER, options, roll });
+      assert.equal(settled, answer);
+      assert.deepEqual(calls, [options]);
+      assert.equal(calls[0], options);
+    });
+  }
 
-describe('a combined result on a prepared summed check', () => {
-  it('grades a staged mean of 13.5 against 14 as a failure, rolling and posting nothing', async () => {
-    const failed = await run(prepared({ group: replaced({ total: 13.5 }) }));
-    const passed = await run(prepared({ group: replaced({ total: 14 }) }));
-    assert.deepEqual([failed.success, failed.data.total, passed.success], [false, 13.5, true]);
-    assert.deepEqual(failed.data.diceGroups, []);
-    assert.ok(!('rollHandoff' in failed), 'a replaced roll hands nothing back');
-    assert.deepEqual(constructed, []);
-    const plain = await run(prepared());
-    assert.equal(plain.data.total, 11, 'without the group option the check still rolls');
+  it('lets a combined result win over forced disadvantage without calling the roller', async () => {
+    const settled = await settleGroupRolled({
+      group: { replacesRoll: { total: 9 }, forceDisadvantage: true },
+      evaluation: OVER,
+      options: {},
+      roll: () => assert.fail('the roller is never called'),
+    });
+    assert.deepEqual([settled.total, settled.groupSettled], [9, 'replaced']);
+    assert.ok(!('groupDisadvantage' in settled));
   });
 
-  it('grades roll-under against the mean stage target, evidenced as a group benefit', async () => {
+  for (const total of [NaN, Infinity, '12', undefined, null]) {
+    it(`refuses a combined total of ${String(total)} as a TypeError`, async () => {
+      await assert.rejects(run(preparedSum({ group: replaced({ total }) })), TypeError);
+    });
+  }
+
+  it('reads a missing target delta as 0 and refuses a present one that is not finite', async () => {
+    for (const targetDelta of [undefined, null]) {
+      const under = preparedSum({ evaluation: UNDER, group: replaced({ total: 14, targetDelta }) });
+      assert.equal((await run(under)).data.target, 14);
+    }
+    const bad = preparedSum({
+      evaluation: UNDER,
+      group: replaced({ total: 14, targetDelta: '2' }),
+    });
+    await assert.rejects(run(bad), TypeError);
+  });
+
+  it('settles a combined result with no dice engine', async () => {
+    dice.restore();
+    const settled = await run(preparedSum({ group: replaced({ total: 15 }) }));
+    dice = installSumDice();
+    assert.deepEqual([settled.success, settled.data.total], [true, 15]);
+  });
+
+  it('answers a combined count result with the values the count graders read', async () => {
+    const options = {
+      evaluation: normalizeCheckEvaluation(preparedCountCheck().checkConfig.evaluation),
+      reportVisibility: true,
+      rollMode: 'gmroll',
+    };
+    const settled = await settleGroupRolled({
+      group: replaced({ total: 2 }),
+      evaluation: options.evaluation,
+      formula: '',
+      options,
+      actor: ACTOR,
+      roll: () => assert.fail('a combined result rolls nothing'),
+    });
+    const { policy } = settled;
+    assert.deepEqual(
+      [settled.engine, settled.total, settled.diceGroups, settled.zeroPool, settled.rollMode],
+      [true, 2, [], false, 'gmroll']
+    );
+    assert.deepEqual(settled.countProjection, { successes: null, cancelled: null });
+    assert.deepEqual(settled.modifierPlacement, { targetDelta: 0 });
+    assert.deepEqual(settled.countTerms, { pool: [], threshold: [] });
+    assert.equal(settled.thresholdSource, 'fixed');
+    assert.deepEqual(
+      [policy.dice, policy.threshold, policy.zeroPool],
+      [CAPTURED.base, CAPTURED.threshold, false]
+    );
+  });
+
+  it('refuses a combined count result whose pool does not resolve for the character', async () => {
+    const evaluation = normalizeCheckEvaluation(countEvaluation({ threshold: '@skills.missing' }));
+    const result = await withCountDice(() =>
+      runFormulaPassFail({
+        formula: '',
+        dc: 2,
+        actor: ACTOR,
+        evaluation,
+        rollOptions: { evaluation, group: replaced({ total: 2 }) },
+      })
+    );
+    assert.equal(result.misconfigured, true);
+    assert.equal(result.data.targetRefusal, 'unresolved-path');
+  });
+});
+
+describe('a combined result on a prepared summed check', () => {
+  it('fails a combined 13.5 against 14', async () => {
+    const result = await run(preparedSum({ group: replaced({ total: 13.5 }) }));
+    assert.deepEqual([result.success, result.data.total], [false, 13.5]);
+  });
+
+  it('passes a combined 14 against 14 when the check is met', async () => {
+    assert.equal((await run(preparedSum({ group: replaced({ total: 14 }) }))).success, true);
+  });
+
+  it('uses the check comparison: 14 fails and 14.5 passes when it must be exceeded', async () => {
+    const at = async (total) =>
+      (await run(preparedSum({ thresholdMode: 'exceed', group: replaced({ total }) }))).success;
+    assert.deepEqual([await at(14), await at(14.5)], [false, true]);
+  });
+
+  it('rolls, posts and hands back nothing', async () => {
+    const result = await run(preparedSum({ group: replaced({ total: 15 }) }));
+    assert.deepEqual(result.data.diceGroups, []);
+    assert.ok(!('rollHandoff' in result), 'a replaced roll hands nothing back');
+    assert.deepEqual(dice.constructed, []);
+  });
+
+  it('grades roll-under against the mean target, evidenced as one group benefit', async () => {
     const targetDelta = targetDeltaFor(14, sumGrading(UNDER), 9.5);
     const at = (total) =>
-      run(prepared({ evaluation: UNDER, group: replaced({ total, targetDelta }) }));
+      run(preparedSum({ evaluation: UNDER, group: replaced({ total, targetDelta }) }));
     const failed = await at(10);
     assert.deepEqual(
       [failed.success, failed.data.target, (await at(9)).success],
@@ -116,230 +202,381 @@ describe('a combined result on a prepared summed check', () => {
     assert.equal(foldTargetTerms(failed.data.targetTerms), failed.data.target);
   });
 
-  it('fires no dice trigger without dice, reads the combined total, and routes and spends it', async () => {
-    const staged = await run(prepared({ triggers: [NAT_ONE], group: replaced({ total: 15 }) }));
-    assert.deepEqual([staged.success, staged.data.forcedOutcome], [true, undefined]);
-    const diceGroups = [{ groupId: 0, group: '1d20', sum: 1, results: [1] }];
-    const final = await run(
-      prepared({ triggers: [NAT_ONE], group: replaced({ total: 15, diceGroups }) })
+  it('fires no dice trigger when no dice are given', async () => {
+    const result = await run(preparedSum({ triggers: [NAT_ONE], group: replaced({ total: 15 }) }));
+    assert.deepEqual([result.success, result.data.forcedOutcome], [true, undefined]);
+  });
+
+  it('fires a dice trigger on the dice given', async () => {
+    const group = replaced({ total: 15, diceGroups: FINAL_DICE });
+    const result = await run(preparedSum({ triggers: [NAT_ONE], group }));
+    assert.deepEqual([result.success, result.data.forcedOutcome], [false, 'failure']);
+  });
+
+  it('reads the combined total in a total trigger', async () => {
+    const result = await run(
+      preparedSum({ triggers: [HIGH_TOTAL], group: replaced({ total: 21 }) })
     );
-    assert.deepEqual([final.success, final.data.forcedOutcome], [false, 'failure']);
-    const high = await run(prepared({ triggers: [HIGH_TOTAL], group: replaced({ total: 21 }) }));
-    assert.equal(high.data.forcedOutcome, 'success');
-    const routed = await run(prepared({ kind: 'routed', group: replaced({ total: 10 }) }));
-    assert.equal(routed.data.outcomeId, 'botch');
-    const progressive = await run(
-      prepared({ kind: 'progressive', group: replaced({ total: 17.5 }) })
+    assert.equal(result.data.forcedOutcome, 'success');
+  });
+
+  it('routes the combined total, clamping a negative one to the lowest tier', async () => {
+    const fine = await run(preparedSum({ kind: 'routed', group: replaced({ total: 15 }) }));
+    const low = await run(preparedSum({ kind: 'routed', group: replaced({ total: -3 }) }));
+    assert.deepEqual([fine.data.outcomeId, low.data.outcomeId], ['fine', 'botch']);
+  });
+
+  it('spends the combined total on a progressive check', async () => {
+    const result = await run(
+      preparedSum({ kind: 'progressive', group: replaced({ total: 17.5 }) })
     );
-    assert.equal(progressive.value, 17.5);
-    assert.deepEqual(constructed, []);
+    assert.equal(result.value, 17.5);
+  });
+
+  it('ignores a group key in the check config', async () => {
+    const config = { group: replaced({ total: 99 }) };
+    const result = await run(preparedSum({ config }));
+    const plain = await run(preparedSum());
+    assert.equal(result.data.total, plain.data.total);
+    assert.equal(dice.constructed.length, 2, 'both checks rolled');
+  });
+
+  it('still rolls without the group option', async () => {
+    const result = await run(preparedSum());
+    assert.equal(dice.constructed.length, 1);
+    assert.equal(result.data.diceGroups.length, 1);
   });
 });
-
-/** A prepared count check of `kind`, needing 2, carrying the GM's `group`. */
-function preparedCount(kind, group, count = {}) {
-  const preparation = preparedCountCheck({ count: { required: 2, ...count } });
-  const mode = { simple: 'simple', routed: 'routedByCheck', progressive: 'progressive' }[kind];
-  Object.assign(preparation, { mode, slot: kind });
-  Object.assign(preparation.decisionPolicy, { group, type: 'relative', relativeOutcomes: TIERS });
-  return preparation;
-}
 
 describe('a combined result on a prepared count check', () => {
-  it('is graded as the net by the pass/fail, routed and progressive count graders', async () => {
-    const dice = installCountDice({ faces: [], chat: false });
-    try {
-      const simple = async (total) => run(preparedCount('simple', replaced({ total })));
-      const [met, missed] = [await simple(2), await simple(1)];
-      assert.deepEqual([met.success, met.data.total, missed.success], [true, 2, false]);
-      assert.equal(met.countDisplay.net, 2);
-      const routed = await run(preparedCount('routed', replaced({ total: -3 })));
-      assert.equal(routed.data.outcomeId, 'botch');
-      const spent = await run(preparedCount('progressive', replaced({ total: -2 })));
-      const kept = await run(preparedCount('progressive', replaced({ total: 3 })));
-      assert.deepEqual([spent.value, kept.value], [0, 3]);
-      assert.deepEqual(dice.constructed, []);
-    } finally {
-      dice.restore();
-    }
-  });
-
-  it('grades a zero pool only when the combined result says so', async () => {
-    const dice = installCountDice({ faces: [], chat: false });
-    try {
-      for (const kind of ['simple', 'routed', 'progressive']) {
-        const zero = await run(preparedCount(kind, replaced({ total: 0, zeroPool: true })));
-        assert.equal(zero.data.zeroPool, true, kind);
-        assert.equal(zero.value, 0, kind);
-      }
-      const zero = await run(preparedCount('simple', replaced({ total: 2, zeroPool: true })));
-      const counted = await run(preparedCount('simple', replaced({ total: 2 })));
-      const emptyPool = await run(preparedCount('simple', replaced({ total: 2 }), { base: 0 }));
-      assert.deepEqual([zero.success, counted.success, emptyPool.success], [false, true, true]);
-    } finally {
-      dice.restore();
-    }
-  });
-
-  it('carries every field the count graders read, with the policy from the actor pool', async () => {
-    const { evaluation } = preparedCountCheck().checkConfig;
-    const options = { evaluation: normalizeCheckEvaluation(evaluation), reportVisibility: true };
-    const settled = await settleGroupRolled({
-      group: replaced({ total: 2 }),
-      evaluation: options.evaluation,
-      formula: '',
-      options,
-      actor: ACTOR,
-      roll: () => assert.fail('a replaced result rolls nothing'),
+  const at = (kind, replacesRoll, count = {}) =>
+    withCountDice(async (countDice) => {
+      const result = await run(preparedCount(kind, replaced(replacesRoll), count));
+      assert.deepEqual(countDice.constructed, [], 'a combined count result rolls nothing');
+      return result;
     });
-    const read = ['engine', 'total', 'diceGroups', 'policy', 'zeroPool', 'countProjection'];
-    const displayed = ['modifierPlacement', 'rollMode', 'countTerms', 'thresholdSource'];
-    for (const field of [...read, ...displayed]) assert.ok(Object.hasOwn(settled, field), field);
-    assert.deepEqual([settled.policy.dice, settled.policy.threshold], [2, 8]);
+
+  it('passes a combined net that meets the required count', async () => {
+    const result = await at('simple', { total: 2 });
+    assert.deepEqual([result.success, result.data.total, result.countDisplay.net], [true, 2, 2]);
+  });
+
+  it('fails a combined net below the required count, a fractional one included', async () => {
+    assert.equal((await at('simple', { total: 1 })).success, false);
+    const fraction = await at('simple', { total: 1.5 });
+    assert.deepEqual([fraction.success, fraction.countDisplay.net], [false, 1.5]);
+  });
+
+  it('routes the combined net', async () => {
+    assert.equal((await at('routed', { total: -3 })).data.outcomeId, 'botch');
+  });
+
+  it('spends max(0, combined) on a progressive check', async () => {
+    const values = [
+      (await at('progressive', { total: -2 })).value,
+      (await at('progressive', { total: 3 })).value,
+    ];
+    assert.deepEqual(values, [0, 3]);
+  });
+
+  for (const kind of MODES) {
+    it(`grades a zero pool the combined result names: ${kind}`, async () => {
+      const zero = await at(kind, { total: 0, zeroPool: true });
+      assert.deepEqual([zero.data.zeroPool, zero.value], [true, 0]);
+    });
+  }
+
+  it('grades a zero pool only when the combined result names it', async () => {
+    assert.equal((await at('simple', { total: 2, zeroPool: true })).success, false);
+    assert.equal(
+      (await at('simple', { total: 2 }, { base: 0 })).success,
+      true,
+      'an empty own pool'
+    );
+  });
+
+  it('keeps the captured per-die comparison and destination', async () => {
+    const exceed = await at('simple', { total: 2 }, { comparison: 'exceed' });
+    assert.equal(exceed.data.comparison, 'exceed');
+    const threshold = await at('simple', { total: 2 }, { modifierDestination: 'threshold' });
+    assert.equal(threshold.success, true);
   });
 });
 
-const COMPONENT = Object.freeze({ id: 'ore', name: 'Ore', salvage: { enabled: true } });
-
-/** A salvage simple check over `check`, adding every `marked` library modifier. */
-function salvageSystem(check, marked = ['flat', 'big']) {
-  return {
-    id: 'sys',
-    salvageResolutionMode: 'simple',
-    modifiers: LIBRARY,
-    salvageCraftingCheck: {
-      defaultModifierPolicy: 'addAll',
-      defaultModifierIds: marked,
-      simple: { rollFormula: '1d20', dc: 14, thresholdMode: 'meet', ...check },
-    },
+describe('a combined result on each salvage runner', () => {
+  const EXPECTED = {
+    simple: (result) => [result.success, result.data.total],
+    routed: (result) => [result.data.outcomeId, result.data.total],
+    progressive: (result) => [result.value, result.data.total],
   };
-}
+  const WANTED = { simple: [false, 13.5], routed: ['botch', 13.5], progressive: [13.5, 13.5] };
 
-const salvage = (system, request = {}) =>
-  new CraftingEngine({}, null, {})._runSalvageCraftingCheck(COMPONENT, system, ACTOR, {
-    interactive: false,
-    ...request,
-  });
+  for (const mode of MODES) {
+    it(`replaces the summed roll: ${mode}`, async () => {
+      const group = replaced({ total: 13.5 });
+      const result = await salvage(salvageSystem({ mode }), { group });
+      assert.deepEqual(EXPECTED[mode](result), WANTED[mode]);
+      assert.deepEqual([result.data.diceGroups, dice.constructed], [[], []]);
+    });
 
-describe('a combined result on a salvage check', () => {
-  it('replaces the summed roll', async () => {
-    const result = await salvage(salvageSystem({}), { group: replaced({ total: 13.5 }) });
-    assert.deepEqual(
-      [result.success, result.data.total, result.data.diceGroups],
-      [false, 13.5, []]
-    );
-    assert.deepEqual(constructed, []);
-  });
-
-  it('replaces the count roll', async () => {
-    const evaluation = normalizeCheckEvaluation(countEvaluation({ required: 2 }));
-    const dice = installCountDice({ faces: [], chat: false });
-    try {
-      const result = await salvage(salvageSystem({ rollFormula: '', evaluation }), {
-        group: replaced({ total: 2 }),
+    it(`replaces the count roll: ${mode}`, async () => {
+      const evaluation = normalizeCheckEvaluation(countEvaluation({ required: 2 }));
+      const system = salvageSystem({ mode, check: { rollFormula: '', dc: 0, evaluation } });
+      const result = await withCountDice(async (countDice) => {
+        const answer = await salvage(system, { group: replaced({ total: 2 }) });
+        assert.deepEqual(countDice.constructed, []);
+        return answer;
       });
-      assert.deepEqual([result.success, result.data.total], [true, 2]);
-      assert.deepEqual(dice.constructed, []);
-    } finally {
-      dice.restore();
-    }
+      assert.equal(result.data.total, 2);
+    });
+  }
+
+  for (const mode of ['simple', 'routed']) {
+    it(`moves a roll-under target by the combined delta: ${mode}`, async () => {
+      const targetDelta = targetDeltaFor(14, sumGrading(UNDER), 9.5);
+      const system = salvageSystem({ mode, check: { evaluation: UNDER } });
+      const result = await salvage(system, { group: replaced({ total: 9, targetDelta }) });
+      assert.equal(result.data.target, 9.5);
+      const benefits = result.data.targetTerms.filter((term) => term.kind === 'benefit');
+      assert.deepEqual(benefits, [{ kind: 'benefit', value: targetDelta, source: 'group' }]);
+    });
+  }
+
+  it('keeps an exceed per-die comparison on a salvage count check', async () => {
+    const evaluation = normalizeCheckEvaluation(countEvaluation({ required: 2 }));
+    const check = { rollFormula: '', dc: 0, evaluation, thresholdMode: 'exceed' };
+    const result = await withCountDice(() =>
+      salvage(salvageSystem({ check }), { group: replaced({ total: 2 }) })
+    );
+    assert.equal(result.data.comparison, 'exceed');
   });
 });
 
-describe('modifier help placed as a group benefit', () => {
-  const none = salvageSystem({}, []);
-
-  it('moves a roll-high total by 3', async () => {
-    const helped = await salvage(none, { contributions: HELP });
-    const plain = await salvage(none);
-    assert.equal(helped.data.total, plain.data.total + 3);
-  });
-
-  it('moves a roll-under target by 3 and names group help on the Target row', async () => {
-    const under = salvageSystem({ evaluation: UNDER }, []);
-    const helped = await salvage(under, { contributions: HELP });
-    const plain = await salvage(under);
-    assert.equal(helped.data.target, plain.data.target + 3);
-    const [row] = checkEvidenceRows(
-      executedCheckDisplay(helped),
-      createKeyedI18n({ fillSlots: true }).localize
-    );
-    assert.ok(mentions(row.text, 'FABRICATE.Check.Evidence.Group'), row.text);
-  });
-
-  for (const [destination, read] of [
-    ['pool', (result) => result.countDisplay.pool],
-    ['threshold', (result) => result.countDisplay.threshold],
-  ]) {
-    it(`moves a count ${destination} by 3`, async () => {
-      const evaluation = normalizeCheckEvaluation(
-        countEvaluation({ modifierDestination: destination })
+describe('each salvage runner without the group option', () => {
+  /** The bags the runner built and its result, with `request` joined to the plain request. */
+  async function traced(mode, request) {
+    const engine = new CraftingEngine({}, null, {});
+    const bags = [];
+    const build = engine._salvageRollOptions.bind(engine);
+    engine._salvageRollOptions = (input) => {
+      const bag = build(input);
+      bags.push(
+        Object.fromEntries(
+          Object.entries(bag).map(([key, value]) => [
+            key,
+            typeof value === 'function' ? 'function' : value,
+          ])
+        )
       );
-      const system = salvageSystem({ rollFormula: '', evaluation }, []);
-      const dice = installCountDice({ faces: [9, 9, 9, 9, 9, 9, 9, 9, 9, 9], chat: false });
-      try {
-        const helped = read(await salvage(system, { contributions: HELP }));
-        const plain = read(await salvage(system));
-        const moved =
-          destination === 'pool'
-            ? helped.rolled - plain.rolled
-            : plain.effective - helped.effective;
-        assert.equal(moved, 3);
-        assert.deepEqual(
-          helped.terms.map((term) => term.source),
-          ['group']
-        );
-      } finally {
-        dice.restore();
-      }
+      return bag;
+    };
+    const system = salvageSystem({ mode, marked: ['flat'] });
+    const result = await engine._runSalvageCraftingCheck(
+      { id: 'ore', name: 'Ore', salvage: { enabled: true } },
+      system,
+      ACTOR,
+      { interactive: false, ...request }
+    );
+    return { bags, result };
+  }
+
+  for (const mode of MODES) {
+    it(`passes the same options and gives the same result: ${mode}`, async () => {
+      const plain = await traced(mode, {});
+      const defaults = await traced(mode, {
+        group: null,
+        contributions: [],
+        modifierIdsAllowed: null,
+      });
+      assert.deepEqual(defaults.bags, plain.bags);
+      assert.deepEqual(defaults.result, plain.result);
+      assert.ok(!('group' in plain.bags[0]), 'no group key reaches the roll');
     });
   }
 });
 
-describe('a Group Stage modifier subset', () => {
-  it('bounds a salvage roll to the subset, ignoring an id the check does not mark', async () => {
-    const system = salvageSystem({});
-    const whole = await salvage(system);
-    const subset = await salvage(system, { modifierIdsAllowed: ['flat', 'stray'] });
-    assert.deepEqual([whole.data.total, subset.data.total], [11 + 7, 11 + 2]);
+describe('a group contribution placed as a group benefit', () => {
+  for (const mode of MODES) {
+    it(`moves a roll-high total by the contribution: ${mode}`, async () => {
+      const system = salvageSystem({ mode });
+      const helped = await salvage(system, { contributions: HELP });
+      const plain = await salvage(system);
+      assert.equal(helped.data.total, plain.data.total + HELP[0].value);
+    });
+  }
+
+  it('moves a roll-under target and names the group on the Target row', async () => {
+    const system = salvageSystem({ check: { evaluation: UNDER } });
+    const helped = await salvage(system, { contributions: HELP });
+    const plain = await salvage(system);
+    assert.equal(helped.data.target, plain.data.target + HELP[0].value);
+    const localize = createKeyedI18n({ fillSlots: true }).localize;
+    const [row] = checkEvidenceRows(executedCheckDisplay(helped), localize);
+    assert.ok(mentions(row.text, 'FABRICATE.Check.Evidence.Group'), row.text);
   });
 
-  it('is captured by the prepared check, so a decision outside it has no effect', async () => {
-    const system = {
-      id: 'sys',
-      resolutionMode: 'simple',
-      features: { craftingChecks: true },
-      modifiers: LIBRARY,
-      craftingCheck: {
-        enabled: true,
-        defaultModifierPolicy: 'playerPicks',
-        defaultModifierIds: ['flat', 'big'],
-        simple: { rollFormula: '1d20', dc: 10, dcMode: 'static' },
-      },
-    };
-    const engine = new CraftingEngine({ getToolsForSet: () => [] }, null, {
-      getMode: () => 'simple',
-      getResultSelection: () => ({ provider: 'check' }),
+  for (const destination of ['pool', 'threshold']) {
+    it(`moves a count ${destination} by the contribution`, async () => {
+      const evaluation = normalizeCheckEvaluation(
+        countEvaluation({ modifierDestination: destination })
+      );
+      const system = salvageSystem({ check: { rollFormula: '', evaluation } });
+      const [helped, plain] = await withCountDice(async () => [
+        (await salvage(system, { contributions: HELP })).countDisplay,
+        (await salvage(system)).countDisplay,
+      ]);
+      const moved =
+        destination === 'pool'
+          ? helped.pool.rolled - plain.pool.rolled
+          : plain.threshold.effective - helped.threshold.effective;
+      assert.equal(moved, HELP[0].value);
+      assert.deepEqual(
+        helped[destination].terms.map((term) => term.source),
+        ['group']
+      );
     });
-    engine._getRecipeSystem = () => system;
-    const describe = (modifierIdsAllowed) =>
-      describeVersionedCheck(engine, {
-        actor: ACTOR,
-        componentSourceActors: [],
-        recipe: { id: 'recipe', name: 'Tonic', craftingSystemId: 'sys' },
-        step: { id: 'step' },
-        stepIndex: 0,
-        selectedSet: { id: 'set' },
-        prepareTools: async () => [],
-        modifierIdsAllowed,
-      });
-    const picking = async (modifierIdsAllowed) => {
-      const { privateEvaluation } = await describe(modifierIdsAllowed);
-      const result = await evaluatePreparedRunCheck(privateEvaluation, ACTOR, {
-        modifierIds: ['big'],
-      });
-      return result.data.total;
+  }
+});
+
+/** A crafting engine whose one system authors `simple`, described and evaluated on the GM. */
+function craftingCheck(simple, { policy = 'addAll', marked = [] } = {}) {
+  const system = {
+    id: 'sys',
+    resolutionMode: 'simple',
+    features: { craftingChecks: true },
+    modifiers: LIBRARY,
+    craftingCheck: {
+      enabled: true,
+      defaultModifierPolicy: policy,
+      defaultModifierIds: marked,
+      simple: { rollFormula: '1d20', dc: 10, dcMode: 'static', ...simple },
+    },
+  };
+  const engine = new CraftingEngine({ getToolsForSet: () => [] }, null, {
+    getMode: () => 'simple',
+    getResultSelection: () => ({ provider: 'check' }),
+  });
+  engine._getRecipeSystem = () => system;
+  return async ({ contributions = [], modifierIdsAllowed = null, decision = {} } = {}) => {
+    const { privateEvaluation } = await describeVersionedCheck(engine, {
+      actor: ACTOR,
+      componentSourceActors: [],
+      recipe: { id: 'recipe', name: 'Tonic', craftingSystemId: 'sys' },
+      step: { id: 'step' },
+      stepIndex: 0,
+      selectedSet: { id: 'set' },
+      prepareTools: async () => [],
+      contributions,
+      modifierIdsAllowed,
+    });
+    return evaluatePreparedRunCheck(privateEvaluation, ACTOR, decision);
+  };
+}
+
+describe('a group contribution on a prepared check', () => {
+  it('moves a roll-high total', async () => {
+    const check = craftingCheck({});
+    const [helped, plain] = [await check({ contributions: HELP }), await check()];
+    assert.equal(helped.data.total, plain.data.total + HELP[0].value);
+  });
+
+  it('moves a roll-under target with a group term', async () => {
+    const check = craftingCheck({ evaluation: UNDER });
+    const [helped, plain] = [await check({ contributions: HELP }), await check()];
+    assert.equal(helped.data.target, plain.data.target + HELP[0].value);
+    const sources = helped.data.targetTerms.map((term) => term.source).filter(Boolean);
+    assert.deepEqual(sources, ['group']);
+  });
+
+  for (const destination of ['pool', 'threshold']) {
+    it(`moves a count ${destination}`, async () => {
+      const evaluation = normalizeCheckEvaluation(
+        countEvaluation({ modifierDestination: destination })
+      );
+      const check = craftingCheck({ rollFormula: '', evaluation });
+      const [helped, plain] = await withCountDice(async () => [
+        (await check({ contributions: HELP })).countDisplay,
+        (await check()).countDisplay,
+      ]);
+      const moved =
+        destination === 'pool'
+          ? helped.pool.rolled - plain.pool.rolled
+          : plain.threshold.effective - helped.threshold.effective;
+      assert.equal(moved, HELP[0].value);
+    });
+  }
+});
+
+describe('a modifier subset', () => {
+  const totals = async (system, requests) => {
+    const answers = [];
+    for (const request of requests) answers.push((await salvage(system, request)).data.total);
+    return answers;
+  };
+
+  for (const mode of MODES) {
+    it(`bounds each salvage runner, ignoring an id the check does not mark: ${mode}`, async () => {
+      const [none] = await totals(salvageSystem({ mode }), [{}]);
+      const system = salvageSystem({ mode, marked: ['flat', 'big'] });
+      const [whole, subset] = await totals(system, [{}, { modifierIdsAllowed: ['flat', 'stray'] }]);
+      assert.deepEqual([whole - none, subset - none], [VALUE.flat + VALUE.big, VALUE.flat]);
+    });
+  }
+
+  it('allows nothing when empty, and leaves the context unchanged when not an array', async () => {
+    const [none] = await totals(salvageSystem(), [{}]);
+    const system = salvageSystem({ marked: ['flat', 'big'] });
+    const [empty, text, object, whole] = await totals(system, [
+      { modifierIdsAllowed: [] },
+      { modifierIdsAllowed: 'flat' },
+      { modifierIdsAllowed: {} },
+      {},
+    ]);
+    assert.equal(empty, none);
+    assert.deepEqual([text, object], [whole, whole]);
+  });
+
+  it('never admits under bySubject a modifier the pick cap left out', async () => {
+    const component = {
+      id: 'ore',
+      name: 'Ore',
+      salvage: { enabled: true, checkModifierIds: ['flat', 'big', 'third'] },
     };
-    assert.deepEqual([await picking(null), await picking(['flat'])], [11 + 5, 11 + 2]);
+    const system = salvageSystem({
+      policy: 'bySubject',
+      marked: ['flat', 'big', 'third'],
+      settings: { maxModifierPicks: 2 },
+    });
+    const [none] = await totals(salvageSystem(), [{}]);
+    const at = async (modifierIdsAllowed) =>
+      (await salvage(system, { modifierIdsAllowed }, component)).data.total - none;
+    assert.deepEqual(
+      [await at(null), await at(['third']), await at(['big', 'third'])],
+      [VALUE.flat + VALUE.big, 0, VALUE.big]
+    );
+  });
+
+  for (const [policy, settings] of [
+    ['playerPicks', { maxModifierPicks: 1 }],
+    ['highest', { highestModifierCount: 1 }],
+  ]) {
+    it(`keeps the ${policy} limit inside the subset`, async () => {
+      const [none] = await totals(salvageSystem(), [{}]);
+      const system = salvageSystem({ policy, marked: ['flat', 'big', 'third'], settings });
+      const [both, flat] = await totals(system, [
+        { modifierIdsAllowed: ['flat', 'big'] },
+        { modifierIdsAllowed: ['flat'] },
+      ]);
+      assert.deepEqual([both - none, flat - none], [VALUE.big, VALUE.flat]);
+    });
+  }
+
+  it('is captured by the prepared check, so a decision outside it has no effect', async () => {
+    const check = craftingCheck({}, { policy: 'playerPicks', marked: ['flat', 'big'] });
+    const none = (await craftingCheck({})()).data.total;
+    const decision = { modifierIds: ['big'] };
+    const chosen = (await check({ decision })).data.total;
+    const bounded = (await check({ decision, modifierIdsAllowed: ['flat'] })).data.total;
+    assert.deepEqual([chosen - none, bounded - none], [VALUE.big, VALUE.flat]);
   });
 });
