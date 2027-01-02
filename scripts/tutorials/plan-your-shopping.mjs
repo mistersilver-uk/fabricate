@@ -5,7 +5,7 @@
 import { REGIONS } from './director.mjs';
 
 const PLAYER = 'fabricate-app';
-const CRAFT = '[data-crafting-craft]';
+const CRAFT = '[data-crafting-craft][data-crafting-craft-disabled="false"]';
 const ROW = (name) => `.crafting-recipe-row:has-text("${name}")`;
 const QUEUE = (name) => `${ROW(name)} >> .crafting-recipe-row-add`;
 const ONE_MORE = (name) => `.crafting-shopping-recipe:has-text("${name}") [data-stepper-increment]`;

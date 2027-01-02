@@ -319,7 +319,7 @@ describe('RecipeDetail header facts and actions (mounted)', () => {
     assert.deepEqual(calls.toggled, []);
   });
 
-  it('gives a teaser Favourite alone, no shortfall and only the row’s Check with your GM', async () => {
+  it('gives a teaser Favourite and an unavailable Craft, no shortfall and only the row’s Check with your GM', async () => {
     const { props } = withActions({
       recipe: recipe({
         redaction: { redacted: true, hiddenFields: ['ingredients', 'results', 'description'] },
@@ -336,7 +336,11 @@ describe('RecipeDetail header facts and actions (mounted)', () => {
     const target = await harness.mount(props);
     assert.ok(target.querySelector(':scope [data-recipe-favourite]'), 'Favourite');
     assert.ok(!target.querySelector(':scope [data-recipe-add-to-list]'), 'no Add to shopping list');
-    assert.ok(!target.querySelector(':scope [data-crafting-craft]'), 'no Craft');
+    assert.equal(
+      target.querySelector(':scope [data-crafting-craft]')?.getAttribute('aria-disabled'),
+      'true',
+      'Craft is unavailable'
+    );
     assert.ok(!target.querySelector('[data-notice-action]'), 'no Add anywhere');
     assert.ok(!target.querySelector('[data-recipe-blocking]'), 'no shortfall notice');
     assert.ok(!target.querySelector('[data-recipe-learned]'), 'no learn time');

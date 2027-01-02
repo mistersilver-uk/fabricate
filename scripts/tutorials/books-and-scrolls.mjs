@@ -100,7 +100,7 @@ export default {
     take.say('cook');
     take.frame(REGIONS.recipeAndRun);
     take.hold(900);
-    await take.click('[data-crafting-craft]', { ms: 500 });
+    await take.click('[data-crafting-craft][data-crafting-craft-disabled="false"]', { ms: 500 });
     await take.expect(':text("Craft complete")', 'the stew was not cooked');
     take.hold(2600);
 
@@ -191,7 +191,7 @@ export default {
     take.frame(REGIONS.recipeAndRun);
     take.hold(2200);
     take.frame();
-    await take.click('[data-crafting-craft]', { ms: 300 });
+    await take.click('[data-crafting-craft][data-crafting-craft-disabled="false"]', { ms: 300 });
     // The spent scroll takes its recipe out of the list, and the run's own card stays.
     await take.expect(':text("Craft complete")', 'the chilli was not cooked');
     if (await take.has('.crafting-recipe-row')) throw new Error('the scroll was not used up');

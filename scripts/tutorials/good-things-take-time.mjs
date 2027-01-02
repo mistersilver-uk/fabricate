@@ -9,7 +9,7 @@ import { addComponent, draftRecipe, openCraftingSettings, saveAndEnable } from '
 
 const PLAYER = 'fabricate-app';
 const MANAGER = 'fabricate-crafting-system-manager';
-const CRAFT = '[data-crafting-craft]';
+const CRAFT = '[data-crafting-craft][data-crafting-craft-disabled="false"]';
 /** The Journal's open run, from its name down to its clock. */
 const RUN = [425, 95, 1175];
 const RUN_BUTTON = (label) => `[data-journal-actions] button:has-text("${label}")`;

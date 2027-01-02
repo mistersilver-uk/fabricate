@@ -322,7 +322,7 @@ describe('IterativeRecipeBody — unmet recipe requirements', () => {
   const requiring = (requirements) =>
     iterative(null, { iterative: { goal: GOAL, workpiece: null, requirements } });
 
-  it('states the unmet requirements above the goal strip and offers no Start', async () => {
+  it('states the unmet requirements above the goal strip and leaves Start unavailable', async () => {
     const started = [];
     const target = await harness.mount({
       recipe: requiring(UNMET),
@@ -340,8 +340,9 @@ describe('IterativeRecipeBody — unmet recipe requirements', () => {
     const strip = target.querySelector('[data-iterative-goal-strip]');
     const order = notice.compareDocumentPosition(strip);
     assert.ok(order & Node.DOCUMENT_POSITION_FOLLOWING, 'the notice sits above the goal strip');
-    assert.ok(!target.querySelector('[data-crafting-craft]'), 'no Start crafting');
-    assert.equal(primaryButtons(target).length, 0);
+    const start = target.querySelector('[data-crafting-craft]');
+    assert.equal(start?.getAttribute('aria-disabled'), 'true', 'Start crafting is unavailable');
+    start.click();
     assert.deepEqual(started, []);
   });
 

@@ -9,7 +9,7 @@ import { REGIONS } from './director.mjs';
 const PLAYER = 'fabricate-app';
 const MANAGER = 'fabricate-crafting-system-manager';
 const PANEL = '[role="tabpanel"]';
-const CRAFT = '[data-crafting-craft]';
+const CRAFT = '[data-crafting-craft][data-crafting-craft-disabled="false"]';
 const ROLL = '[data-roll-prompt] button[type="submit"]';
 const TIERS = '[data-recipe-section="outcome-tiers"]';
 const ADD_INGREDIENT = '[data-recipe-add="ingredient"]';

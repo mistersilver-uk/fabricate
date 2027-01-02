@@ -9,7 +9,7 @@ import { addComponent, draftRecipe, pickOption, saveAndEnable } from './recipeEd
 
 const PLAYER = 'fabricate-app';
 const MANAGER = 'fabricate-crafting-system-manager';
-const CRAFT = '[data-crafting-craft]';
+const CRAFT = '[data-crafting-craft][data-crafting-craft-disabled="false"]';
 const DONE = ':text("Craft complete")';
 /** The two fuels, before the first craft and under the warning after it. */
 const FUELS = [920, 180, 675];

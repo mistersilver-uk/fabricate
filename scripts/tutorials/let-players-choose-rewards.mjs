@@ -9,7 +9,7 @@ import { addComponent, draftRecipe, pickOption, saveAndEnable } from './recipeEd
 
 const PLAYER = 'fabricate-app';
 const MANAGER = 'fabricate-crafting-system-manager';
-const CRAFT = '[data-crafting-craft]';
+const CRAFT = '[data-crafting-craft][data-crafting-craft-disabled="false"]';
 /** The player's open recipe down to what it makes. */
 const PREVIEW = [920, 325, 675];
 /** The waiting run: its heading and the reward tiles. */

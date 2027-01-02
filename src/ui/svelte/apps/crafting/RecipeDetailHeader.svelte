@@ -11,7 +11,8 @@
   Props: `recipe`, `authorityRefusal` (the localized refusal, or `''`), `canCraft` (the live
   craftability: `true`, `false`, or `null` when nothing evaluated it), `craftability` (the live
   reading itself, whose per-requirement figures the shortfall notice states), `craftLabel` (the commit
-  verb, or `''` when it is unavailable, which renders no primary), `busy`, `onCraft`, and
+  verb, or `''` when there is none, which renders no primary), `craftUnavailable` (the Craft primary
+  stays in place but cannot be pressed, and says why with the status wording), `busy`, `onCraft`, and
   `primaryIcon` / `primaryHook` (the primary's glyph and `data-*` hook when it is not the Craft
   verb: a hook names a primary that rolls nothing, so it takes no roll-prompt origin), and
   `choiceReason` (the localized reason a chosen short band frame blocks the craft, or `''`),
@@ -50,6 +51,7 @@
     canCraft = null,
     craftability = null,
     craftLabel = '',
+    craftUnavailable = false,
     busy = false,
     onCraft = null,
     primaryIcon = '',
@@ -208,6 +210,13 @@
     if (kinded) return rowStatus.tone === 'neutral' ? 'info' : rowStatus.tone;
     return uncraftable ? 'danger' : 'warning';
   });
+  // The chip's words while it is drawn, else the tile mark's; a chosen short band frame says its own.
+  // A teaser states only its own status wording.
+  const craftReason = $derived(
+    craftUnavailable
+      ? choiceReason || (!redacted && (refusal || unconfirmed) ? statusLabel : chipLabel)
+      : ''
+  );
   const primaryLabel = $derived(
     busy && craftLabel ? localize('FABRICATE.App.Crafting.Button.Crafting') : craftLabel
   );
@@ -223,7 +232,13 @@
     primaryBusy={busy}
     primaryProps={primaryHook
       ? { [primaryHook]: '' }
-      : { 'data-crafting-craft': '', 'data-crafting-craft-disabled': String(busy) }}
+      : {
+          'data-crafting-craft': '',
+          'data-crafting-craft-disabled': String(busy || craftUnavailable),
+          ...(craftUnavailable
+            ? { unavailable: true, description: craftReason, tooltip: craftReason }
+            : {}),
+        }}
     onclick={(event) =>
       primaryHook ? onCraft?.() : withRollPromptOrigin(event, () => onCraft?.())}
   >

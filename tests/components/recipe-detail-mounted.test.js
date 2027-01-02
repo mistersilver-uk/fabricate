@@ -907,7 +907,7 @@ describe('RecipeDetail mounted behavior', () => {
     // A teaser offers Favourite only and states no shortfall.
     assert.ok(!target.querySelector('[data-recipe-add-to-list]'), 'no Add on a teaser');
     assert.ok(!target.querySelector('[data-recipe-duration]'), 'and no time leaks');
-    // None of the body detail (results, tools, outcome tiers, craft button) leaks.
+    // None of the body detail (results, tools, outcome tiers) leaks.
     assert.ok(
       target.querySelector('[data-io-group="outputs"], [data-io-group="tools"]') === null,
       'no result or tool rows rendered'
@@ -922,9 +922,10 @@ describe('RecipeDetail mounted behavior', () => {
       target.querySelector('[data-recipe-section="outcome-tiers"]') === null,
       'no outcome tiers rendered'
     );
-    assert.ok(
-      target.querySelector('[data-crafting-craft]') === null,
-      'no craft button on a teaser'
+    assert.equal(
+      target.querySelector('[data-crafting-craft]')?.getAttribute('aria-disabled'),
+      'true',
+      'the craft button on a teaser is unavailable'
     );
   });
 
@@ -1201,11 +1202,10 @@ describe('RecipeDetail mounted behavior', () => {
         'most ONE reason for every browse status there is, so the bulleted list was always a ' +
         'one-item list. A second reason would land in `detail` rather than being dropped'
     );
-    // An unavailable commit verb leaves the header with no primary, and nothing takes its place.
-    assert.ok(
-      !target.querySelector('[data-crafting-craft]'),
-      'no craft primary while the materials are missing'
-    );
-    assert.equal(primaryButtons(target).length, 0, 'and no second-choice primary in its place');
+    // The commit verb keeps its place, drawn unavailable, and nothing takes its place.
+    const craft = target.querySelector('[data-crafting-craft]');
+    assert.ok(Boolean(craft), 'the craft primary stays while the materials are missing');
+    assert.equal(craft.getAttribute('aria-disabled'), 'true');
+    assert.equal(primaryButtons(target).length, 1, 'and no second-choice primary in its place');
   });
 });

@@ -14,7 +14,7 @@ const HAMMER = {
   icon: '.foundry-chrome/*/icons/tools/hand/hammer-simple-wood.webp',
   label: 'Old Hammer',
 };
-const CRAFT = '[data-crafting-craft]';
+const CRAFT = '[data-crafting-craft][data-crafting-craft-disabled="false"]';
 const ROLL = '[data-roll-prompt] button[type="submit"]';
 const DONE = ':text("Craft complete")';
 const HORSESHOES = '.crafting-recipe-row:has-text("Forge Horseshoes")';
