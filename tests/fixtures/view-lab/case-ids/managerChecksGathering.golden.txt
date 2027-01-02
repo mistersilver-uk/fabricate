@@ -74,3 +74,12 @@ manager-checks-gathering-on-failure-narrow
 manager-checks-gathering-on-failure-limits-off-narrow
 manager-checks-gathering-modifiers-highest-n
 manager-checks-gathering-modifiers-highest-n-narrow
+manager-checks-gathering-clash-held
+manager-checks-gathering-clash-partial
+manager-checks-gathering-clash-leave
+manager-checks-gathering-clash-held-1000
+manager-checks-gathering-clash-partial-1000
+manager-checks-gathering-clash-leave-1000
+manager-checks-gathering-clash-held-640
+manager-checks-gathering-clash-partial-640
+manager-checks-gathering-clash-leave-640

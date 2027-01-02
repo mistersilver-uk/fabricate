@@ -11,7 +11,8 @@
  * Results tab; Progressive's The roll with its step comparison, its award cards on Outcomes, and
  * its Triggers and Modifiers tabs. On failure in d100, Simple and Progressive, stamina and nodes on;
  * half the stamina spent with the node switch on; and both limitations off, each a strip. Simple's Modifiers
- * under Highest keeping two.
+ * under Highest keeping two. A DC changed elsewhere while the GM edits it: held, after a save of the
+ * rest, and named by the leave prompt, at 1280, 1000 and 640.
  */
 
 import { GATHERING_ROUTE_MODEL_PATTERN, GATHERING_TASK_EDITOR_PATTERN } from './caseConstants.js';
@@ -74,6 +75,17 @@ const TRIGGER_SOURCES = Object.freeze([
   /^src\/ui\/svelte\/apps\/manager\/checks\/checkTriggerSummary\.js$/,
 ]);
 const NARROWEST = Object.freeze({ width: 640, height: 820 });
+// The held-setting frames draw the Notice and its words beside Simple's editor; the header is the shell's.
+const CLASH_SOURCES = Object.freeze([
+  ...SIMPLE_SOURCES,
+  /^src\/ui\/svelte\/apps\/manager\/checks\/(?:ChecksClashNotice\.svelte|checksClashCopy\.js|checkSettingFields\.js|checksLeavePrompt\.js|checkDraftSlot\.svelte\.js)$/,
+  /^src\/utils\/stagedChanges\.js$/,
+]);
+const CLASH_STATES = Object.freeze({
+  held: 'held with the chip and the Notice',
+  partial: 'held after Save checks wrote the rest',
+  leave: 'named by the leave prompt',
+});
 const TRIGGER = (id) => `[data-trigger="hb-trig-${id}"]`;
 /** Triggers under `seed`, with the row `open` disclosed and `after` steps after it. */
 const triggersCase = ({ id, seed, label, open, after = [], expect, ...rest }) =>
@@ -709,5 +721,47 @@ export const CASES = Object.freeze([
         '[data-crafting-modifier-policy-card]:has([data-crafting-modifier-highest-count="2"])',
       ...(position && { position }),
     })
+  ),
+  // A DC the GM edited while another client saved a different one (`checksElsewhere`): held, with
+  // the chip and the Notice above the tabs; then after Save checks wrote the formula beside it; and
+  // the leave prompt naming it, with Keep editing the default. Each at 1280, 1000 and 640.
+  ...[
+    ['', null],
+    ['-1000', NARROW],
+    ['-640', NARROWEST],
+  ].flatMap(([suffix, position]) =>
+    [
+      ['held', [], '[data-checks-clash-notice="held"]'],
+      ['partial', [{ selector: '[data-checks-save]' }], '[data-checks-clash-notice="partial"]'],
+      ['leave', ['Gathering'], '[data-checks-clash-notice]'],
+    ].map(([state, after, notice]) =>
+      gatheringCheckCase({
+        id: `manager-checks-gathering-clash-${state}${suffix}`,
+        seed: 'simple-check-on',
+        label: `A DC changed elsewhere, ${CLASH_STATES[state]}${position ? ` at ${position.width}px` : ''}`,
+        query: {
+          system: 'lab-herbalism',
+          gatheringSystemMode: 'simple-check-on',
+          checksElsewhere: 'dc',
+          ...(state === 'leave' && { dialog: 'open' }),
+        },
+        sourceMatches: CLASH_SOURCES,
+        steps: [
+          'Checks',
+          { selector: '#manager-checks-nav-gathering' },
+          { selector: '[data-check-roll-formula]', fill: '2d10' },
+          { selector: '[data-check-dc]', fill: '14' },
+          // The DC field scrolled the page; the Notice heads it again.
+          { selector: '[data-checks-clash-notice]', scroll: true },
+          ...after,
+        ],
+        expect: '[data-check-dc]',
+        expectSelector:
+          state === 'leave'
+            ? '.application.dialog:has(button[data-action="cancel"][autofocus])'
+            : `.fabricate-manager:has([data-checks-clash-chip]) .manager-checks-clash:has(${notice}) ~ [data-checks-sections]`,
+        ...(position && { position, expectNoHorizontalOverflow: '[data-checks-clash-notice]' }),
+      })
+    )
   ),
 ]);

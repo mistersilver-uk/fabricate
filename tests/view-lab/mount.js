@@ -20,6 +20,7 @@ import {
 } from './labInjectedLayoutGuard.js';
 import { installLabTheme, readLabTheme } from './labTheme.js';
 import { applyLongDowntimeLocalization } from './longDowntimeLocalization.js';
+import { watchChecksElsewhere } from './world/labChecksElsewhere.js';
 import { LAB_INTERACTABLE_REFS, registerLabInteractableKind } from './world/labInteractables.js';
 import { seedIterativeRequirements } from './world/labIterativeRequirements.js';
 import { installSessionSupplySeam } from './world/labIterativeSupply.js';
@@ -130,6 +131,8 @@ function readParams() {
     environmentsError: params.get('environmentsError') === '1',
     // Refuse every editor save the save-failed frames photograph.
     saveFails: params.get('saveFails') === '1',
+    // Save the gathering check elsewhere once the GM types a DC, for the held-setting frames.
+    checksElsewhere: params.get('checksElsewhere') ?? '',
     // Strip Herbalism's progressive formula, for the System Overview's blocker.
     systemBlocked: params.get('systemBlocked') === '1',
     // Strip Smithing's picture, so the library row and the settings page show its glyph.
@@ -806,6 +809,7 @@ async function mountManagerApp(content, params) {
     globalThis.game.fabricate.setGatheringEconomy = async () => null;
   }
   const instance = mount(CraftingSystemManagerRoot, { target: content, props });
+  watchChecksElsewhere(content, props.store, params.checksElsewhere);
   return { instance, services, props, store: props.store, tab: params.tab };
 }
 

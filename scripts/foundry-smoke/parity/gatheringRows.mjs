@@ -22,6 +22,7 @@ import {
   PROGRESSIVE_AWARD_ROWS,
   SIMPLE_CHECK_ROWS,
 } from './checkScreenRows.mjs';
+import { CHECKS_SAVE_CLASH_ROWS } from './checksSaveClashRows.mjs';
 import { CHECKS_TRIGGER_ROWS } from './checksTriggerRows.mjs';
 import { CHOICE_AWARD_ROWS } from './choiceAwardRows.mjs';
 import { CHOICE_EDITOR_ROWS } from './choiceEditorRow.mjs';
@@ -268,6 +269,7 @@ const MODE_CARD_ROWS = [
     what: "the task editor, its mode its system's",
   }),
   ...CHECKS_TRIGGER_ROWS,
+  ...CHECKS_SAVE_CLASH_ROWS,
   ...SANDBOX_RAIL_ROWS,
   ...ROUTED_TRY_ROLL_ROWS,
   ...NODE_POOL_ROWS,
