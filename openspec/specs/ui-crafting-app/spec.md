@@ -1028,6 +1028,17 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A recipe with no known time, and a redacted one, falls in no band, so it is listed only while no band is ticked.
 - Every option shows how many recipes choosing it would list with every other filter kept: a system or a band replaces its own group's choice, Craftable now or Almost craftable replaces the other, and Favourites joins whatever is ticked.
 - The groups combine with each other and with the search: a recipe is listed only when it passes every one.
+- Each active value is a removable tag above the list: one per Show tick, one for the category and one per run of neighbouring time bands, and one for the system on a scope page.
+  The library's system is named by the column's own rows, so it has no tag.
+  Clear all sits beside the tags while more than one thing narrows the list or the search or a Show tick is on.
+  Removing a tag moves focus to the next tag's remove control, else the previous, else the result count.
+- While a time filter is on, each row states its time to make, and a redacted row never does.
+- When nothing matches, the list says no recipes match all of it, with a row for each narrowing that would bring recipes back and how many it would list, at most four, and Clear everything.
+  The search, the readiness ticks taken together, Favourites, the system, the category and the time bands are each one narrowing, and one that would still list nothing is left out.
+  With no row to offer it says nothing matches and points to Clear everything.
+  The counts come from the same filter that builds the list, so a redacted recipe is counted only as the list already shows it.
+  Clear everything clears the search and every filter and moves focus to the search.
+- Below a content width of 960px the library's drawer button reads "Filters", or "Filters" with how many filters are on, in place of "Browse".
 - A redacted recipe is never Craftable now or Almost craftable and falls in no band, so no filter or count discloses its time or what it lacks.
 - The filters are session state per window and are not saved, and a change to any of them starts the list over.
   Changing the selected character keeps them, and Favourites then reads the new character's favourites.
@@ -1069,7 +1080,7 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - Changing the search, a tab, a filter or the sort starts the list over at its first batch and its top, and the view is session state per window that is not saved.
 - A row that leaves the scope while its recipe is still listed, such as a favourite the player unstars on the page or from the details, stays where it stands, reading "No longer in this list" and offering its star again.
   It goes when the view or the character changes, or when another row is moved.
-- An empty scope draws the no-state panel with a way out instead of the list; a scope that the search or a filter empties says no recipes match.
+- An empty scope draws the no-state panel with a way out instead of the list; a scope that the search or a filter empties draws the same no-match state as the library, and tags its filters.
 - The scope page holds no recipe that the listing does not, so an id it cannot resolve is not drawn or counted.
 
 #### Favourites Page
