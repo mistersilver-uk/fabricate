@@ -1,6 +1,8 @@
 player-crafting-scope-favourites
 player-crafting-scope-filters-panel
 player-crafting-empty-favourites
+player-crafting-scope-recently-crafted
+player-crafting-empty-recently-crafted
 player-crafting-undo-favourite
 player-crafting-library-arrange-panel
 player-crafting-library-group-category

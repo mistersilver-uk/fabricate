@@ -36,7 +36,11 @@ import {
 import { AlchemyListingBuilder } from '../ui/presenters/AlchemyListingBuilder.js';
 import { CraftingListingBuilder } from '../ui/presenters/CraftingListingBuilder.js';
 import { InventoryListingBuilder } from '../ui/presenters/InventoryListingBuilder.js';
-import { recordedOutcomeIds, withRecentCrafts } from '../ui/presenters/recentCraftsProjection.js';
+import {
+  projectRecentlyCraftedIds,
+  recordedOutcomeIds,
+  withRecentCrafts,
+} from '../ui/presenters/recentCraftsProjection.js';
 import { resolveAlchemySubmissions } from '../utils/alchemySubmissions.js';
 import { findMatchingComponent } from '../utils/essenceResolver.js';
 
@@ -92,6 +96,26 @@ const COLLECTION_WRITES = Object.freeze({
 // One warning per session: the card draws nothing while the Journal cannot be read.
 let recentCraftsWarned = false;
 
+/**
+ * The recipes `actor` has crafted, latest first, from one read of the Journal's runs through its
+ * own builder so its redaction applies. Empty when they could not be read.
+ */
+function recentlyCraftedIdsOf(facade, actor, presentTools) {
+  if (!actor) return [];
+  try {
+    const listing = facade._journalBuilderFor(presentTools).buildListing({
+      actor,
+      viewer: game.user,
+      includeDismissed: true,
+    });
+    return projectRecentlyCraftedIds(listing.history, listing.activeRuns);
+  } catch (error) {
+    if (!recentCraftsWarned) console.warn('Fabricate | Recent crafts could not be read', error);
+    recentCraftsWarned = true;
+    return [];
+  }
+}
+
 export const craftingFacade = {
   _getCraftingListingBuilder() {
     this._craftingListingBuilder ??= createCraftingListingBuilder(this, this.recipeManager);
@@ -127,11 +151,17 @@ export const craftingFacade = {
   listCraftingForActor({ presentTools = null, ...options } = {}) {
     this._requireReady();
     const { craftingActor, componentSourceActors } = this._resolveCraftingSources(options);
-    return craftingBuilderFor(this, presentTools).buildListing({
+    const listing = craftingBuilderFor(this, presentTools).buildListing({
       craftingActor,
       componentSourceActors,
       viewer: game.user,
     });
+    // The Journal may still name a recipe this listing withholds, so only rows shown in full count.
+    const shown = new Set(
+      listing.summaries.filter((row) => row.redaction?.redacted !== true).map((row) => row.id)
+    );
+    const crafted = recentlyCraftedIdsOf(this, craftingActor, presentTools);
+    return { ...listing, recentlyCraftedIds: crafted.filter((id) => shown.has(id)) };
   },
 
   /**

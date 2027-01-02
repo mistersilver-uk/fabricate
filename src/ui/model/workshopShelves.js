@@ -28,6 +28,20 @@ export function newlyLearned(summaries, clock) {
     .sort((left, right) => learnedAt(right) - learnedAt(left) || byName(left, right));
 }
 
+/**
+ * The recipes this character has crafted that the listing still shows in full, latest first, each
+ * once. `ids` come from the Journal, so a recipe the listing lacks or withholds is dropped and a
+ * redacted teaser is never named. Each carries `craftedRank`, the higher the later.
+ */
+export function recentlyCrafted(summaries, ids) {
+  const order = Array.isArray(ids) ? ids : [];
+  const shown = scopeSummaries(summaries, order).filter(
+    (summary) => summary.redaction?.redacted !== true
+  );
+  const rank = new Map(order.map((id, index) => [id, order.length - index]));
+  return shown.map((summary) => ({ ...summary, craftedRank: rank.get(summary.id) }));
+}
+
 /** The recipes whose readiness is `kind` (`craftable` or `almost`), the favourites first. */
 function ready(summaries, kind, favourites) {
   const mine = (summary) => (favourites.has(summary.id) ? 0 : 1);
@@ -77,6 +91,7 @@ export function libraryCounts(summaries, systems) {
  * @param {object[]} [input.systems] The listing's system summaries.
  * @param {string[]} [input.favouriteIds] The character's favourites, in their order.
  * @param {string[]} [input.shoppingIds] The shopping list's recipe ids.
+ * @param {string[]} [input.recentlyCraftedIds] The listing's crafted recipe ids, latest first.
  * @param {{ now?: number, secondsPerDay?: number }} [input.clock]
  */
 export function workshopShelves({
@@ -84,6 +99,7 @@ export function workshopShelves({
   systems = [],
   favouriteIds = [],
   shoppingIds = [],
+  recentlyCraftedIds = [],
   clock = null,
 }) {
   const rows = Array.isArray(summaries) ? summaries : [];
@@ -94,6 +110,7 @@ export function workshopShelves({
     craftable: ready(rows, 'craftable', favourites),
     almost: ready(rows, 'almost', favourites),
     newly: newlyLearned(rows, clock),
+    crafted: recentlyCrafted(rows, recentlyCraftedIds),
     shopping: scopeSummaries(rows, shoppingIds),
   };
 }

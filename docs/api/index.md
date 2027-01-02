@@ -186,6 +186,7 @@ Hooks.once('fabricate.ready', async () => {
   A recipe whose ingredient sets contend for the same held stacks can read available in the list and still refuse once hydrated or crafted.
   A row reporting unavailable is definitive; the optimism only ever runs in the makeable direction.
   A recipe whose required Tools are not held — or supplied by `presentTools`, the Active Canvas Tool's payload — never reads available.
+  `recentlyCraftedIds` lists the recipes the character has crafted, latest first, from the crafts the Journal still keeps; it names only recipes the listing shows in full.
 - `hydrateCraftingRecipe({ recipeId, actorId, componentSourceActorIds, presentTools })` is the **detail phase**.
   It returns the exact rich model — per-set craftability, ingredient assignment, check resolution, outcome tiers, steps and progressive stages — for the one recipe the player has opened.
   `recipeId` arrives from a client and is not trusted: the recipe's visibility, its `enabled` flag, and its crafting system's blocked state are all re-evaluated from scratch rather than taken from the summary pass.

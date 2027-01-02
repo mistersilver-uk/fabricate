@@ -22,6 +22,12 @@ function isRecipeRun(run, recipeId) {
   );
 }
 
+/** Whether the run is a finished one whose recovery is only planned, which the card never lists. */
+function isPlannedRecovery(run, listed) {
+  const finished = isTerminalRunStatus(statusOf(run)) || listed === 'history';
+  return finished && run.recoveryEvidence?.status === 'planned';
+}
+
 /** What a run made: equal results summed, an unrecorded amount left null, nothing recorded as 0. */
 function madeOf(run) {
   const merged = new Map();
@@ -77,7 +83,7 @@ function entryOf(run, { listed, now, outcomeIds, tierNames }) {
   const terminal = isTerminalRunStatus(status);
   // A run the Journal closed is finished even when its status is none of the three terminal ones.
   const finished = terminal || listed === 'history';
-  if (finished && run.recoveryEvidence?.status === 'planned') return null;
+  if (isPlannedRecovery(run, listed)) return null;
   const startedAt = finiteOrNull(run.startedAt);
   const entry = {
     runId: String(run.id ?? ''),
@@ -142,6 +148,32 @@ export function projectRecentCrafts(
   const time = (entry) => entry.startedAt ?? entry.finishedAt ?? -Infinity;
   const newestFirst = (a, b) => (time(a) === time(b) ? 0 : time(b) > time(a) ? 1 : -1);
   return entries.sort(newestFirst).slice(0, limit);
+}
+
+/**
+ * The recipes this viewer may see were crafted, latest first and each once, from the same runs and
+ * rules as the card: crafting runs the Journal did not redact, under way or finished however they
+ * ended, dismissed ones included, and not a finished run whose recovery is only planned. The
+ * Journal's run models carry no recipe id once redacted, so a hidden recipe is never named.
+ *
+ * @param {object[]} history The Journal's finished run models.
+ * @param {object[]} [active] The Journal's active run models.
+ * @returns {string[]} Recipe ids.
+ */
+export function projectRecentlyCraftedIds(history, active = []) {
+  const latest = new Map();
+  const lists = [
+    ['active', active],
+    ['history', history],
+  ];
+  for (const [listed, runs] of lists) {
+    for (const run of Array.isArray(runs) ? runs : []) {
+      if (!isRecipeRun(run, run?.recipeId) || isPlannedRecovery(run, listed)) continue;
+      const at = finiteOrNull(run.startedAt) ?? finiteOrNull(run.finishedAt) ?? -Infinity;
+      if (!(latest.get(run.recipeId) >= at)) latest.set(run.recipeId, at);
+    }
+  }
+  return [...latest].sort((left, right) => right[1] - left[1]).map(([id]) => id);
 }
 
 /** The outcome each finished run recorded on its last finished step, by run id. */

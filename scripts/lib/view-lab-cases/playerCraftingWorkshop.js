@@ -70,6 +70,13 @@ export const CASES = Object.freeze([
   }),
   playerCase({
     ...SHARED,
+    id: 'player-crafting-workshop-recently-crafted',
+    label: 'Player app — Crafting workshop Recently crafted shelf',
+    steps: [{ selector: '[data-crafting-workshop] [data-workshop-shelf="crafted"]', scroll: true }],
+    expectSelector: '[data-workshop-shelf="crafted"] [data-recipe-id]',
+  }),
+  playerCase({
+    ...SHARED,
     id: 'player-crafting-search-results',
     label: 'Player app — Crafting Search results from Find any recipe',
     steps: [{ selector: '[data-crafting-workshop] .workshop-search input', fill: 'Forge' }],

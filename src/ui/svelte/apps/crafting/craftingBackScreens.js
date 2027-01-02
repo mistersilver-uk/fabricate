@@ -5,6 +5,7 @@ import { focusPaneClose } from './detailPaneDismiss.js';
 const SCREEN_LABELS = Object.freeze({
   workshop: 'FABRICATE.App.Crafting.Column.Workshop',
   newly: 'FABRICATE.App.Crafting.Column.Newly',
+  crafted: 'FABRICATE.App.Crafting.Column.Crafted',
   search: 'FABRICATE.App.Crafting.Workshop.SearchResults',
   library: 'FABRICATE.App.Crafting.Column.AllRecipes',
   favourites: 'FABRICATE.App.Crafting.Column.Favourites',

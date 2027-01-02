@@ -240,6 +240,7 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     // The workshop landing page, its scope pages and cards, and the shelf that holds them.
     'src/ui/svelte/apps/crafting/ScopeScreen.svelte',
     'src/ui/svelte/apps/crafting/NewlyLearnedPage.svelte',
+    'src/ui/svelte/apps/crafting/RecentlyCraftedPage.svelte',
     'src/ui/svelte/apps/crafting/SearchResultsPage.svelte',
     'src/ui/svelte/apps/crafting/WorkshopPage.svelte',
     'src/ui/svelte/apps/crafting/RecipeCard.svelte',

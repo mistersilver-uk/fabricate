@@ -9,7 +9,7 @@
   | prop | contract |
   | --- | --- |
   | `name` | the character's name; the title uses its first word, the whole name when that word is "The", or reads "Your workshop" with none |
-  | `shelves` | `workshopShelves`' answer: `systems`, `shopping`, `favourites`, `craftable`, `almost` and `newly` |
+  | `shelves` | `workshopShelves`' answer: `systems`, `shopping`, `favourites`, `craftable`, `almost`, `crafted` and `newly` |
   | `selectedRecipeId` | the open recipe |
   | `browse` | the snippet that draws the Browse button, shown only where the column is a drawer; it sits right of the search field |
 
@@ -17,7 +17,7 @@
   - `onSearch(query)` — the first text committed in "Find any recipe"; the host opens Search results.
     A keystroke inside an input method's composition commits nothing until the composition ends.
   - `onViewAll(shelf)` — a shelf's View all, by `newly`, `shopping`, `systems`, `favourites`,
-    `craftable` or `almost`.
+    `craftable`, `almost` or `crafted`.
   - `onOpenSystem(id)` — a system card.
   - `onSelect(id)` — a recipe card.
 -->
@@ -57,7 +57,7 @@
   }
 
   // The shelves in the prototype's order.
-  const KINDS = ['newly', 'shopping', 'systems', 'favourites', 'craftable', 'almost'];
+  const KINDS = ['newly', 'shopping', 'systems', 'favourites', 'craftable', 'almost', 'crafted'];
   const TITLES = {
     newly: 'FABRICATE.App.Crafting.Workshop.Newly.Title',
     shopping: 'FABRICATE.App.Crafting.Workshop.Shopping.Title',
@@ -65,6 +65,7 @@
     favourites: 'FABRICATE.App.Crafting.Workshop.Favourites.Title',
     craftable: 'FABRICATE.App.Crafting.Workshop.Craftable.Title',
     almost: 'FABRICATE.App.Crafting.Workshop.Almost.Title',
+    crafted: 'FABRICATE.App.Crafting.Workshop.Crafted.Title',
   };
   const HINTS = {
     shopping: 'FABRICATE.App.Crafting.Workshop.Shopping.Hint',

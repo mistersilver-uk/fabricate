@@ -20,6 +20,7 @@
   import RecipeBrowser from './RecipeBrowser.svelte';
   import FavouritesPage from './FavouritesPage.svelte';
   import NewlyLearnedPage from './NewlyLearnedPage.svelte';
+  import RecentlyCraftedPage from './RecentlyCraftedPage.svelte';
   import SearchResultsPage from './SearchResultsPage.svelte';
   import WorkshopPage from './WorkshopPage.svelte';
   import CraftingColumn from './CraftingColumn.svelte';
@@ -49,7 +50,12 @@
   import { activeFilterTags, withoutFilter } from '../../../model/craftingLibraryFilters.js';
   import { scopeSummaries } from '../../../model/recipeScopeList.js';
   import { isScopeScreen, screenOrLibrary } from '../../../model/craftingScreens.js';
-  import { libraryCounts, newlyLearned, workshopShelves } from '../../../model/workshopShelves.js';
+  import {
+    libraryCounts,
+    newlyLearned,
+    recentlyCrafted,
+    workshopShelves,
+  } from '../../../model/workshopShelves.js';
   import UndoNoticeHost from './UndoNoticeHost.svelte';
 
   // `startingSelection` is the window's `show()` request; only its `recipeId` is read here.
@@ -420,6 +426,7 @@
   });
 
   const newly = $derived(newlyLearned(summaries, worldClock));
+  const crafted = $derived(recentlyCrafted(summaries, listing?.recentlyCraftedIds));
   const libraryNumbers = $derived(libraryCounts(summaries, listing?.systems));
   const shelves = $derived(
     screen === 'workshop'
@@ -428,6 +435,7 @@
           systems: listing?.systems,
           favouriteIds: store?.favouriteIds,
           shoppingIds,
+          recentlyCraftedIds: listing?.recentlyCraftedIds,
           clock: worldClock,
         })
       : null
@@ -488,6 +496,7 @@
           favouriteCount={favourited.length}
           shoppingCount={shoppingEntries.length}
           newlyCount={newly.length}
+          craftedCount={crafted.length}
           {filters}
           library={libraryNumbers}
           onLibrary={(systemId) => {
@@ -543,6 +552,19 @@
           <NewlyLearnedPage
             {store}
             held={newly}
+            {summaries}
+            selectedRecipeId={selectedSummary?.id ?? null}
+            {worldClock}
+            {systemImages}
+            {onSelect}
+            onAddToShoppingList={(id) => shoppingUndo?.add(id)}
+            onRemoveFromShoppingList={(id) => shoppingUndo?.remove(id)}
+            onToggleFavourite={(id) => favouriteUndo?.toggle(id)}
+          />
+        {:else if screen === 'crafted'}
+          <RecentlyCraftedPage
+            {store}
+            held={crafted}
             {summaries}
             selectedRecipeId={selectedSummary?.id ?? null}
             {worldClock}

@@ -36,6 +36,10 @@ const openFavourites = [
   { selector: '[data-crafting-page-link="workshop"]' },
   { selector: '[data-crafting-page-link="favourites"]' },
 ];
+const openCrafted = [
+  { selector: '[data-crafting-page-link="workshop"]' },
+  { selector: '[data-crafting-page-link="crafted"]' },
+];
 const FAVOURITED = [
   star('sm-r-horseshoe'),
   star('hb-r-stillroom'),
@@ -76,6 +80,26 @@ export const CASES = Object.freeze([
     id: 'player-crafting-empty-favourites',
     label: 'Player app — Crafting Favourites page with no favourites',
     steps: [{ selector: '.crafting-recipe-row-fav[aria-pressed="true"]' }, ...openFavourites],
+    expectSelector: '[data-crafting-scope-empty] [data-crafting-scope-browse]',
+    sourceMatches: SCOPE_SOURCES,
+  }),
+  playerCase({
+    ...SHARED,
+    id: 'player-crafting-scope-recently-crafted',
+    label: 'Player app — Crafting Recently crafted page',
+    steps: openCrafted,
+    expectSelector: '[data-crafting-scope] [data-crafting-scope-list] [data-recipe-id]',
+    sourceMatches: [...SCOPE_SOURCES, /^src\/ui\/presenters\/recentCraftsProjection\.js$/],
+  }),
+  playerCase({
+    ...SHARED,
+    id: 'player-crafting-empty-recently-crafted',
+    label: 'Player app — Crafting Recently crafted page with nothing crafted',
+    steps: [
+      { selector: '.fabricate-app-actor-bar .actor-bar-trigger' },
+      { selector: '.actor-bar-popover .manager-travel-option:has-text("Vosk")' },
+      ...openCrafted,
+    ],
     expectSelector: '[data-crafting-scope-empty] [data-crafting-scope-browse]',
     sourceMatches: SCOPE_SOURCES,
   }),

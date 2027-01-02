@@ -1910,7 +1910,7 @@ Spec reference: openspec/specs/recipe-visibility/spec.md, openspec/specs/data-mo
 
 ## Crafting Read Phases
 
-The **summary phase** is corpus-wide: `game.fabricate.listCraftingForActor()` → `CraftingListingBuilder.buildListing` answers `{ summaries, total, counts }` — one **Summary Projection** per browsable recipe, over ONE inventory snapshot built for that pass and discarded with it.
+The **summary phase** is corpus-wide: `game.fabricate.listCraftingForActor()` → `CraftingListingBuilder.buildListing` answers `{ summaries, total, counts }`, to which the facade adds `recentlyCraftedIds` — one **Summary Projection** per browsable recipe, over ONE inventory snapshot built for that pass and discarded with it.
 The **detail phase** is per-recipe: `game.fabricate.hydrateCraftingRecipe()` → `buildRecipeDetail` answers the **Player Crafting Projection** for the ONE recipe an inspector is about to render, or `null`.
 All browse state — search, the favourite/craftable/system/category filters and the A→Z sort — runs over summary rows in `craftingStore`, so the list is chosen before any exact work happens: building N summaries invokes `evaluateCraftability()` and `resolveIngredientSelection()` ZERO times (the counter-asserted invariant recorded under **Summary Projection**), opening the app hydrates only the selection (falling back to the first visible row), and the work is independent of corpus size.
 Splitting the read SPLITS THE GATE, which is the security content of this term: a recipe id is whatever a client sent, so the detail phase re-resolves the system block, the `enabled` gate and the visibility evaluation from scratch and answers nothing rather than a redacted model — and re-evaluating ONE recipe is not a second corpus-wide candidate collection.
