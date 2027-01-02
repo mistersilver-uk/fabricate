@@ -6,20 +6,14 @@ import { craftingStepHistoryEvidence } from './craftingStepHistoryEvidence.js';
 import { stringOrNull } from './gatheringEngineInternals.js';
 import { archiveRunTerms } from './iterative/iterativeStepState.js';
 import { supplyDeletionPatch } from './iterative/sessionSupply.js';
-import { findRunLocation, RunContainerManagerBase } from './runContainerStore.js';
-import {
-  observeExecutionJournal,
-  persistExecutionJournalTransition,
-  planExecutionJournal,
-} from './runExecutionJournal.js';
+import { RunContainerManagerBase } from './runContainerStore.js';
+import { persistExecutionJournalTransition, planExecutionJournal } from './runExecutionJournal.js';
 import {
   historyEvidenceFields,
   itemReceipt,
   retainUncertainReceipt,
 } from './runHistoryEvidence.js';
-import { interruptedJournals } from './runJournalReconstruction.js';
 import {
-  assertRunLifecycleMutation,
   buildNewRunLifecycleFields,
   getRunLifecycleContract,
   incrementRunRevision,
@@ -634,117 +628,10 @@ export class CraftingRunManager extends RunContainerManagerBase {
     );
   }
 
-  async reconstructVersionedExecutions({ operationId = null, orphaned = false } = {}) {
-    const normalizedOperationId = String(operationId ?? '').trim();
-    const operationScope = normalizedOperationId.length > 0;
-    if (operationScope === (orphaned === true)) {
-      throw new RunLifecycleError(
-        'Execution reconstruction requires exactly one authority recovery scope',
-        'INVALID_RECOVERY_SCOPE'
-      );
-    }
-
-    const candidates = [];
-    for (const actor of selectWritableActors(game.actors)) {
-      this.invalidateCache(actor.id);
-      const container = this._getContainer(actor);
-      const runs = [
-        ...Object.values(container.active || {}),
-        ...(Array.isArray(container.history) ? container.history : []),
-      ];
-      for (const run of runs) {
-        for (const { key, transition } of interruptedJournals(run, normalizedOperationId)) {
-          candidates.push({
-            actor,
-            runId: run.id,
-            expectedRevision: run.runRevision,
-            key,
-            transition,
-          });
-        }
-      }
-    }
-
-    const runs = [];
-    for (const candidate of candidates) {
-      const reconstructed = await this.updateExecutionJournal(
-        candidate.actor,
-        candidate.runId,
-        candidate.transition,
-        { expectedRevision: candidate.expectedRevision, journal: candidate.key }
-      );
-      if (!reconstructed) {
-        throw new RunLifecycleError(
-          'An execution disappeared during recovery reconstruction',
-          'STALE_RUN_REVISION'
-        );
-      }
-      runs.push({
-        actorUuid: candidate.actor.uuid,
-        runId: reconstructed.id,
-        status: reconstructed.status,
-        runRevision: reconstructed.runRevision,
-        journalStatus: reconstructed[candidate.key]?.status ?? null,
-      });
-    }
-
-    return {
-      success: true,
-      scope: operationScope ? 'operation' : 'orphaned',
-      operationId: operationScope ? normalizedOperationId : null,
-      inspected: candidates.length,
-      reconstructed: runs.length,
-      runs,
-    };
-  }
-
-  _locateRunPersistence(actor, runId, { activeOnly = true } = {}) {
-    this.invalidateCache(actor.id);
-    const container = cloneJson(this._getContainer(actor));
-    const location = findRunLocation(container, runId);
-    if (!location || (activeOnly && location.terminal)) return null;
-    const run = location.run;
-    const currentStep = () => {
-      const index = Number(run.currentStepIndex);
-      return Number.isSafeInteger(index) ? run.steps?.[index] : null;
-    };
-    return {
-      run,
-      now: () => this._nowWorldTime(),
-      getTimeGate: () => currentStep()?.timeGate || null,
-      touchTimeGate: () => {
-        const step = currentStep();
-        if (step) step.updatedAt = this._nowWorldTime();
-      },
-      assertMutation: (options) => this._assertRunMutation(run, options),
-      persist: async () => {
-        run.updatedAt = this._nowWorldTime();
-        await this._persist(actor, container);
-        return run;
-      },
-    };
-  }
-
-  _assertRunMutation(
-    run,
-    { allowExecutionJournal = false, executionOperationId = null, ...options } = {}
-  ) {
-    assertRunLifecycleMutation(run, options);
-    if (!run?.executionJournal) return;
-    const journal = observeExecutionJournal(run.executionJournal);
-    if (!allowExecutionJournal && journal.status === 'planned') {
-      if (executionOperationId) {
-        if (journal.operationId === String(executionOperationId)) return;
-        throw new RunLifecycleError(
-          'The execution operation does not own this run',
-          'EXECUTION_OPERATION_MISMATCH'
-        );
-      }
-      throw new RunLifecycleError(
-        'The run already has an execution in progress',
-        'EXECUTION_IN_PROGRESS'
-      );
-    }
+  /** The current step holds a crafting run's live time gate. */
+  _timeGateHolder(run) {
+    const index = Number(run.currentStepIndex);
+    return Number.isSafeInteger(index) ? run.steps?.[index] : null;
   }
 
   /** Also deletes each actor's Session Supply key for the system, alone when no run is dropped. */

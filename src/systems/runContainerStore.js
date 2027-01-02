@@ -1,10 +1,12 @@
 import { getFabricateFlag } from '../config/flags.js';
+import { cloneJson } from '../utils/scalars.js';
 
 import {
   reconcileAgainstDocument,
   compareFinishedAtNewestFirst,
   runContainerBaseline,
 } from './runContainerCoherence.js';
+import { observeExecutionJournal } from './runExecutionJournal.js';
 import {
   gmReconciliationRecord,
   historyEvidenceFields,
@@ -14,7 +16,13 @@ import {
   requireDocumentAcknowledgment,
   writeAcknowledgedRunContainer,
 } from './runHistoryEvidence.js';
-import { getRunLifecycleContract } from './runLifecycleState.js';
+import { interruptedJournals } from './runJournalReconstruction.js';
+import {
+  assertRunLifecycleMutation,
+  getRunLifecycleContract,
+  RunLifecycleError,
+} from './runLifecycleState.js';
+import { selectWritableActors } from './writableActors.js';
 
 const HISTORY_LIMIT = 50;
 
@@ -155,6 +163,11 @@ export class RunContainerManagerBase {
     throw new Error('completeRun is implemented by each run manager');
   }
 
+  /** Each subclass persists a journal transition on its own run shape: the run, or `null`. */
+  async updateExecutionJournal() {
+    throw new Error('updateExecutionJournal is implemented by each run manager');
+  }
+
   /**
    * Native Reconciliation: archive an active legacy run whose settlement holds `uncertain` as
    * `cancelled` with its `gmReconciliation`, in the one `completeRun` write, leaving settlement and
@@ -180,6 +193,135 @@ export class RunContainerManagerBase {
     return archived?.status === 'cancelled'
       ? { status: 'archived', run: archived }
       : { status: 'missing' };
+  }
+
+  /**
+   * Reconstruct the interrupted journals of this manager's version-1 runs, for exactly one
+   * authority recovery scope: an `operationId`, or `orphaned`. Legacy runs have no journal, so a
+   * container holding only legacy runs is inspected and never written.
+   */
+  async reconstructVersionedExecutions({ operationId = null, orphaned = false } = {}) {
+    const normalizedOperationId = String(operationId ?? '').trim();
+    const operationScope = normalizedOperationId.length > 0;
+    if (operationScope === (orphaned === true)) {
+      throw new RunLifecycleError(
+        'Execution reconstruction requires exactly one authority recovery scope',
+        'INVALID_RECOVERY_SCOPE'
+      );
+    }
+
+    const candidates = [];
+    // ratchet-exempt(lint): the one actor read, moved here from the crafting run manager
+    for (const actor of selectWritableActors(game.actors)) {
+      this.invalidateCache(actor.id);
+      const container = this._getContainer(actor);
+      const runs = [
+        ...Object.values(container.active || {}),
+        ...(Array.isArray(container.history) ? container.history : []),
+      ];
+      for (const run of runs) {
+        for (const { key, transition } of interruptedJournals(run, normalizedOperationId)) {
+          candidates.push({
+            actor,
+            runId: run.id,
+            expectedRevision: run.runRevision,
+            key,
+            transition,
+          });
+        }
+      }
+    }
+
+    const runs = [];
+    for (const candidate of candidates) {
+      const reconstructed = await this.updateExecutionJournal(
+        candidate.actor,
+        candidate.runId,
+        candidate.transition,
+        { expectedRevision: candidate.expectedRevision, journal: candidate.key }
+      );
+      if (!reconstructed) {
+        throw new RunLifecycleError(
+          'An execution disappeared during recovery reconstruction',
+          'STALE_RUN_REVISION'
+        );
+      }
+      runs.push({
+        actorUuid: candidate.actor.uuid,
+        runId: reconstructed.id,
+        status: reconstructed.status,
+        runRevision: reconstructed.runRevision,
+        journalStatus: reconstructed[candidate.key]?.status ?? null,
+      });
+    }
+
+    return {
+      success: true,
+      scope: operationScope ? 'operation' : 'orphaned',
+      operationId: operationScope ? normalizedOperationId : null,
+      inspected: candidates.length,
+      reconstructed: runs.length,
+      runs,
+    };
+  }
+
+  /** The record of `run` that holds its live time gate: the run itself unless a subclass says. */
+  _timeGateHolder(run) {
+    return run;
+  }
+
+  /**
+   * A fresh copy of the run `runId` names, with the guard and the one write a lifecycle helper
+   * needs; `null` when it is absent, or archived and `activeOnly`.
+   */
+  _locateRunPersistence(actor, runId, { activeOnly = true } = {}) {
+    this.invalidateCache(actor.id);
+    const container = cloneJson(this._getContainer(actor));
+    const location = findRunLocation(container, runId);
+    if (!location || (activeOnly && location.terminal)) return null;
+    const run = location.run;
+    return {
+      run,
+      now: () => this._nowWorldTime(),
+      getTimeGate: () => this._timeGateHolder(run)?.timeGate || null,
+      touchTimeGate: () => {
+        const holder = this._timeGateHolder(run);
+        if (holder) holder.updatedAt = this._nowWorldTime();
+      },
+      assertMutation: (options) => this._assertRunMutation(run, options),
+      persist: async () => {
+        run.updatedAt = this._nowWorldTime();
+        await this._persist(actor, container);
+        return run;
+      },
+    };
+  }
+
+  /**
+   * The lifecycle guard, then the execution guard: a planned journal refuses every write but its
+   * own operation's, unless `allowExecutionJournal`.
+   * @throws {RunLifecycleError}
+   */
+  _assertRunMutation(
+    run,
+    { allowExecutionJournal = false, executionOperationId = null, ...options } = {}
+  ) {
+    assertRunLifecycleMutation(run, options);
+    if (!run?.executionJournal) return;
+    const journal = observeExecutionJournal(run.executionJournal);
+    if (!allowExecutionJournal && journal.status === 'planned') {
+      if (executionOperationId) {
+        if (journal.operationId === String(executionOperationId)) return;
+        throw new RunLifecycleError(
+          'The execution operation does not own this run',
+          'EXECUTION_OPERATION_MISMATCH'
+        );
+      }
+      throw new RunLifecycleError(
+        'The run already has an execution in progress',
+        'EXECUTION_IN_PROGRESS'
+      );
+    }
   }
 
   invalidateCache(actorId = null) {
