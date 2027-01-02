@@ -50,7 +50,57 @@ const journalPick = (key) => (content) => {
 };
 const PICKS = Object.freeze({ cord: ['hemp_cord', 'beeswax'], edge: ['whetstone', 'linseed_oil'] });
 
+/** `reward-sole-choose-one` and `reward-sole-up-to`: Bend Horseshoe's only result is a pick the player makes. */
+const soleChoice = (strategy) => (content) => {
+  const { recipe } = recipeAndSystem(content, 'sm-r-horseshoe', `reward-sole-${strategy}`);
+  recipe.resultGroups[0].results = [
+    {
+      id: 'sm-r-horseshoe-sole',
+      ...(strategy === 'upTo' && { awardStrategy: 'upTo', awardCount: 2 }),
+      alternatives: [
+        { id: 'sole-ingot', componentId: 'sm-iron-ingot', quantity: 1 },
+        { id: 'sole-coal', componentId: 'sm-coal', quantity: 2 },
+        { id: 'sole-whetstone', componentId: 'sm-whetstone', quantity: 1 },
+      ],
+    },
+  ];
+};
+
+/** `routed-tier-choices`: the Runeblade's masterwork tier pays a result and a pick of one of a
+ *  bar or an All-of pair, and its standard tier is a pick of up to two and nothing else. */
+function seedRoutedTierChoices(content) {
+  const { recipe } = recipeAndSystem(content, 'rw-r-blade', 'routed-tier-choices');
+  const [masterwork, standard] = recipe.resultGroups;
+  masterwork.results.push({
+    id: 'rw-master-pick',
+    alternatives: [
+      { id: 'pick-bar', componentId: 'rw-bar', quantity: 1 },
+      {
+        id: 'pick-pair',
+        allOf: [
+          { id: 'pair-bar', componentId: 'rw-bar', quantity: 2 },
+          { id: 'pair-chalk', componentId: 'rw-chalk', quantity: 1 },
+        ],
+      },
+    ],
+  });
+  standard.results = [
+    {
+      id: 'rw-standard-pick',
+      awardStrategy: 'upTo',
+      awardCount: 2,
+      alternatives: [
+        { id: 'pick-bar', componentId: 'rw-bar', quantity: 1 },
+        { id: 'pick-chalk', componentId: 'rw-chalk', quantity: 1 },
+      ],
+    },
+  ];
+}
+
 export const ALL_OF_RESULT_ROW_STATES = Object.freeze({
+  'reward-sole-choose-one': soleChoice('anyOne'),
+  'reward-sole-up-to': soleChoice('upTo'),
+  'routed-tier-choices': seedRoutedTierChoices,
   'reward-group-all-of': seedRewardGroupAllOf,
   'reward-group-direct': journalPick('cord'),
   'reward-group-tiers': journalPick('edge'),

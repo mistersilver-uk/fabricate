@@ -260,12 +260,20 @@ function seedProgressive(content) {
   }
 }
 
+/** Smithing in teaser mode, so Fold Steel Ingot hides its ingredients and shows everything else. */
+function seedTeaserIngredients(content) {
+  const { recipe, system } = recipeAndSystem(content, 'sm-r-steel-ingot', 'teaser-ingredients');
+  system.recipeVisibility = { ...system.recipeVisibility, listMode: 'teaser' };
+  recipe.teaser = { enabled: true, revealThreshold: 100, hiddenFields: ['ingredients'] };
+}
+
 export const DISCLOSURE_RESULT_ROW_STATES = Object.freeze({
   'disclosure-details': seedDetails(1),
   'disclosure-short': seedDetails(12),
   'disclosure-hidden': seedHidden,
   'disclosure-discovered': seedHidden,
   'disclosure-progressive': seedProgressive,
+  'teaser-ingredients': seedTeaserIngredients,
 });
 
 /**

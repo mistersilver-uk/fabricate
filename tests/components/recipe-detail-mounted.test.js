@@ -713,11 +713,7 @@ describe('RecipeDetail mounted behavior', () => {
       'Flawed, Standard, Fine',
       'the collapsed row lists every contributing tier name'
     );
-    assert.equal(
-      rows[0].querySelectorAll('[data-outcome-yield]').length,
-      1,
-      'the shared result once'
-    );
+    assert.equal(rows[0].querySelectorAll('[data-io-output]').length, 1, 'the shared result once');
   });
 
   it('marks "Your roll" on the row a success outcome id was merged into', async () => {
@@ -760,7 +756,7 @@ describe('RecipeDetail mounted behavior', () => {
     assert.equal(tierSection(unknown).querySelectorAll('.fab-outcome-tier').length, 3);
   });
 
-  it('draws each result kind on the shared yield chip with its kind hook', async () => {
+  it('draws each result kind as a full row with its kind hook', async () => {
     const target = await mountTiers([
       {
         id: 't-pass',
@@ -801,24 +797,23 @@ describe('RecipeDetail mounted behavior', () => {
       },
     ]);
     const row = (kind) =>
-      tierSection(target).querySelector(`[data-outcome-yield][data-award-kind="${kind}"]`);
-    const text = (node, part) =>
-      node.querySelector(`.fab-outcome-yield-${part}`)?.textContent.trim() ?? null;
+      tierSection(target).querySelector(`[data-io-output][data-award-kind="${kind}"]`);
+    const text = (node, selector) => node.querySelector(selector)?.textContent.trim() ?? null;
+    const QTY = '.fabricate-list-row-quantity';
+    const NAME = '.crafting-io-output-name';
     const item = row('component');
-    assert.equal(text(item, 'name'), 'Iron Sword');
-    assert.equal(text(item, 'quantity'), '×2', 'an item states its count');
+    assert.equal(text(item, NAME), 'Iron Sword');
+    assert.equal(text(item, QTY), '×2', 'an item states its count');
     assert.equal(item.querySelector('img').getAttribute('src'), 'icons/sword.webp');
     const currency = row('currency');
-    assert.equal(text(currency, 'quantity'), '5 gp', 'a credit states its amount');
+    assert.equal(text(currency, QTY), '5 gp', 'a credit states its amount');
     assert.ok(currency.querySelector('.fa-coins'), 'a credit draws its glyph');
     const knowledge = row('knowledge');
-    assert.equal(text(knowledge, 'quantity'), 'Recipe knowledge');
+    assert.equal(text(knowledge, QTY), 'Recipe knowledge');
     assert.ok(knowledge.querySelector('.fa-book-open'), 'a recipe draws its glyph');
     const group = row('group');
-    assert.equal(text(group, 'name'), 'Choose one');
-    assert.equal(text(group, 'detail'), 'Ruby · Opal', 'a choice group lists its members');
-    assert.equal(text(group, 'quantity'), null, 'and states no count of its own');
-    assert.ok(group.querySelector('.fa-layer-group'));
+    assert.ok(group.querySelector('.fab-well'), 'a choice group is a well over its members');
+    assert.equal(group.querySelectorAll('.fabricate-list-row').length, 2, 'a row per member');
   });
 
   it('shows the check formula resolved against the selected actor', async () => {
@@ -890,7 +885,7 @@ describe('RecipeDetail mounted behavior', () => {
     assert.ok(!target.querySelector('.is-formula-error'), 'no card tint marks the error');
   });
 
-  it('renders only the teaser header for a redaction-redacted recipe — no ingredient/result detail', async () => {
+  it('renders only the teaser header and one undiscovered tile for a recipe hiding every field', async () => {
     const teaser = recipe({
       redaction: { redacted: true, hiddenFields: ['ingredients', 'results', 'description'] },
       browseStatus: 'discovery',
@@ -908,16 +903,21 @@ describe('RecipeDetail mounted behavior', () => {
       rollResult: null,
     });
 
-    assert.ok(target.querySelector('[data-recipe-teaser]'), 'teaser hint rendered');
-    // A teaser offers no action and states no shortfall.
-    assert.ok(!target.querySelector('[data-recipe-actions]'), 'no action row on a teaser');
+    assert.ok(target.querySelector('[data-recipe-undiscovered-note]'), 'callout rendered');
+    // A teaser offers Favourite only and states no shortfall.
+    assert.ok(!target.querySelector('[data-recipe-add-to-list]'), 'no Add on a teaser');
     assert.ok(!target.querySelector('[data-recipe-duration]'), 'and no time leaks');
-    // None of the body detail (sections, IO, outcome tiers, craft button) leaks.
+    // None of the body detail (results, tools, outcome tiers, craft button) leaks.
     assert.ok(
-      target.querySelector('[data-recipe-section]') === null,
-      'no detail sections rendered'
+      target.querySelector('[data-io-group="outputs"], [data-io-group="tools"]') === null,
+      'no result or tool rows rendered'
     );
-    assert.ok(target.querySelector('[data-io-group]') === null, 'no IO rows rendered');
+    assert.equal(
+      target.querySelectorAll('[data-io-group]').length,
+      1,
+      'the undiscovered requirements card is the only group'
+    );
+    assert.ok(target.querySelector('[data-requirement-undiscovered]'), 'and it is the tile');
     assert.ok(
       target.querySelector('[data-recipe-section="outcome-tiers"]') === null,
       'no outcome tiers rendered'

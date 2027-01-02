@@ -1,43 +1,21 @@
 <!-- Svelte 5 runes mode -->
 <!--
-  OutcomeTierTable adapts a routed-by-check recipe's tiers onto the shared `OutcomeLadder`: one row
-  per distinct result, its merged tier names joined and each award a yield chip. The builder collapses
-  tiers that award the same, so a row's `ids` may hold several, and `reachedId`, a successful
-  roll's recorded outcome, marks the row it was merged into. Crafting tiers carry no band.
+  OutcomeTierTable adapts a routed-by-check recipe's tiers onto the shared `OutcomeLadder`, in an
+  Outcomes card: one coloured header per distinct result, its merged tier names joined, over the
+  results as full rows.
+  The builder collapses tiers that award the same, so a row's `ids` may hold several, and
+  `reachedId`, a successful roll's recorded outcome, marks the row it was merged into.
+  Crafting tiers carry no band.
+  A list that is `null` draws nothing, the caller having none to show; an empty list says so.
 -->
 <script>
   import { localize } from '../../../util/foundryBridge.js';
-  import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
-  import Kicker from '../../../components/Kicker.svelte';
   import EmptyState from '../../../components/EmptyState.svelte';
   import OutcomeLadder from '../../../components/OutcomeLadder.svelte';
-  import { detailsOpener, getItemDetailsHost, resultSource } from '../itemDetailsContext.js';
+  import IoSection from './IoSection.svelte';
+  import ResultItem from './ResultItem.svelte';
 
   let { tiers = [], reachedId = null } = $props();
-
-  const host = getItemDetailsHost();
-
-  /** One award as a chip: an item's count, a reward's own amount, a choice group's members. */
-  function awardRow(item, tierName) {
-    const group = item?.kind === 'group';
-    const quantity = group ? null : (item?.amountText ?? `×${item?.qty ?? 1}`);
-    const opener = detailsOpener(host, item?.detailsKey, {
-      name: item?.name ?? '',
-      state: quantity ?? '',
-      source: () => resultSource({ tier: tierName, amount: quantity ?? '' }),
-    });
-    return {
-      name: item?.name,
-      id: item?.detailsKey || '',
-      ...resolveCraftingArt(item?.img, item?.glyph),
-      quantity,
-      detail: group ? (item.members ?? []).map((member) => member.name).join(' · ') : '',
-      props: { 'data-award-kind': item?.kind ?? 'component' },
-      openLabel: opener?.label ?? '',
-      openKey: opener ? item.detailsKey : '',
-      open: opener?.open,
-    };
-  }
 
   /** Keys each yield by its entry, so an unveiled yield keeps focus; a repeat takes its position. */
   function uniqueIds(yields) {
@@ -49,43 +27,54 @@
     });
   }
 
+  function yieldOf(item, tierName, only) {
+    return { id: item?.detailsKey || '', name: item?.name, result: item, tier: tierName, only };
+  }
+
   const rows = $derived(
-    (Array.isArray(tiers) ? tiers : []).map((tier) => ({
-      id: tier.id,
-      ids: tier.ids,
-      name: (tier.names ?? []).join(', '),
-      fail: !tier.success,
-      props: { 'data-tier-success': tier.success ? 'true' : 'false' },
-      yields: uniqueIds(
-        (tier.awardedResults ?? []).map((item) => awardRow(item, (tier.names ?? []).join(', ')))
-      ),
-    }))
+    (Array.isArray(tiers) ? tiers : []).map((tier) => {
+      const name = (tier.names ?? []).join(', ');
+      const awards = tier.awardedResults ?? [];
+      return {
+        id: tier.id,
+        ids: tier.ids,
+        name,
+        fail: !tier.success,
+        props: { 'data-tier-success': tier.success ? 'true' : 'false' },
+        yields: uniqueIds(awards.map((item) => yieldOf(item, name, awards.length === 1))),
+      };
+    })
   );
 </script>
 
-<section class="crafting-tiers" data-recipe-section="outcome-tiers">
-  <Kicker as="p">
-    {localize('FABRICATE.App.Crafting.Detail.OutcomesTitle')}
-  </Kicker>
-  {#if rows.length > 0}
-    <OutcomeLadder
-      tiers={rows}
-      emptyTierText={localize('FABRICATE.App.Crafting.Detail.TierNoAward')}
-      {reachedId}
-      onYield={(item) => item.open?.()}
-      reachedLabel={localize('FABRICATE.App.Crafting.Detail.YourRoll')}
-      successLabel={localize('FABRICATE.Check.Evidence.Success')}
-      failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
-    />
-  {:else}
-    <EmptyState note hint={localize('FABRICATE.App.Crafting.Detail.NoOutcomes')} />
-  {/if}
-</section>
+{#snippet yieldRow(item)}
+  <ResultItem
+    item={item.result}
+    tier={item.tier}
+    solo={item.only && item.result?.kind === 'group' && item.result?.chooser === 'playerChooses'}
+    titled
+  />
+{/snippet}
 
-<style>
-  .crafting-tiers {
-    display: flex;
-    flex-direction: column;
-    gap: var(--fab-space-chip);
-  }
-</style>
+{#if tiers !== null}
+  <IoSection
+    label={localize('FABRICATE.App.Crafting.Detail.OutcomesTitle')}
+    hint={localize('FABRICATE.App.Crafting.Detail.OutcomesHint')}
+    section="outcome-tiers"
+  >
+    {#if rows.length > 0}
+      <OutcomeLadder
+        tiers={rows}
+        emptyTierText={localize('FABRICATE.App.Crafting.Detail.TierNoAward')}
+        {reachedId}
+        {yieldRow}
+        stacked
+        reachedLabel={localize('FABRICATE.App.Crafting.Detail.YourRoll')}
+        successLabel={localize('FABRICATE.Check.Evidence.Success')}
+        failureLabel={localize('FABRICATE.Check.Evidence.Failure')}
+      />
+    {:else}
+      <EmptyState note hint={localize('FABRICATE.App.Crafting.Detail.NoOutcomes')} />
+    {/if}
+  </IoSection>
+{/if}

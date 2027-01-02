@@ -162,7 +162,7 @@ describe('RecipeBrowser mounted behavior', () => {
     });
   }
 
-  it('shows a redacted row the teaser status alone, with no controls or New mark', async () => {
+  it('shows a redacted row the teaser status, with only a favourite star and no New mark', async () => {
     const target = await harness.mount({
       recipes: [
         recipe({
@@ -181,7 +181,8 @@ describe('RecipeBrowser mounted behavior', () => {
     const chip = row.querySelector('[data-crafting-status]');
     assert.equal(chip.getAttribute('data-status-kind'), 'redacted');
     assert.equal(chip.textContent.trim(), 'FABRICATE.App.Crafting.RequirementGap.CheckWithGm');
-    assert.ok(row.querySelector('.crafting-recipe-row-add, .crafting-recipe-row-fav') === null);
+    assert.ok(row.querySelector('.crafting-recipe-row-add') === null);
+    assert.ok(row.querySelector('.crafting-recipe-row-fav') !== null);
     assert.ok(row.querySelector('[data-recipe-new]') === null);
     assert.ok(!row.innerHTML.includes('Secret Anvil'));
   });
@@ -437,7 +438,7 @@ describe('RecipeBrowser mounted behavior', () => {
     assert.deepEqual(selected, ['r2'], 'the button opens the recipe');
   });
 
-  it('gives a redacted row its button alone, and an unredacted row its favourite and cart', async () => {
+  it('gives a redacted row its button and favourite, and an unredacted row its cart too', async () => {
     const target = await harness.mount({
       recipes: [
         recipe({ id: 'r1', name: 'Healing Potion' }),
@@ -455,7 +456,11 @@ describe('RecipeBrowser mounted behavior', () => {
       ['crafting-recipe-row-main', 'crafting-recipe-row-add', 'crafting-recipe-row-fav'],
       'three Tab stops on an unredacted row'
     );
-    assert.deepEqual(stops('r2'), ['crafting-recipe-row-main'], 'one on a redacted row');
+    assert.deepEqual(
+      stops('r2'),
+      ['crafting-recipe-row-main', 'crafting-recipe-row-fav'],
+      'no cart on a redacted row'
+    );
   });
 
   it('hides the system dropdown when no systems are supplied', async () => {

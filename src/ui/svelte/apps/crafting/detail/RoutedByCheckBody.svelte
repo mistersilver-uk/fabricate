@@ -1,8 +1,8 @@
 <!-- Svelte 5 runes mode -->
 <!--
   RoutedByCheckBody renders a routed-by-check recipe: the (mandatory) crafting
-  check decides which outcome tier is awarded, so the body pairs the inputs IO
-  table with the per-tier OutcomeTierTable instead of a single fixed output list.
+  check decides which outcome tier is awarded, so the body leads with the per-tier
+  OutcomeTierTable, then the inputs IO table, instead of a single fixed output list.
   Shared composition (set selector, check card, roll box, craft button) lives in
   RecipeBodyShell.
 -->
@@ -32,8 +32,8 @@
 <div data-recipe-mode="routedByCheck">
   <RecipeBodyShell {recipe} {selectedSetId} {onChoose}>
     {#snippet results()}
+      <OutcomeTierTable tiers={recipe?.outcomeTiers} {reachedId} />
       <IoTable {craftability} result={null} {onChooseOption} {...rail} />
-      <OutcomeTierTable tiers={recipe?.outcomeTiers ?? []} {reachedId} />
     {/snippet}
   </RecipeBodyShell>
 </div>

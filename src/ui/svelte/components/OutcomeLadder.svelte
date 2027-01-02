@@ -9,7 +9,7 @@
   `resolveCraftingArt` finds art, else its 9px glyph; a long name wraps and is never cut. Each tier, its band, its pill and each yield
   take per-item `props`; the root takes `class` and a rest spread. A caller may pass `yieldRow(item)`
   to draw each yield as its own row, as the recipe Preview's ListRow cards, in place of the chip; the
-  yields then lay out as short cards in a column grid. A caller may pass `onYield(item, event)`: a
+  yields then lay out as short cards in a column grid, or with `stacked` as one row each. A caller may pass `onYield(item, event)`: a
   yield that also carries an `openLabel`, its already-localized accessible name, is drawn as a
   `DetailsButton` inside its chip and calls it on a press; any other yield stays plain.
 -->
@@ -31,11 +31,13 @@
     successLabel = '',
     failureLabel = '',
     yieldRow = undefined,
+    stacked = false,
     onYield = undefined,
     class: extraClass = '',
     ...rest
   } = $props();
 
+  const uid = $props.id();
   const tierIds = (tier) => (Array.isArray(tier.ids) && tier.ids.length > 0 ? tier.ids : [tier.id]);
   const reachedIndex = $derived(
     reachedId == null ? -1 : tiers.findIndex((tier) => tierIds(tier).includes(reachedId))
@@ -79,6 +81,7 @@
         class:is-reached={isReached}
         data-outcome-tier={tier.id || index}
         data-outcome-rolled={isReached ? 'true' : undefined}
+        aria-labelledby="{uid}-tier-{index}"
       >
         <header class="fab-outcome-tier-heading">
           <i
@@ -89,7 +92,7 @@
             aria-hidden="true"
           ></i>
           {#if status}<span class="visually-hidden" data-outcome-status>{status}</span>{/if}
-          <span class="fab-outcome-tier-name">{tier.name}</span>
+          <span class="fab-outcome-tier-name" id="{uid}-tier-{index}">{tier.name}</span>
           {#if isReached}
             <!-- ratchet-exempt(design-system): per-item props carry the caller's data-* hook onto the pill -->
             <Chip
@@ -110,39 +113,46 @@
           {/if}
         </header>
         {#if !tier.bare || (tier.yields?.length ?? 0) > 0}
-          <div class="fab-outcome-yields" class:is-rows={Boolean(yieldRow)}>
+          <ul
+            class="fab-outcome-yields"
+            class:is-rows={Boolean(yieldRow)}
+            class:is-stacked={Boolean(yieldRow) && stacked}
+          >
             {#each tier.yields ?? [] as item, itemIndex (item.id || `${item.name}-${itemIndex}`)}
               {@const mark = markOf(item)}
               {#if yieldRow}
-                {@render yieldRow(item)}
+                <li class="fab-outcome-yield-item">{@render yieldRow(item)}</li>
               {:else}
-                <span
-                  {...item.props}
-                  class="fab-outcome-yield"
-                  class:is-group={Boolean(item.detail)}
-                  data-outcome-yield
-                >
-                  {#if onYield && item.openLabel}
-                    <DetailsButton
-                      stretch
-                      label={item.openLabel}
-                      onclick={(event) => onYield(item, event)}
-                      data-details-key={item.openKey || undefined}
-                    >
+                <li class="fab-outcome-yield-item">
+                  <span
+                    {...item.props}
+                    class="fab-outcome-yield"
+                    class:is-group={Boolean(item.detail)}
+                    data-outcome-yield
+                  >
+                    {#if onYield && item.openLabel}
+                      <DetailsButton
+                        stretch
+                        label={item.openLabel}
+                        onclick={(event) => onYield(item, event)}
+                        data-details-key={item.openKey || undefined}
+                      >
+                        {@render yieldFace(item, mark)}
+                      </DetailsButton>
+                    {:else}
                       {@render yieldFace(item, mark)}
-                    </DetailsButton>
-                  {:else}
-                    {@render yieldFace(item, mark)}
-                  {/if}
-                  {#if item.detail}<span class="fab-outcome-yield-detail">{item.detail}</span>{/if}
-                </span>
+                    {/if}
+                    {#if item.detail}<span class="fab-outcome-yield-detail">{item.detail}</span
+                      >{/if}
+                  </span>
+                </li>
               {/if}
             {:else}
-              <span class="fab-outcome-empty" data-outcome-empty
-                >{tier.emptyText || emptyTierText}</span
-              >
+              <li class="fab-outcome-empty" data-outcome-empty>
+                {tier.emptyText || emptyTierText}
+              </li>
             {/each}
-          </div>
+          </ul>
         {/if}
       </article>
     {/each}
@@ -169,7 +179,7 @@
   }
 
   .fab-outcome-empty {
-    color: var(--fab-text-muted);
+    color: var(--fab-text-secondary);
     font-size: 10px;
   }
 
@@ -231,6 +241,8 @@
   }
 
   .fab-outcome-yields {
+    margin: 0;
+    list-style: none;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
@@ -243,6 +255,20 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
     min-width: 0;
+  }
+
+  /* Stacked, each row takes the tier's full width, a space apart. */
+  .fab-outcome-yields.is-stacked {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: var(--fab-space-2);
+  }
+
+  .fab-outcome-yield-item {
+    min-width: 0;
+    max-width: 100%;
   }
 
   /* A group's members wrap at whitespace, so the chip grows rather than hiding an offered reward; an

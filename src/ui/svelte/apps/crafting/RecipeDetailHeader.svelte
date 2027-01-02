@@ -4,8 +4,9 @@
   it takes as `children`. The identity row stays in view: the pane's one Craft primary and its chips
   (where the recipe is filed, its time and its status). The rest scrolls with the body: the flavor text, the Favourite and Add to shopping list actions, and the blocking-reasons callout
   (when the recipe is not craftable), which names a shortfall and offers Add to shopping list in
-  place of the action row's. For a redaction teaser it shows only the generic identity + a
-  discovery hint — never any ingredient/result detail, action or shortfall.
+  place of the action row's.
+  For a redaction teaser it shows the generic identity, the Favourite action, and a callout when its
+  ingredients are hidden, or the discovery hint when they are not, never another action or a shortfall; the body beneath draws the sections the teaser shows.
 
   Props: `recipe`, `authorityRefusal` (the localized refusal, or `''`), `canCraft` (the live
   craftability: `true`, `false`, or `null` when nothing evaluated it), `craftability` (the live
@@ -28,6 +29,7 @@
   import { withRollPromptOrigin } from '../../util/rollPromptOrigin.js';
   import { statusChipTone } from '../../util/statusChipTone.js';
   import Button from '../../components/Button.svelte';
+  import Callout from '../../components/Callout.svelte';
   import Chip from '../../components/Chip.svelte';
   import Notice from '../../components/Notice.svelte';
   import {
@@ -88,6 +90,9 @@
   );
   const flavor = $derived(String(recipe?.flavor ?? ''));
   const redacted = $derived(recipe?.redaction?.redacted === true);
+  const ingredientsHidden = $derived(
+    redacted && (recipe?.redaction?.hiddenFields ?? []).includes('ingredients')
+  );
   // The listing bakes its status once, while the player's own choices re-evaluate craftability, so
   // a baked "available" yields to the live reading: `false` reads as missing materials, and
   // `null` claims nothing, neither readiness nor a shortfall.
@@ -278,7 +283,7 @@
       {/if}
     {/snippet}
   </PlayerDetailHeader>
-  {#if redacted}
+  {#if redacted && !ingredientsHidden}
     <p class="crafting-detail-teaser" data-recipe-teaser>
       <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
       {localize('FABRICATE.App.Crafting.Blocking.Discovery')}
@@ -286,39 +291,48 @@
   {/if}
 </header>
 
-{#if !redacted}
-  <div class="crafting-detail-body" data-crafting-detail-scroll>
-    {#if flavor}
-      <p class="crafting-detail-flavor">{flavor}</p>
-    {/if}
+<div class="crafting-detail-body" data-crafting-detail-scroll>
+  {#if flavor}
+    <p class="crafting-detail-flavor">{flavor}</p>
+  {/if}
 
-    <div class="crafting-detail-actions" data-recipe-actions>
+  <div class="crafting-detail-actions" data-recipe-actions>
+    <Button
+      size="28"
+      icon="fas fa-star"
+      pressed={favourite}
+      unavailable={favouriteLocked}
+      description={favouriteLocked
+        ? localize('FABRICATE.App.Crafting.Browser.FavouriteNotOwner')
+        : ''}
+      data-recipe-favourite=""
+      onclick={() => onToggleFavourite?.(id)}
+    >
+      {localize('FABRICATE.App.Crafting.Detail.Favourite')}
+    </Button>
+    {#if !redacted && !shortfall && onAddToShoppingList}
       <Button
         size="28"
-        icon="fas fa-star"
-        pressed={favourite}
-        unavailable={favouriteLocked}
-        description={favouriteLocked
-          ? localize('FABRICATE.App.Crafting.Browser.FavouriteNotOwner')
-          : ''}
-        data-recipe-favourite=""
-        onclick={() => onToggleFavourite?.(id)}
+        icon={shop.icon}
+        data-recipe-add-to-list=""
+        data-recipe-on-list={String(inShoppingList)}
+        onclick={shop.onClick}
       >
-        {localize('FABRICATE.App.Crafting.Detail.Favourite')}
+        {shop.label}
       </Button>
-      {#if !shortfall && onAddToShoppingList}
-        <Button
-          size="28"
-          icon={shop.icon}
-          data-recipe-add-to-list=""
-          data-recipe-on-list={String(inShoppingList)}
-          onclick={shop.onClick}
-        >
-          {shop.label}
-        </Button>
-      {/if}
-    </div>
+    {/if}
+  </div>
 
+  {#if redacted}
+    {#if ingredientsHidden}
+      <Callout
+        tone="info"
+        title={localize('FABRICATE.App.Crafting.Slots.NotDiscoveredTitle')}
+        text={localize('FABRICATE.App.Crafting.Slots.NotDiscoveredNote')}
+        data-recipe-undiscovered-note=""
+      />
+    {/if}
+  {:else}
     {#if calloutReasons.length > 0}
       <!-- The shared `Notice`, non-blocking. This well is a `role="status"` region, and `Notice`
            is the only primitive that can carry it: `Callout` emits `role="note"` or nothing and
@@ -343,9 +357,9 @@
         data-recipe-authority-blocked={refusal ? 'true' : undefined}
       />
     {/if}
-    {@render children?.()}
-  </div>
-{/if}
+  {/if}
+  {@render children?.()}
+</div>
 
 <style>
   .crafting-detail-header {

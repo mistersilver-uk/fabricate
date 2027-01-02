@@ -985,6 +985,9 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/crafting/detail/IoTable.svelte',
   // Its sections, each a card with its heading inside, and the legacy essence table.
   'src/ui/svelte/apps/crafting/detail/IoSection.svelte',
+  'src/ui/svelte/apps/crafting/detail/AllOfGroup.svelte',
+  'src/ui/svelte/apps/crafting/detail/ResultItem.svelte',
+  'src/ui/svelte/apps/crafting/detail/UndiscoveredRequirements.svelte',
   'src/ui/svelte/apps/crafting/detail/IoToolsSection.svelte',
   'src/ui/svelte/apps/crafting/detail/IoOutputsSection.svelte',
   'src/ui/svelte/components/DataTable.svelte',

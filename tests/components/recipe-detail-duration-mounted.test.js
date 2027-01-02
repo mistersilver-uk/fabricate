@@ -83,7 +83,8 @@ describe('RecipeDetail craft duration (mounted)', () => {
       craftability: null,
     });
 
-    assert.ok(target.querySelector('[data-recipe-teaser]'), 'teaser hint rendered');
+    assert.ok(target.querySelector('[data-recipe-undiscovered-note]'), 'callout rendered');
+    assert.ok(!target.querySelector('[data-recipe-teaser]'), 'and no second hint');
     assert.ok(
       target.querySelector('[data-recipe-duration]') === null,
       'no duration chip leaks on a discovery teaser'

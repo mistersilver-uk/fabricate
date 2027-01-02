@@ -1,8 +1,10 @@
 <!-- Svelte 5 runes mode -->
 <!--
   The recipe detail's "What you get" section: each result as a full row with its art, name and
-  amount, opening the item's details when the recipe holds an entry for it. A choice group is a
-  labelled well over its alternatives, and an all-of whose parts open is drawn as those parts.
+  amount, opening the item's details when the recipe holds an entry for it.
+  A choice group is a labelled well over its alternatives.
+  A group the player chooses from that is the only result asks its question in the heading, and
+  draws its alternatives with no well of its own.
 
   Props:
   | prop | values | default | contract |
@@ -11,66 +13,32 @@
   | `nested` | boolean | `false` | True inside a step's card. |
 -->
 <script>
-  import ListRow from '../../../components/ListRow.svelte';
-  import Well from '../../../components/Well.svelte';
-  import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
   import { localize } from '../../../util/foundryBridge.js';
-  import { detailsOpener, getItemDetailsHost, resultSource } from '../itemDetailsContext.js';
-  import AwardPill from './AwardPill.svelte';
   import IoSection from './IoSection.svelte';
+  import ResultItem from './ResultItem.svelte';
 
   let { outputs = [], nested = false } = $props();
 
-  const host = getItemDetailsHost();
-  const amountOf = (item) => item.amountText ?? `×${item.qty ?? 1}`;
-
-  // An All-of whose parts open is drawn as those parts, so each part is its own openable row.
-  const openableParts = (item) =>
-    item.kind === 'allOf' && (item.parts ?? []).some((part) => host?.has(part.detailsKey));
-
-  const opener = (item) =>
-    detailsOpener(host, item.detailsKey, {
-      name: item.name,
-      state: amountOf(item),
-      source: () => resultSource({ choice: false, amount: amountOf(item), noCheck: host?.noCheck }),
-    });
+  const sole = $derived(
+    outputs.length === 1 && outputs[0].kind === 'group' && outputs[0].chooser === 'playerChooses'
+      ? outputs[0]
+      : null
+  );
+  const label = $derived(
+    sole?.strategy === 'upTo'
+      ? localize('FABRICATE.App.Crafting.Io.OutputChooseUpTo', { count: sole.count })
+      : localize(
+          sole ? 'FABRICATE.App.Crafting.Io.OutputChooseOne' : 'FABRICATE.App.Crafting.Io.Output'
+        )
+  );
 </script>
 
 {#if outputs.length > 0}
-  <IoSection label={localize('FABRICATE.App.Crafting.Io.Output')} {nested} group="outputs">
+  <IoSection {label} {nested} group="outputs">
     <ul class="crafting-io-outputs">
       {#each outputs as item, index (item.detailsKey || `${item.name}-${index}`)}
-        <li data-io-output={item.kind ?? 'component'}>
-          {#if item.kind === 'group'}
-            <!-- A choice group: who chooses and how many, over its alternatives. -->
-            <Well label={item.name}>
-              <ul class="crafting-io-outputs is-members">
-                {#each item.members as member, memberIndex (member.detailsKey || member.name + memberIndex)}
-                  <AwardPill item={member} variant="output" choice />
-                {/each}
-              </ul>
-            </Well>
-          {:else if openableParts(item)}
-            <ul class="crafting-io-outputs is-members">
-              {#each item.parts as part, partIndex (part.detailsKey || part.name + partIndex)}
-                <AwardPill item={part} variant="output" />
-              {/each}
-            </ul>
-          {:else}
-            {@const open = opener(item)}
-            {@const mark = resolveCraftingArt(item.img, item.glyph)}
-            <ListRow
-              name={item.name}
-              art={mark.art}
-              icon={mark.icon}
-              markSize={30}
-              quantity={amountOf(item)}
-              onOpen={open?.open ?? null}
-              ariaLabel={open?.label ?? ''}
-              openProps={{ 'data-details-key': open ? item.detailsKey : undefined }}
-              nameClass="crafting-io-output-name"
-            />
-          {/if}
+        <li>
+          <ResultItem {item} solo={item === sole} />
         </li>
       {/each}
     </ul>
@@ -84,12 +52,6 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: var(--fab-space-chip);
-  }
-
-  .crafting-io-outputs.is-members {
-    flex-direction: row;
-    flex-wrap: wrap;
     gap: var(--fab-space-2);
   }
 </style>

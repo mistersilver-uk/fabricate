@@ -56,6 +56,10 @@ const ALLOWLIST = Object.freeze({
   'src/ui/svelte/apps/crafting/ScopeScreen.svelte': { '<script': 1 },
   'src/ui/svelte/apps/crafting/RecipeGroupList.svelte': { '<script': 1 },
   'src/ui/svelte/apps/crafting/RecipeArrangePanel.svelte': { '<script': 1 },
+  'src/ui/svelte/apps/crafting/detail/AllOfGroup.svelte': {
+    '<script': 1,
+    '<Well': 1,
+  },
   'src/ui/svelte/apps/crafting/detail/AwardPill.svelte': {
     '<script': 1,
     '<Medallion': 1,
@@ -73,6 +77,9 @@ const ALLOWLIST = Object.freeze({
     '<script': 1,
   },
   'src/ui/svelte/apps/crafting/detail/ProgressiveStageRow.svelte': {
+    '<script': 1,
+  },
+  'src/ui/svelte/apps/crafting/detail/ResultItem.svelte': {
     '<script': 1,
   },
   'src/ui/svelte/apps/gathering/EnvironmentCard.svelte': {

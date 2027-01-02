@@ -18,21 +18,18 @@
   import Chip from '../../../components/Chip.svelte';
   import ListRow from '../../../components/ListRow.svelte';
   import Well from '../../../components/Well.svelte';
-  import { ALL_OF_GLYPH, joinAllOfNames } from '../../../../presenters/allOfJoin.js';
+  import { joinAllOfNames } from '../../../../presenters/allOfJoin.js';
   import { resolveCraftingArt } from '../../../util/craftingArtResolution.js';
   import { localize } from '../../../util/foundryBridge.js';
   import { statusChipTone } from '../../../util/statusChipTone.js';
-  import {
-    TOOL_ALL_OF_KEY,
-    TOOL_ANY_ONE_OF_KEY,
-    toolAlternativeChip,
-  } from '../../../util/toolAlternativeChip.js';
+  import { TOOL_ANY_ONE_OF_KEY, toolAlternativeChip } from '../../../util/toolAlternativeChip.js';
   import {
     detailsOpener,
     getItemDetailsHost,
     toolDetailsKey,
     toolSource,
   } from '../itemDetailsContext.js';
+  import AllOfGroup from './AllOfGroup.svelte';
   import IoSection from './IoSection.svelte';
 
   let { tools = [], stepId = '', nested = false } = $props();
@@ -105,17 +102,12 @@
 {/snippet}
 
 {#snippet pair(option)}
-  <Well
-    role="group"
-    aria-label={setName(option)}
+  <AllOfGroup
+    label={setName(option)}
     data-io-tool-pair=""
     data-io-held={option.available ? 'true' : 'false'}
   >
-    <div class="crafting-io-pair-head">
-      <i class={ALL_OF_GLYPH} aria-hidden="true"></i>
-      <span>{localize(TOOL_ALL_OF_KEY)}</span>
-      <span class="crafting-io-pair-state">{@render heldChip(option)}</span>
-    </div>
+    {#snippet trailing()}{@render heldChip(option)}{/snippet}
     <ul class="crafting-io-tool-list">
       {#each option.members as member, memberIndex (`${member.name}-${memberIndex}`)}
         <li data-io-tool-member="" data-io-held={member.available ? 'true' : 'false'}>
@@ -123,7 +115,7 @@
         </li>
       {/each}
     </ul>
-  </Well>
+  </AllOfGroup>
 {/snippet}
 
 {#snippet options(tool)}
@@ -192,22 +184,5 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-chip);
-  }
-
-  .crafting-io-pair-head {
-    display: flex;
-    align-items: center;
-    gap: var(--fab-space-2);
-    margin-bottom: var(--fab-space-2);
-    font-size: 11px;
-    color: var(--fab-text-secondary);
-  }
-
-  .crafting-io-pair-head > i {
-    font-size: 10px;
-  }
-
-  .crafting-io-pair-state {
-    margin-inline-start: auto;
   }
 </style>

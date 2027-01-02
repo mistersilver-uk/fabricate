@@ -10,7 +10,7 @@
   Every row keeps the neutral tone: the status is a glyph with plain toned text, never a wash.
   `craftingRowStatus` chooses the tone and glyph from the recipe's kind of shortfall, and the
   words always say it too, so colour is never the only signal. A redacted row states only that it
-  is for the GM to say, and draws neither controls nor a New mark.
+  is for the GM to say, and draws no New mark and no shopping-list button, only the favourite star.
 
   The filing reads "Parent › Child" beside its crafting system's glyph. A recipe in the general
   category, or with none, is filed under its crafting system's name, so a row is never unfiled.
@@ -220,13 +220,16 @@
         />
       </span>
     {/if}
-    <IconButton
-      class="crafting-recipe-row-add"
-      icon={inShoppingList ? 'fas fa-cart-shopping' : 'fas fa-cart-plus'}
-      ariaLabel={addLabel}
-      pressed={inShoppingList}
-      onclick={() => (inShoppingList ? onRemoveFromShoppingList?.(id) : onAddToShoppingList?.(id))}
-    />
+    {#if !redacted}
+      <IconButton
+        class="crafting-recipe-row-add"
+        icon={inShoppingList ? 'fas fa-cart-shopping' : 'fas fa-cart-plus'}
+        ariaLabel={addLabel}
+        pressed={inShoppingList}
+        onclick={() =>
+          inShoppingList ? onRemoveFromShoppingList?.(id) : onAddToShoppingList?.(id)}
+      />
+    {/if}
     <IconButton
       class="crafting-recipe-row-fav"
       icon={favourite ? 'fas fa-star' : 'far fa-star'}
@@ -255,7 +258,7 @@
   leading={thumb}
   badges={isNew ? badges : null}
   {meta}
-  trailing={redacted ? undefined : actions}
+  trailing={actions}
 />
 
 <style>

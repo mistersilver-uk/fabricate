@@ -10,6 +10,7 @@
 <script>
   import IngredientSetSelector from './IngredientSetSelector.svelte';
   import CraftingCheckCard from './CraftingCheckCard.svelte';
+  import UndiscoveredRequirements from './UndiscoveredRequirements.svelte';
 
   let {
     recipe = null,
@@ -21,13 +22,23 @@
 
   const sets = $derived(Array.isArray(recipe?.ingredientSets) ? recipe.ingredientSets : []);
   const check = $derived(recipe?.check ?? null);
+  // A teaser withholds the reading the set selector states, and hidden ingredients draw one tile.
+  const redacted = $derived(recipe?.redaction?.redacted === true);
+  const ingredientsHidden = $derived(
+    redacted && (recipe?.redaction?.hiddenFields ?? []).includes('ingredients')
+  );
 </script>
 
 <div class="crafting-body" data-crafting-body>
   <CraftingCheckCard {check} />
-  <IngredientSetSelector {sets} {selectedSetId} {onChoose} hint={selectorHint} />
+  {#if !redacted}
+    <IngredientSetSelector {sets} {selectedSetId} {onChoose} hint={selectorHint} />
+  {/if}
   {#if results}
     {@render results()}
+  {/if}
+  {#if ingredientsHidden}
+    <UndiscoveredRequirements />
   {/if}
 </div>
 
