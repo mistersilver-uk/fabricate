@@ -2,8 +2,7 @@
  * GA150 and GA151: a timed attempt whose required Tool is deleted from the library while it waits
  * (#3887). Scrape Ridge Moss costs 4 stamina, takes an hour and needs the row's Pick, which the
  * actor holds. The player starts it; the GM deletes the Pick, passes the hour and sends the command
- * the Journal's Finish sends: whichever of world time and Finish reaches the run first closes it,
- * as both close it the same way. After a reload the player's Journal lists it once, closed by Fabricate, with the
+ * the Journal's Finish sends; the run is finished by hand, so world time leaves it to that. After a reload the player's Journal lists it once, closed by Fabricate, with the
  * stamina its start spent, and the pool is still 4 lower. GA151 does the same in a hidden place
  * over the one task, where the player's own start is stored blind, which a GM's would not be: both
  * Journals list the generic entry, with no Spent row. The frame is the
@@ -120,8 +119,9 @@ export function storedPool({ systemId, actorId }) {
 
 /**
  * In-page (GM): with the run `runId` waiting, the Pick deleted from the library, the clock past the
- * run's hour, then the command the Journal's Finish sends where world time left the run to it.
- * Answers whether it waited, the task its run stores, and the pool before and after the close.
+ * run's hour, then the command the Journal's Finish sends while the run still waits. Answers
+ * whether it waited, whether the Finish was sent and its code, the task the run stores, and the
+ * pool before and after the close.
  */
 export async function deleteThenFinish({ systemId, actorId, runId, pickId }) {
   const actor = game.actors.get(actorId);
@@ -134,8 +134,9 @@ export async function deleteThenFinish({ systemId, actorId, runId, pickId }) {
   await game.fabricate.getCraftingSystemManager().deleteTool(systemId, pickId);
   await game.time.advance(2 * 3600);
   const current = active();
+  let code = null;
   if (current) {
-    await game.fabricate.executeJournalRunCommand(
+    const answer = await game.fabricate.executeJournalRunCommand(
       {
         actorUuid: actor.uuid,
         runType: 'gathering',
@@ -146,8 +147,18 @@ export async function deleteThenFinish({ systemId, actorId, runId, pickId }) {
       },
       { interactive: false }
     );
+    code = answer?.code ?? answer?.reason ?? 'answered';
   }
-  return { waiting: true, storedTask: waiting.taskId, spent, after: pool() ?? null };
+  const finished = Boolean(current);
+  const storedTask = waiting.taskId;
+  return { waiting: true, finished, code, storedTask, spent, after: pool() ?? null };
+}
+
+/** In-page: whether the viewer's Journal entry for `runId` holds the task's id anywhere. */
+export async function entryNamesTask({ actorId, runId, taskId }) {
+  const listing = await game.fabricate.listJournalForActor({ rememberedActorId: actorId });
+  const entry = (listing?.history ?? []).find((run) => run?.id === runId);
+  return JSON.stringify(entry ?? {}).includes(taskId);
 }
 
 /** The row: `hidden` runs it in the hidden place. */
@@ -189,6 +200,11 @@ function refusedRunRow(id, { hidden = null } = {}) {
         const facts = { actorId: c.ids.actorId, runId: run.runId };
         const player = await c.player.evaluate(journalFactsOf, facts);
         const gm = await c.gm.evaluate(journalFactsOf, facts);
+        const names = { ...facts, taskId: TASK };
+        const named = [
+          await c.player.evaluate(entryNamesTask, names),
+          await c.gm.evaluate(entryNamesTask, names),
+        ];
         const closed = (journal) =>
           journal.entries === 1 && journal.status === 'cancelled' && journal.cleared === true;
         const spentRow = hidden
@@ -200,12 +216,16 @@ function refusedRunRow(id, { hidden = null } = {}) {
               'with the stamina its start spent': player.facts?.stamina === COST,
             };
         const note = expectFacts(
-          { run, player, gm },
+          { run, player, gm, named },
           {
             'a timed start that needs the Pick is accepted, spends its stamina and waits':
               run.started && run.waiting && run.spent === run.before - COST,
             [hidden ? 'stored blind, its task unnamed' : 'stored with its task']:
               run.storedTask === (hidden ? `blind:${hidden.id}` : TASK),
+            'the Finish reached it while it still waited': run.finished === true,
+            [hidden ? 'neither entry names the task' : 'both entries name the task']: named.every(
+              (names) => names === !hidden
+            ),
             "after a reload the player's Journal lists it once, closed by Fabricate":
               closed(player),
             "and the GM's the same": closed(gm),

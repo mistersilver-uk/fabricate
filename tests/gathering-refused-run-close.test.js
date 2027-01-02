@@ -14,11 +14,18 @@ import { presentHistory } from '../src/ui/svelte/apps/journal/historyPresentatio
 
 import { BLIND_PLAYER, BLIND_SYSTEM_ID } from './helpers/gathering-blind-runs.js';
 import { authorityWorld, manualCollect, startedTimedRun } from './helpers/gatheringCommandWorld.js';
-import { COST } from './helpers/gatheringEconomyWorld.js';
+import { COST, economyWorld } from './helpers/gatheringEconomyWorld.js';
 import { bootRecovery, crashAt, onlyRun, phases } from './helpers/gatheringEffectCrash.js';
 
 const POOL_MAX = 10;
 const PICK = { id: 'tool-pick', name: 'Pick', componentId: 'comp-pick', enabled: true };
+
+/** The world's one task needs the Pick, a Tool its system holds. */
+function needPick({ world }) {
+  world.systems[0].tools = [PICK];
+  const config = world.settings.get(SETTING_KEYS.GATHERING_CONFIG);
+  config.systems[BLIND_SYSTEM_ID].tasks[0].toolIds = [PICK.id];
+}
 
 /**
  * A timed d100 world whose task needs the Pick, under the GM's command service, with a run
@@ -26,10 +33,7 @@ const PICK = { id: 'tool-pick', name: 'Pick', componentId: 'comp-pick', enabled:
  */
 async function waitingRun({ completionMode = 'manual', ...options } = {}) {
   const economy = authorityWorld({ timed: true, ...options });
-  const { world } = economy;
-  world.systems[0].tools = [PICK];
-  const config = world.settings.get(SETTING_KEYS.GATHERING_CONFIG);
-  config.systems[BLIND_SYSTEM_ID].tasks[0].toolIds = [PICK.id];
+  needPick(economy);
   const run = await startedTimedRun(economy, { completionMode });
   assert.equal(economy.stamina().current, POOL_MAX - COST, 'the start spent its stamina');
   return { economy, run };
@@ -125,12 +129,17 @@ test('the Journal reads the closed run as closed by Fabricate, with what its sta
   assert.equal(presentHistory(row, (key) => key.split('.').at(-1)).closed, 'ClosedCleared');
 });
 
-test('a run kept blind closes to the generic blind entry, with no cost', async () => {
+test("a player's blind draw closes to the generic blind entry, with no cost", async () => {
   // Break: store the real task id on a closed blind run, and the entry names the hidden task.
-  const { economy, run } = await waitingRun({ selectionMode: 'blind' });
+  const economy = economyWorld({ timed: true, selectionMode: 'blind' });
+  needPick(economy);
+  const started = await economy.start();
+  const waiting = economy.run(started.runId);
+  assert.match(waiting.taskId, /^blind:/, 'the place drew its task, and the run names none');
+  assert.equal(economy.stamina().current, POOL_MAX - COST, 'the start spent its stamina');
   deletePick(economy);
 
-  await manualCollect(economy, run);
+  await economy.execute({ runId: waiting.id, run: waiting });
 
   const { entry, release } = closedEntry(economy);
   assert.equal(entry.status, 'cancelled');
@@ -181,6 +190,7 @@ test('a run an older release left inside its own clean-up still reads, flagged f
       trigger: 'manual',
       status: 'cleared',
       reason: 'misconfigured',
+      taskId: run.taskId,
     },
     effects: [
       { effectId: 'reservation', kind: 'releaseGatheringReservation', planned: null },
@@ -193,7 +203,11 @@ test('a run an older release left inside its own clean-up still reads, flagged f
     [
       { type: 'plan', plan },
       { type: 'effectApplying', effectId: 'reservation' },
-      { type: 'effectApplied', effectId: 'reservation', receipt: { released: false } },
+      {
+        type: 'effectApplied',
+        effectId: 'reservation',
+        receipt: { released: false, reservationUnits: 0 },
+      },
       { type: 'effectApplying', effectId: 'cleanup' },
     ],
     { expectedRevision: run.runRevision, executionOperationId: operationId }

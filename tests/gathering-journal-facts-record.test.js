@@ -335,10 +335,14 @@ describe('a run Fabricate cleared as misconfigured', () => {
     assert.equal(row.gatheringFacts.usedUp.length, 1);
   });
 
-  it('leaves no record of a start that consumed nothing, so there is nothing to read', async () => {
-    // `_clearInvalidVersionedRun` clears such a run outright: it never reaches the Journal.
+  it('reads what a start that consumed nothing spent, and no used-up items', async () => {
+    // Break: clear such a run outright, and its spend reaches no Journal.
     const { economy, run } = await clearedRun({ consumes: false });
-    assert.equal(run, null);
+    assert.equal(run.executionJournal.intent.status, 'cleared');
+    const { cleared, gatheringFacts } = project(economy, BLIND_PLAYER);
+    assert.equal(cleared, true);
+    assert.deepEqual(gatheringFacts.spent, { stamina: COST, node: 1 });
+    assert.deepEqual(gatheringFacts.usedUp ?? [], []);
     assert.equal(economy.world.runManager.getActiveRuns(economy.world.actor).length, 0);
   });
 });
