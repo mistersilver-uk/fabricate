@@ -64,6 +64,18 @@ Enabling a crafting system reads what is saved instead, so choose **Save checks*
 It saves every activity you edited, not only the one on screen.
 Leaving Checks with unsaved edits asks whether to save them, discard them or stay.
 
+### If a setting changes while you edit
+
+**Save checks** writes only the settings you changed, so a change saved elsewhere in the meantime, by another Gamemaster or a macro, stays.
+A setting you have not touched follows that change on its own.
+If you and someone else both changed the same setting, Fabricate does not overwrite theirs.
+The header chip reads **Changed elsewhere**, and a notice above the sections names the setting, its section, the saved value and yours.
+**Save checks** still saves your other changes and keeps the saved value for that setting until you choose.
+Choose **Use theirs** to take the saved value, or **Keep mine** to save yours the next time you save.
+For a list, such as triggers or outcomes, **Keep mine** replaces the saved list with yours.
+Leaving Checks while a setting is held asks first, and its **Save the rest** button saves everything except that setting.
+Two saves of the same setting at the same moment are not caught, and the later one wins.
+
 ### Try a check before players do
 
 The panel beside each activity page lets you test the check without posting to chat or costing anything.

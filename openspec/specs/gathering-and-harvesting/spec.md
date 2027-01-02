@@ -2467,6 +2467,10 @@ failure in a Simple system, unavailable until then, and in a d100 system (`ui-sy
 Turning either off writes `never`; turning it on writes `perRecord` from `never` and keeps
 `always`.
 
+Checks › Gathering saves only the settings the GM edited, as every Checks activity does (`ui-system-studio`).
+A gathering check setting or d100's Modifier mode changed elsewhere while the page is open, such as Gathering Settings › Rules writing `rules.dropModifierMode`, is kept by the next `Save checks`.
+A setting the GM also edited to a different value is held back and named on the page until the GM chooses whose value to keep.
+
 **The award gate is MIRRORED, and BOTH halves are policy-gated together.**
 `_terminalSideEffectPlan` carries an `outcome.status === 'succeeded'` gate around result
 PLANNING and `_commitTerminalSideEffects` carries the identical gate around result

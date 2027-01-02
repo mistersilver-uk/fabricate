@@ -440,6 +440,26 @@ A blocking issue reads "Blocked from enabling", and an unsaved draft with none r
 
 A `Save checks` that does not land BLOCKS the route exit it was raised for, matching the shipped essence and system-details guards: every dirty activity is still attempted, the answer is the conjunction, and a failed activity keeps its draft dirty.
 
+A Checks draft saves only what the GM edited.
+Each slot holds a draft beside the baseline it was read from, and one pure helper, `stagedChanges({ baseline, draft, stored })` in `src/utils/stagedChanges.js`, compares the three by top-level key after the slot's own read and clone.
+A list or an object is one key, so lists are never merged item by item.
+A key the GM edited is a change when storage still holds its baseline, is clean when storage already holds the same value, and is a conflict when storage moved it to a third value.
+The save builds the merged whole from the value stored at write time, keeps every key the GM did not edit as storage holds it, writes a key the GM removed as removed, and validates the merged whole before anything is written: a refused merge writes nothing and keeps the draft.
+After a save the baseline is read back from storage, not taken from what was sent, so a normalizing write reads clean.
+A Routed save drops task tier ids against the stored check as read after the write.
+
+A clean draft follows a change stored elsewhere without a word.
+An edited draft compares as soon as the change arrives and again at the save: keys the GM did not edit follow, and a conflict is held back.
+A held setting is never written over: the save writes everything else and leaves the held setting unsaved.
+While a setting is held, the header chip reads `Changed elsewhere` in place of `Unsaved`, the activity's rail marker is named `Changed elsewhere`, and a warning Notice sits at the top of the main column above the section tabs on every Checks route.
+The Notice names the check, the setting and its section, shows the saved value and the GM's own where the setting has a readable value, and after a partial save begins with "Your other changes were saved."
+Several held settings share one Notice with a row each and one choice.
+`Use theirs` puts the stored value in the draft and the baseline; `Keep mine` moves only the baseline, so the next save writes the GM's value and, for a list, replaces the saved list.
+Neither choice writes by itself, and focus moves to the selected section tab afterwards.
+The Notice is a polite status and never takes focus.
+While a setting is held, the route-exit prompt names it, its save reads `Save the rest`, and `Keep editing` is the default, so Enter loses nothing.
+Two clients saving the same setting in the same instant is not detected, because a Foundry setting cannot be compared and written in one step: the later write wins.
+
 A check is usable iff its mode carries an authored `rollFormula` or its evaluation is `count`; the legacy check-source/macro layer (`macroUuid` / `successMacroUuid` / `failureMacroUuid` / `checkSource` / `builtIn`) was removed by migration 1.8.0 and is not authored.
 
 - Enable checks (the on/off toggle for the optional simple-mode check)
