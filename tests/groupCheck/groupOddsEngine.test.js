@@ -15,8 +15,8 @@ import { installTermBearingRoll } from '../helpers/termBearingRoll.js';
 
 installFoundryEnv();
 Reflect.set(globalThis, 'game', { ...globalThis.game, user: { id: 'u1', name: 'GM' } });
-const termDice = installTermBearingRoll({ random: () => pending.shift() ?? 0.5 });
 const pending = [];
+const termDice = installTermBearingRoll({ random: () => pending.shift() ?? 0.5 });
 
 const { CraftingEngine } = await import('../../src/systems/CraftingEngine.js');
 const { evaluatePreparedRunCheck } = await import('../../src/systems/checkRoll.js');
@@ -103,6 +103,25 @@ function build(row) {
   return { system, subject: { id: 'r', name: 'Tonic', craftingSystemId: 'sys', steps: [] } };
 }
 
+/** The prepared crafting check of an authored system, as the engine describes it: a fresh copy. */
+async function prepare(system, subject) {
+  const engine = new CraftingEngine({ getToolsForSet: () => [] }, null, {
+    getMode: () => 'simple',
+    getResultSelection: () => ({ provider: 'check' }),
+  });
+  engine._getRecipeSystem = () => system;
+  const { privateEvaluation } = await describeVersionedCheck(engine, {
+    actor: ACTOR,
+    componentSourceActors: [],
+    recipe: subject,
+    step: { id: 'step' },
+    stepIndex: 0,
+    selectedSet: { id: 'set' },
+    prepareTools: async () => [],
+  });
+  return JSON.parse(JSON.stringify(privateEvaluation));
+}
+
 /** `async (total, targetDelta) => passed` (or results recovered), graded by the real runner. */
 function engineFor(row, { system, subject }) {
   const memo = new Map();
@@ -113,32 +132,15 @@ function engineFor(row, { system, subject }) {
       results,
       initialRemaining: result.value,
       costFor: (r) => r.difficulty,
-      awardMode: 'equal',
+      awardMode: row.check?.awardMode ?? 'equal',
     }).awarded.length;
   };
-  let prepared = null;
   const run = async (group) => {
     if (row.kind === 'salvage') {
       const engine = new CraftingEngine({}, null, {});
       return engine._runSalvageCraftingCheck(subject, system, ACTOR, { interactive: false, group });
     }
-    if (!prepared) {
-      const engine = new CraftingEngine({ getToolsForSet: () => [] }, null, {
-        getMode: () => 'simple',
-        getResultSelection: () => ({ provider: 'check' }),
-      });
-      engine._getRecipeSystem = () => system;
-      ({ privateEvaluation: prepared } = await describeVersionedCheck(engine, {
-        actor: ACTOR,
-        componentSourceActors: [],
-        recipe: subject,
-        step: { id: 'step' },
-        stepIndex: 0,
-        selectedSet: { id: 'set' },
-        prepareTools: async () => [],
-      }));
-    }
-    const preparation = JSON.parse(JSON.stringify(prepared));
+    const preparation = await prepare(system, subject);
     preparation.decisionPolicy.group = group;
     return evaluatePreparedRunCheck(preparation, ACTOR, {});
   };
@@ -299,6 +301,16 @@ const ROWS = [
   },
   {
     ...base,
+    name: 'progressive under the exceed award mode',
+    slot: 'progressive',
+    check: { rollFormula: '1d6', awardMode: 'exceed' },
+    bonus: 2,
+    rolls: die(6, 2),
+    group: { help: { ...HELP, method: 'modifier', cap: 5 } },
+    modifierHelp: 2,
+  },
+  {
+    ...base,
     name: 'salvage with a component override',
     kind: 'salvage',
     salvage: { dcOverride: 18 },
@@ -325,8 +337,10 @@ async function expected(row, engine) {
       return sum;
     };
     const { max, cap } = row.group.help;
+    const single = await grade(0);
     return {
-      single: await grade(0),
+      single,
+      alone: single,
       fewest: await grade(0),
       full: await grade(Math.min(cap, row.modifierHelp * max)),
     };
@@ -363,24 +377,44 @@ for (const row of ROWS) {
   });
 }
 
+const RELATIVE = { type: 'relative', relativeOutcomes: TIERS };
+const COUNT_CHECK = { rollFormula: '', evaluation: countEvaluation({ ...COUNT }) };
 const STAGED = [
-  { name: 'two stages summed', combine: 'sum', dc: 22 },
-  { name: 'two stages averaged, with a mean on the target', combine: 'average', dc: 15 },
-  { name: 'two stages averaged, exceed', combine: 'average', dc: 15, exceed: true },
-  { name: 'two stages rolled under average', combine: 'sum', dc: 10, direction: 'under' },
+  { name: 'two stages summed', combine: 'sum', check: { dc: 22 } },
+  { name: 'two stages averaged, with a mean on the target', combine: 'average', check: { dc: 15 } },
+  {
+    name: 'two stages averaged, exceed',
+    combine: 'average',
+    check: { dc: 15, thresholdMode: 'exceed' },
+  },
+  {
+    name: 'two stages rolled under average',
+    combine: 'sum',
+    direction: 'under',
+    check: { dc: 10, evaluation: evaluationOf('under') },
+  },
+  {
+    name: 'routed relative, summed',
+    combine: 'sum',
+    slot: 'routed',
+    check: { dc: 22, ...RELATIVE },
+  },
+  {
+    name: 'a count check, stage nets summed',
+    combine: 'sum',
+    check: COUNT_CHECK,
+    rolls: pool(2, successChance(10, 8)),
+  },
 ];
 
 for (const shape of STAGED) {
   test(`the staged odds match the engine: ${shape.name}`, async () => {
-    const under_ = shape.direction === 'under';
     const row = {
       ...base,
+      slot: shape.slot ?? 'simple',
       direction: shape.direction ?? 'over',
-      check: {
-        dc: shape.dc,
-        ...(shape.exceed && { thresholdMode: 'exceed' }),
-        ...(under_ && { evaluation: evaluationOf('under') }),
-      },
+      rolls: shape.rolls ?? base.rolls,
+      check: shape.check,
       group: { rollShape: 'stages', stages: STAGES, combine: shape.combine },
     };
     const authored = build(row);
@@ -396,59 +430,67 @@ for (const shape of STAGED) {
     for (const figure of ['full', 'fewest', 'alone']) {
       assert.ok(Math.abs(chance[figure] - want) < 1e-9, `${figure}: ${chance[figure]} vs ${want}`);
     }
-    assert.equal(
-      chance.single,
-      await oneRoll(
-        { ...row, group: { help: HELP }, helper: () => ({ passed: false, margin: 0 }) },
-        engine,
-        0
-      )
+    const single = await oneRoll(
+      { ...row, group: { help: HELP }, helper: () => ({ passed: false, margin: 0 }) },
+      engine,
+      0
     );
+    assert.ok(Math.abs(chance.single - single) < 1e-9, `single: ${chance.single} vs ${single}`);
   });
 }
 
 /** The stage distribution the real forced roll produces, one run per scripted outcome. */
-async function forcedKeepRolls() {
+async function forcedKeepRolls({ extraDice = 1, evaluation, dc = 15 } = {}) {
   const decision = {
     ...preparedDecisionPolicy({ allowAdvantage: true, advantageOffer: BOTH }),
     advantage: 'advantage',
     rollMode: 'selfroll',
   };
   const totals = new Map();
-  for (const a of faces(20)) {
-    for (const b of faces(20)) {
-      pending.push((a - 0.5) / 20, (b - 0.5) / 20);
-      const preparation = preparedSum({
-        advantage: { mode: 'off', extraDice: 1 },
-        group: FORCED,
-        config: { dc: 15 },
-      });
-      const result = await evaluatePreparedRunCheck(preparation, ACTOR, decision);
-      assert.equal(result.groupDisadvantage, true);
-      totals.set(result.data.total, (totals.get(result.data.total) ?? 0) + 1 / 400);
+  const dice = extraDice + 1;
+  const each = 1 / 20 ** dice;
+  const walk = async (drawn) => {
+    if (drawn.length < dice) {
+      for (const face of faces(20)) await walk([...drawn, face]);
+      return;
     }
-  }
+    pending.push(...drawn.map((face) => (face - 0.5) / 20));
+    const preparation = preparedSum({
+      advantage: { mode: 'off', extraDice },
+      group: FORCED,
+      config: { dc },
+      ...(evaluation && { evaluation }),
+    });
+    const result = await evaluatePreparedRunCheck(preparation, ACTOR, decision);
+    assert.equal(result.groupDisadvantage, true);
+    totals.set(result.data.total, (totals.get(result.data.total) ?? 0) + each);
+  };
+  await walk([]);
   return [...totals].map(([total, p]) => ({ total, p }));
 }
 
 /** The pool the real forced count roll leaves: one die of the two, whatever the destination. */
-async function forcedCountRolls(destination) {
+async function forcedCountRolls(destination, countDice = 1) {
   const totals = new Map();
-  for (const face of faces(10)) {
+  const drawn = Math.max(0, 2 - countDice);
+  const draws = drawn === 0 ? [[]] : faces(10).map((face) => [face]);
+  for (const script of draws) {
     const preparation = preparedCountCheck({
       evaluation: countEvaluation({ ...COUNT, modifierDestination: destination }),
       count: { required: 2, modifierDestination: destination },
     });
-    preparation.checkConfig.advantage = { countEnabled: false, countDice: 1 };
+    preparation.checkConfig.advantage = { countEnabled: false, countDice };
     preparation.decisionPolicy.group = FORCED;
-    const dice = installCountDice({ faces: [face], chat: false });
+    const dice = installCountDice({ faces: script, chat: false });
     try {
       const decision = {
         ...preparedDecisionPolicy({ allowAdvantage: true, advantageOffer: BOTH }),
         advantage: 'advantage',
       };
       const result = await evaluatePreparedRunCheck(preparation, ACTOR, decision);
-      totals.set(result.data.total, (totals.get(result.data.total) ?? 0) + 0.1);
+      // A zero pool rolls nothing and reads a null total: its score is 0.
+      const net = result.data.total ?? 0;
+      totals.set(net, (totals.get(net) ?? 0) + 1 / draws.length);
     } finally {
       dice.restore();
     }
@@ -503,3 +545,114 @@ for (const destination of ['pool', 'threshold']) {
     assert.ok(Math.abs(chance.alone - want) < 1e-9, `alone: ${chance.alone} vs ${want}`);
   });
 }
+
+const SUM_STAGES = { rollShape: 'stages', stages: STAGES, combine: 'sum' };
+const ONE_PERSON = { ...SUM_STAGES, sameCharacter: 'disadvantage' };
+
+/** One person rolling both stages under forced disadvantage, against the engine's own grading. */
+async function assertAloneMatches(row, forced) {
+  const authored = build(row);
+  const engine = engineFor(row, authored);
+  const { chance } = groupOdds({
+    system: authored.system,
+    kind: 'crafting',
+    subjects: [authored.subject],
+    actor: ACTOR,
+    Roll,
+  });
+  const want = await staged(row, engine, forced);
+  assert.ok(Math.abs(chance.alone - want) < 1e-9, `alone: ${chance.alone} vs ${want}`);
+  return want;
+}
+
+test('one person on forced disadvantage matches the engine: keep with two extra dice', async () => {
+  const row = {
+    ...base,
+    check: { dc: 22, advantage: { mode: 'off', extraDice: 2 } },
+    group: ONE_PERSON,
+  };
+  await assertAloneMatches(row, await forcedKeepRolls({ extraDice: 2, dc: 22 }));
+});
+
+test('one person on forced disadvantage matches the engine: roll-under keeps the highest', async () => {
+  const evaluation = evaluationOf('under');
+  const row = {
+    ...base,
+    direction: 'under',
+    check: { dc: 10, evaluation, advantage: { mode: 'off', extraDice: 1 } },
+    group: ONE_PERSON,
+  };
+  await assertAloneMatches(row, await forcedKeepRolls({ evaluation, dc: 10 }));
+});
+
+test('one person on forced count disadvantage matches the engine: dice beyond the pool', async () => {
+  const forced = await forcedCountRolls('pool', 3);
+  assert.deepEqual(forced, [{ total: 0, p: 1 }]);
+  const row = {
+    ...base,
+    check: { ...COUNT_CHECK, advantage: { countEnabled: true, countDice: 3 } },
+    rolls: pool(2, successChance(10, 8)),
+    group: ONE_PERSON,
+  };
+  assert.equal(await assertAloneMatches(row, forced), 0);
+});
+
+/** The share of scripted rolls the real, unreplaced runner passes, over every draw of the dice. */
+async function realShare(row, draws, scriptFor) {
+  const authored = build(row);
+  let passed = 0;
+  for (const draw of draws) {
+    const preparation = await prepare(authored.system, authored.subject);
+    const script = scriptFor(draw);
+    const restore = script.restore;
+    try {
+      const result = await evaluatePreparedRunCheck(preparation, ACTOR, {});
+      if (result.success) passed += 1;
+    } finally {
+      restore?.();
+    }
+  }
+  const { chance } = groupOdds({
+    system: authored.system,
+    kind: 'crafting',
+    subjects: [authored.subject],
+    actor: ACTOR,
+    Roll,
+  });
+  return { share: passed / draws.length, single: chance.single };
+}
+
+test('a modifier on a roll-under target reaches the engine as the odds read it', async () => {
+  const row = {
+    ...base,
+    direction: 'under',
+    bonus: 3,
+    check: { dc: 10, evaluation: evaluationOf('under') },
+    group: {},
+  };
+  const { share, single } = await realShare(row, faces(20), (face) => {
+    pending.push((face - 0.5) / 20);
+    return {};
+  });
+  assert.ok(share > 0 && share < 1);
+  assert.ok(Math.abs(single - share) < 1e-9, `single: ${single} vs ${share}`);
+});
+
+test('a modifier on a count threshold reaches the engine as the odds read it', async () => {
+  const row = {
+    ...base,
+    bonus: 1,
+    check: {
+      rollFormula: '',
+      evaluation: countEvaluation({ ...COUNT, modifierDestination: 'threshold' }),
+    },
+    group: {},
+  };
+  const draws = faces(10).flatMap((a) => faces(10).map((b) => [a, b]));
+  const { share, single } = await realShare(row, draws, (draw) => {
+    const dice = installCountDice({ faces: draw, chat: false });
+    return { restore: () => dice.restore() };
+  });
+  assert.ok(share > 0 && share < 1);
+  assert.ok(Math.abs(single - share) < 1e-9, `single: ${single} vs ${share}`);
+});

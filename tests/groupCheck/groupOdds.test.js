@@ -4,7 +4,7 @@
  * engine's own grading is compared in `groupOddsEngine.test.js`.
  */
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { describe, test } from 'node:test';
 
 import { countEvaluation } from '../helpers/countFixtures.js';
 import { installFoundryEnv } from '../helpers/foundryEnv.js';
@@ -19,6 +19,7 @@ const { isGroupSubject, normalizeGroupSettings } =
 const { GROUP_ODDS_WORK_LIMIT, groupOdds, subjectGroupOdds } =
   await import('../../src/ui/model/groupOdds.js');
 const { GRADE_COST } = await import('../../src/ui/model/groupOddsMath.js');
+const { helperMark } = await import('../../src/ui/model/groupOddsPlan.js');
 
 const REAL = recordedRollDouble();
 const Roll = createLabRoll({
@@ -337,6 +338,35 @@ const LEFT_OUT = [
   ['a formula that cannot be listed', { slot: { rollFormula: '2d6' } }, 'non-unit-count'],
   ['a progressive check without result difficulties', { mode: 'progressive' }, 'no-result-order'],
   [
+    'a roll that reads the character, with no character',
+    { slot: { rollFormula: '1d20 + @x', evaluation: UNDER } },
+    'needs-preview-actor',
+    { actor: null },
+  ],
+  [
+    'a progressive check rolled under',
+    { mode: 'progressive', slot: { evaluation: UNDER } },
+    'progressive-under-unsupported',
+    { resultDifficulties: () => [2, 4] },
+  ],
+  [
+    'a forced bonus that cannot be listed',
+    {
+      slot: { advantage: { mode: 'bonus', bonusExpression: '2d6' } },
+      group: { rollShape: 'stages', stages: STAGES, sameCharacter: 'disadvantage' },
+    },
+    'bonus-not-listable',
+  ],
+  [
+    'a forced keep whose first die follows a character value',
+    {
+      slot: { rollFormula: '@x + 1d20', advantage: { mode: 'keep' } },
+      group: { rollShape: 'stages', stages: STAGES, sameCharacter: 'disadvantage' },
+    },
+    'keep-not-listable',
+    { actor: { name: 'Rook', getRollData: () => ({ x: 2 }) } },
+  ],
+  [
     'a keep that cannot be listed',
     {
       slot: { rollFormula: '1d20 + 1d4kh1', advantage: { mode: 'keep' } },
@@ -356,25 +386,80 @@ for (const [name, authored, reason, options = {}] of LEFT_OUT) {
   });
 }
 
-test('a subject that cannot be listed leaves the known subject its own figure', () => {
-  const tiers = [{ id: 'easy', name: 'Easy', dc: 10 }];
-  const sys = system({ group: {}, tiers });
-  const many = groupOdds({
-    system: {
-      ...sys,
-      craftingCheck: { ...sys.craftingCheck, simple: { ...sys.craftingCheck.simple, tiers } },
-    },
+test('an unknown subject is named and leaves the known subject its own figure', () => {
+  const sys = system({ mode: 'progressive', group: {} });
+  const order = { known: [2, 4], other: [3], bare: [] };
+  const difficulties = (subject) => order[subject.id];
+  const only = ask(sys, { subject: recipe('known'), resultDifficulties: difficulties }).results;
+  const mixed = groupOdds({
+    system: sys,
     kind: 'crafting',
-    subjects: [recipe('e', { checkTierId: 'easy' })],
+    subjects: [recipe('known'), recipe('bare')],
     actor: ACTOR,
     Roll,
+    resultDifficulties: difficulties,
   });
-  const alone = subjectGroupOdds({
-    ...probe(sys),
-    settings: probe(sys).settings,
+  assert.deepEqual(mixed.unknown, [{ id: 'bare', reason: 'no-result-order' }]);
+  assert.equal(mixed.results.subjects, 1);
+  near(mixed.results.single, only.single, 'the known subject alone');
+  const both = groupOdds({
+    system: sys,
+    kind: 'crafting',
+    subjects: [recipe('known'), recipe('other')],
+    actor: ACTOR,
+    Roll,
+    resultDifficulties: difficulties,
   });
-  assert.equal(many.unknown.length, 0);
-  assert.equal(alone.ok, true);
+  const lone = ask(sys, { subject: recipe('other'), resultDifficulties: difficulties }).results;
+  assert.equal(both.results.subjects, 2);
+  near(both.results.single, (only.single + lone.single) / 2, 'an even mean of two subjects');
+});
+
+describe('the pass mark skips tiers the engine cannot reach', () => {
+  const routed = (type, outcomes) => ({
+    kind: 'routed',
+    args: {
+      type,
+      dc: 15,
+      thresholdMode: 'meet',
+      [type === 'fixed' ? 'fixedOutcomes' : 'relativeOutcomes']: outcomes,
+    },
+  });
+  const hit = { success: true, start: 12, end: 20 };
+
+  test('a fixed tier with no start, or no end, leaves the valid one its mark', () => {
+    for (const broken of [
+      { success: true, end: 20 },
+      { success: true, start: 3 },
+    ]) {
+      assert.deepEqual(helperMark(routed('fixed', [broken, hit]), 'over'), {
+        mark: 12,
+        strict: false,
+      });
+    }
+  });
+
+  test('a relative tier with no dc leaves the valid one its mark', () => {
+    const tiers = [{ success: true }, { success: true, dc: 3 }, { success: false, dc: -4 }];
+    assert.deepEqual(helperMark(routed('relative', tiers), 'over'), { mark: 18, strict: false });
+  });
+
+  test('with no reachable successful tier no helper can pass', () => {
+    const { mark } = helperMark(routed('fixed', [{ success: true, end: 20 }]), 'over');
+    assert.equal(mark, Infinity);
+  });
+
+  test('unsorted successful ranges rolled under use the greatest end', () => {
+    const bands = [
+      { success: true, start: 5, end: 8 },
+      { success: true, start: 1, end: 12 },
+      { success: true, start: 9, end: 10 },
+    ];
+    assert.deepEqual(helperMark(routed('fixed', bands), 'under'), {
+      mark: 15 - 12 - 1,
+      strict: true,
+    });
+  });
 });
 
 test('a forced keep and bonus are listed exactly, in each form the engine can roll', () => {

@@ -100,7 +100,6 @@ function placeByKind(plan) {
 
 /** Why a plan's odds cannot be known before any roll is listed, or null. */
 function planRefusal(plan, draft) {
-  if (!plan.kind) return 'no-check';
   if (draft?.dcMode === 'dynamic') return 'macro-dc';
   const count = plan.evaluation.product === 'count';
   if (!count && plan.kind !== 'progressive' && plan.evaluation.target?.source === 'attribute') {

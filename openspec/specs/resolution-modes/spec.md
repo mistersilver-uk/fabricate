@@ -513,7 +513,6 @@ Help:
 
 A subject whose odds cannot be known is left out of the average and named with its reason:
 
-- no check is authored for it;
 - its target is a macro result;
 - its target is a character value, on a summed check that is not progressive;
 - its formula cannot be listed, or lists too many outcomes;
