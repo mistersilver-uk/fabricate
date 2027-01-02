@@ -334,19 +334,23 @@ export function suggestComponents(shape, terms, mode, query, pool) {
     .trim()
     .toLocaleLowerCase();
   if (words.length < 2) return [];
-  const named = [...shape.components.values()]
+  const candidates = [...shape.components.values()]
     .filter(
       (entry) =>
         String(entry.name).toLocaleLowerCase().includes(words) &&
         !componentTicked(shape, terms, entry.id)
     )
     .sort((left, right) => String(left.name).localeCompare(String(right.name)));
+  // One pass over the pool says which components a chip could list at all. Under All a recipe must
+  // meet the chosen terms too, so the pool narrows to those first.
+  const together = mode === 'all' && terms.length > 0;
+  const meetsChosen = together ? termMatcher(shape, terms, 'all') : null;
+  const within = meetsChosen ? pool.filter(meetsChosen) : pool;
+  const named = componentRecipeCounts(within, together);
   const offered = [];
-  for (const entry of named) {
+  for (const entry of candidates) {
     if (offered.length === SUGGESTED_COMPONENTS) break;
-    // Beside a chosen term, a component no recipe names would only repeat that term's recipes.
-    const alone = termMatcher(shape, [{ kind: 'component', id: entry.id }], 'any');
-    if (terms.length > 0 && !pool.some(alone)) continue;
+    if (!named.get(entry.id)) continue;
     const matches = termMatcher(shape, toggleComponent(shape, terms, entry.id), mode);
     const count = matches ? pool.filter(matches).length : 0;
     if (count > 0) offered.push({ id: entry.id, name: String(entry.name), count });

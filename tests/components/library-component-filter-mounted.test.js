@@ -285,6 +285,29 @@ describe('the library Uses component filter', () => {
     assert.ok(doc(target).activeElement === choose(target), 'focus is on Choose components');
   });
 
+  it('closes on Escape pressed on a category row, and returns focus to its button', async () => {
+    const { target } = await mountLibrary();
+    await openPicker(target);
+    const row = picker(target).querySelector('[data-tree-table-row][aria-expanded="true"]');
+    assert.ok(Boolean(row), 'a category row is drawn open');
+    row.focus();
+    const { KeyboardEvent } = doc(target).defaultView;
+    row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+    assert.ok(!picker(target), 'Escape closed it');
+    assert.ok(doc(target).activeElement === choose(target), 'focus is on Choose components');
+  });
+
+  it('hands focus to Choose components when Done is pressed with focus elsewhere', async () => {
+    const { target } = await mountLibrary();
+    await openPicker(target);
+    doc(target).activeElement?.blur?.();
+    picker(target).querySelector('[data-component-filter-done]').click();
+    await settle();
+    assert.ok(!picker(target), 'the picker closed');
+    assert.ok(doc(target).activeElement === choose(target), 'focus is on Choose components');
+  });
+
   it('counts the library once, in the list count the page already announces', async () => {
     const { target, store } = await mountLibrary();
     store.libraryComponents.setTerms([{ kind: 'component', id: 'wax' }]);
@@ -432,6 +455,35 @@ describe('the search offers components', () => {
     assert.equal(store.libraryComponents.mode, 'all');
     store.setFilters({ components: { terms: [{ kind: 'component', id: 'wax' }] } });
     assert.equal(store.libraryComponents.mode, 'any');
+  });
+
+  it('names each chip with its recipe count in words', async () => {
+    const { target, store } = await mountLibrary();
+    store.setSearch('wax');
+    await settle();
+    const chip = chipOf(target, 'wax');
+    const name = chip.getAttribute('aria-label');
+    assert.ok(name.includes('Browser.SuggestedName'), 'it is the chip name');
+    assert.ok(name.includes('Components.Recipes'), 'it says the number is recipes');
+    assert.ok(name.includes('Beeswax'), 'it names the component');
+    assert.equal(chip.getAttribute('title'), name);
+  });
+
+  it('says the offers once, after typing pauses', async () => {
+    const { target, store } = await mountLibrary();
+    const status = () => target.querySelector(':scope [data-crafting-suggest-status]');
+    assert.equal(status().getAttribute('aria-live'), 'polite');
+    store.setSearch('wa');
+    await settle();
+    store.setSearch('wax');
+    await settle();
+    assert.equal(status().textContent.trim(), '', 'nothing is said while typing');
+    await new Promise((done) => setTimeout(done, 700));
+    flushSync();
+    assert.ok(status().textContent.includes('Beeswax'), 'the pause says the offers');
+    store.setSearch('');
+    await settle();
+    assert.equal(status().textContent.trim(), '', 'no offers, nothing said');
   });
 
   it('offers nothing for one letter, or for text no listed component has', async () => {

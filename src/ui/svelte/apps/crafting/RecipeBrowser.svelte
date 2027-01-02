@@ -120,6 +120,36 @@
     section?.querySelector('[data-crafting-browser-count]')?.focus();
   }
 
+  const recipeWords = (count) =>
+    localize(
+      count === 1
+        ? 'FABRICATE.App.Crafting.Components.RecipesOne'
+        : 'FABRICATE.App.Crafting.Components.Recipes',
+      { count }
+    );
+  const chipName = (suggestion) =>
+    localize('FABRICATE.App.Crafting.Browser.SuggestedName', {
+      name: localize('FABRICATE.App.Crafting.Components.TagComponent', { name: suggestion.name }),
+      recipes: recipeWords(suggestion.count),
+    });
+
+  // The offers are said once, after typing pauses, as one polite message and not once per key.
+  const SUGGEST_PAUSE_MS = 500;
+  let suggestionStatus = $state('');
+  $effect(() => {
+    const offered = componentSuggestions.map(chipName);
+    if (offered.length === 0) {
+      suggestionStatus = '';
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      suggestionStatus = localize('FABRICATE.App.Crafting.Browser.SuggestedStatus', {
+        offers: offered.join('; '),
+      });
+    }, SUGGEST_PAUSE_MS);
+    return () => clearTimeout(timer);
+  });
+
   // The text the suggestion answered is gone once it is chosen, so the search takes focus again.
   async function pickComponent(id) {
     onPickComponent?.(id);
@@ -183,6 +213,9 @@
             tag="button"
             density="action"
             icon="fas fa-cubes"
+            truncate
+            ariaLabel={chipName(suggestion)}
+            title={chipName(suggestion)}
             data-crafting-component-suggestion={suggestion.id}
             onclick={() => pickComponent(suggestion.id)}
           >
@@ -192,6 +225,9 @@
         {/each}
       </div>
     {/if}
+    <div class="visually-hidden" role="status" aria-live="polite" data-crafting-suggest-status>
+      {suggestionStatus}
+    </div>
     <ActiveFilterTags
       {tags}
       systems={tagSystems}

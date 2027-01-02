@@ -129,6 +129,7 @@ const CRAFTING_STORE_SHAPE = {
     'categoryFolds',
     'categoryShape',
     'components',
+    'componentPool',
     'categoryTicks',
     'craftInFlight',
     'error',
@@ -177,9 +178,13 @@ const CRAFTING_STORE_SHAPE = {
     'chooseIngredientSet',
     'clearFilters',
     'clearShoppingList',
+    'componentSuggestions',
     'craft',
+    'filterByComponent',
+    'findRecipesWith',
     'flushProgressiveOrder',
     'load',
+    'namesComponent',
     'openLibrary',
     'openScreen',
     'openSlot',
@@ -204,7 +209,7 @@ const CRAFTING_STORE_SHAPE = {
   ],
   // The favourites and collections controllers, the library's arrangement and By component's
   // ticks, which their pages drive directly.
-  stores: ['arrangement', 'collections', 'componentPicks', 'favourites'],
+  stores: ['arrangement', 'collections', 'componentPicks', 'favourites', 'libraryComponents'],
 };
 
 describe('craftingStore', () => {
@@ -221,7 +226,7 @@ describe('craftingStore', () => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 82 public members the crafting view reads, each still a getter', () => {
+  it('returns exactly the 88 public members the crafting view reads, each still a getter', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const shape = expectedMemberKinds(CRAFTING_STORE_SHAPE);
 

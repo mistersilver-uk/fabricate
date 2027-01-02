@@ -150,6 +150,16 @@ export const CASES = Object.freeze([
     sourceMatches: COMPONENT_SOURCES,
     steps: [{ selector: CHOOSE }],
     expectSelector: `${PICKER} [data-tree-table-row^="item:"]`,
+    expectContained: [{ container: '.fabricate-app', target: '.fabricate-popover' }],
+  }),
+  filterCase({
+    id: 'player-crafting-filters-component-picker-small',
+    label: 'Player app — Crafting Uses component picker open in a 1024 by 700 window',
+    sourceMatches: COMPONENT_SOURCES,
+    position: { width: 1024, height: 700 },
+    steps: [{ selector: '[data-crafting-browse]' }, { selector: CHOOSE }],
+    expectSelector: `${PICKER} [data-tree-table-row^="item:"]`,
+    expectContained: [{ container: '.fabricate-app', target: '.fabricate-popover' }],
   }),
   filterCase({
     id: 'player-crafting-filters-component-chosen',

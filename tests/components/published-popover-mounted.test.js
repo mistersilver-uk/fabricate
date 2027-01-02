@@ -425,6 +425,18 @@ describe('closing the published Popover', () => {
     assert.equal(calls.length, 1, 'collapsed, it closes the popover');
   });
 
+  it('closes on an Escape pressed on an expanded tree row, which collapses nothing', async () => {
+    const { handle, calls } = mountPopover();
+    const row = companion(handle.slot('body'), 'div', {
+      role: 'row',
+      tabindex: '0',
+      'aria-expanded': 'true',
+    });
+    await settle();
+    press(row, 'Escape');
+    assert.equal(calls.length, 1, 'the row does not keep the key');
+  });
+
   it('calls onClose for an outside mousedown, and not for one on the anchor or inside the panel', async () => {
     const { calls, anchor } = mountPopover();
     await settle();

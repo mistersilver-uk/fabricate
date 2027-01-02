@@ -164,8 +164,14 @@
 
 {#snippet footer()}
   {#if host.findable}
-    <Button icon="fas fa-magnifying-glass" data-item-details-find="" onclick={() => host.find()}>
-      {t('FindRecipes', { name })}
+    <Button
+      icon="fas fa-magnifying-glass"
+      class="item-details-find"
+      title={t('FindRecipes', { name })}
+      data-item-details-find=""
+      onclick={() => host.find()}
+    >
+      <span class="item-details-find-label">{t('FindRecipes', { name })}</span>
     </Button>
   {/if}
   {#if host.sheet}
@@ -181,6 +187,20 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-3);
+  }
+
+  /* A long name ends in an ellipsis on one line, and its full text is the button's tooltip. */
+  :global(.fabricate-button.item-details-find) {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .item-details-find-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .item-details-owned {

@@ -32,6 +32,7 @@ Use **Filter recipes** in the left column to narrow the list.
   A recipe whose time you cannot know yet is listed only while no time is ticked.
 - **Uses component** keeps recipes that use or make the components you choose.
   Press **Choose components**, tick components or whole categories, and each one is listed with a button to remove it.
+  The list of components scrolls while **Done** stays in view, and Escape or **Done** closes it.
   With two or more, choose **Any of these** or **All of these**, as on the By component page.
   A recipe you have not discovered yet never matches, so nothing here hints at what it uses.
   These choices are separate from the ticks on the By component page.
@@ -40,6 +41,7 @@ Use **Filter recipes** in the left column to narrow the list.
 Type two letters or more in the search and it offers the components whose name contains your text, under **Or filter by**, with how many recipes you would see if you pressed it.
 The count respects your other filters and the components you already chose, and a component that would show no recipes is not offered.
 Press one to filter by it and empty the search.
+Screen readers hear the offers once, after you stop typing, and each button says how many recipes it would show.
 
 Each choice shows how many recipes you would see if you picked it.
 **Clear all** beside the heading clears the search and every filter.

@@ -73,6 +73,14 @@
   }
 
   const close = () => (open = false);
+
+  // A press on Done leaves focus on nothing once the picker is gone, so it goes to the button that
+  // opened it, as Enter and Escape leave it.
+  async function done() {
+    close();
+    await tick();
+    chooseButton()?.focus();
+  }
 </script>
 
 <div
@@ -84,7 +92,13 @@
 >
   <Kicker as="p">{localize('FABRICATE.App.Crafting.Filters.Component.Label')}</Kicker>
   {#each rows as row, index (row.key)}
-    <ListRow name={row.name} art={row.art.art} icon={row.art.icon} markSize={26} truncateName>
+    <ListRow
+      class="crafting-component-row"
+      name={row.name}
+      art={row.art.art}
+      icon={row.art.icon}
+      truncateName
+    >
       {#snippet trailing()}
         <IconButton
           role="ghost"
@@ -137,7 +151,7 @@
   {#snippet body()}
     <div class="crafting-component-picker" data-component-filter-picker>
       <ByComponentColumn {store} {summaries} {picks} pool={store.componentPool} picker />
-      <Button size="28" data-component-filter-done="" onclick={close}>
+      <Button size="28" data-component-filter-done="" onclick={done}>
         {localize('FABRICATE.App.Crafting.Scope.Done')}
       </Button>
     </div>
@@ -152,11 +166,16 @@
     min-width: 0;
   }
 
+  /* A chosen row is as tall as its 24px remove target and the row's border, so five still leave the categories on screen. */
+  .crafting-component-filter :global(.crafting-component-row) {
+    padding-block: var(--fab-space-1);
+  }
+
   .crafting-component-picker {
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-3);
-    width: 320px;
+    width: 256px;
     max-width: 100%;
   }
 </style>

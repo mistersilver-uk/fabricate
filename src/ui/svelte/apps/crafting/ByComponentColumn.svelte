@@ -230,22 +230,24 @@
     </div>
   {/if}
   {#if rows.length > 0}
-    <TreeTable
-      {rows}
-      {columns}
-      depth={3}
-      ariaLabel={localize(`${K}.TreeLabel`)}
-      density="compact"
-      frame="plain"
-      checkable
-      checkLabel={localize(`${K}.CheckLabel`)}
-      checkedIds={tree.checkedIds}
-      mixedIds={tree.mixedIds}
-      onCheck={check}
-      {expandedIds}
-      onToggle={(id, open) => picks.setOpen(id, open)}
-      data-crafting-components-tree=""
-    />
+    <div class={picker ? 'crafting-components-scroll' : undefined}>
+      <TreeTable
+        {rows}
+        {columns}
+        depth={3}
+        ariaLabel={localize(`${K}.TreeLabel`)}
+        density="compact"
+        frame="plain"
+        checkable
+        checkLabel={localize(`${K}.CheckLabel`)}
+        checkedIds={tree.checkedIds}
+        mixedIds={tree.mixedIds}
+        onCheck={check}
+        {expandedIds}
+        onToggle={(id, open) => picks.setOpen(id, open)}
+        data-crafting-components-tree=""
+      />
+    </div>
   {/if}
   <p
     class="crafting-components-hint crafting-components-status"
@@ -292,6 +294,13 @@
     font-family: var(--fab-font-mono);
     font-size: 11px;
     color: var(--fab-text-muted);
+  }
+
+  /* As a picker, the search stays above and Done below, and only the tree scrolls. */
+  .crafting-components-scroll {
+    max-height: 240px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .crafting-components-mode {

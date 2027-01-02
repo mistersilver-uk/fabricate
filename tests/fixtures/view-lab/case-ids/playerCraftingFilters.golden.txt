@@ -4,6 +4,7 @@ player-crafting-filters-active-chips
 player-crafting-category-tree
 player-crafting-category-tree-drawer-700
 player-crafting-filters-component-picker
+player-crafting-filters-component-picker-small
 player-crafting-filters-component-chosen
 player-crafting-search-component
 player-crafting-library-none-match

@@ -28,10 +28,11 @@ function isPage(element) {
 }
 
 // Whether `origin` sits in an `aria-expanded="true"` control `container` holds, looking through open
-// shadow roots to their hosts; an expanded ancestor of the container never counts.
+// shadow roots to their hosts; an expanded ancestor of the container never counts. A tree's row
+// is no such control: it opens and closes its children, and an Escape on it collapses nothing.
 function expandedIn(container, origin) {
   for (let at = origin; at?.closest; at = at.getRootNode?.().host) {
-    const control = at.closest('[aria-expanded="true"]');
+    const control = at.closest('[aria-expanded="true"]:not([role="row"], [role="treeitem"])');
     if (control) return heldBy(container, control);
   }
   return false;

@@ -1068,7 +1068,11 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - **Uses component** lists each component or category the player chose as a row with its picture, its name and a remove button named "Remove {name}".
   **Choose components**, then **Add another** once one is chosen, opens a picker over every component the listing names.
   The picker is By component's search, with how many components it shows of all of them, and its tree of category, subcategory and component, without You own, Any or All, Close all or recipe counts.
+  Only the tree scrolls, at most 240px tall, with the search above it and **Done** below it always in view.
+  The picker opens below its button where there is room, and otherwise above it without covering the window's title bar.
+  Escape closes it from any row, including a category row, and **Done** hands focus back to **Choose components**.
   Once two are chosen it asks **Any of these** or **All of these**, and a recipe is listed by the rule By component applies to the same terms.
+  A chosen row is 34px high, with a remove button of 24px.
   A recipe uses a component when it names it or when the component meets one of its tag or essence requirements, and a recipe that makes it is listed too.
   An undiscovered recipe matches no chosen component.
   The chosen components are the library's own and are separate from By component's ticks.
@@ -1080,6 +1084,9 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
 - Typing two letters or more in the library's search offers up to three components whose name holds the text under "Or filter by", each with how many recipes pressing it would list.
   That count is taken under the system, category, Show and Time filters and the chosen components in their Any or All mode, but not the search text.
   A component that would list no recipe is never offered, nor is one already chosen.
+  Each chip is named with its component and its recipe count in words, such as "10 recipes", and its full name is its tooltip.
+  A name too long for the row ends in an ellipsis.
+  The offers are announced once, as one polite message, after typing pauses.
   Pressing one chooses it, empties the search and returns focus to the search.
 - Every option shows how many recipes choosing it would list with every other filter kept: a system or a band replaces its own group's choice, Craftable now or Almost craftable replaces the other, and Favourites joins whatever is ticked.
 - The groups combine with each other and with the search: a recipe is listed only when it passes every one.
@@ -1524,6 +1531,7 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   The modal's footer offers **Find recipes with {name}** on an ingredient or an unveiled result whose component the listing names, and never on a Tool or a veiled entry.
   Pressing it closes the modal and opens By component with only that component ticked, and with You own off unless the character holds it.
   Where one pane shows at a time the details close with it, and focus lands on By component's heading.
+  A name too long for the button ends in an ellipsis on one line, with the full text as its tooltip.
 - **The description.**
   It is a region named "Description", shown only when there is something to say, and a Tab stop only when it holds text to read.
   Mode `none` draws nothing.

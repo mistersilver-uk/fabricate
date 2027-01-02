@@ -160,17 +160,19 @@ describe('suggested component counts under the other filters', () => {
     assert.deepEqual(suggestComponents(shape, [SPIRIT], 'all', 'feather', POOL), []);
   });
 
-  it('stays in the low milliseconds at 2,000 recipes and 600 components', () => {
+  it('passes over the pool once per offered chip, however many names match', () => {
     const index = Array.from({ length: 600 }, (_, n) =>
       entry(`c${n}`, `Iron part ${n}`, 'parts', 'Parts')
     );
     const big = componentTreeShape(index);
-    const pool = Array.from({ length: 2000 }, (_, n) =>
-      make(`r${n}`, [`c${n % 600}`, `c${(n * 7) % 600}`])
-    );
-    suggestComponents(big, [], 'any', 'iron', pool);
-    const start = performance.now();
-    for (let n = 0; n < 10; n++) suggestComponents(big, [], 'any', 'iron', pool);
-    assert.ok((performance.now() - start) / 10 < 25);
+    const pool = Array.from({ length: 2000 }, (_, n) => make(`r${n}`, [`c${n % 600}`]));
+    let passes = 0;
+    const filter = pool.filter.bind(pool);
+    pool.filter = (...args) => {
+      passes += 1;
+      return filter(...args);
+    };
+    assert.equal(suggestComponents(big, [], 'any', 'iron', pool).length, 3);
+    assert.equal(passes, 3);
   });
 });

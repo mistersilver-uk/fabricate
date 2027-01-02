@@ -1152,6 +1152,8 @@
           "SearchPlaceholder": "Search these recipes",
           "SearchLabel": "Search recipes",
           "OrFilterBy": "Or filter by",
+          "SuggestedName": "{name}, {recipes}",
+          "SuggestedStatus": "Filter by a component: {offers}.",
           "Empty": "No recipes to show.",
           "SystemFilterLabel": "Crafting system",
           "AllSystems": "All crafting systems",
