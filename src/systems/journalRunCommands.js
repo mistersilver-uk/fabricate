@@ -658,8 +658,7 @@ export function createJournalRunCommandService({
       requestId: request.requestId,
       senderId: request.senderId,
       sender: context.sender,
-      // A group check's finish makes its craft's own grants in this claimed command.
-      createExecutionGrant: helpers.createExecutionGrant,
+      createExecutionGrant: helpers.createExecutionGrant, // a group finish grants its own craft
     });
     const response = serializedOperationResult(result, {
       secret: secretCheck,
@@ -677,9 +676,7 @@ export function createJournalRunCommandService({
 
   async function handleRequest(request, senderId) {
     if (!validRequest(request)) return failure('invalid-command');
-    if (!currentRealmIsActiveGm()) {
-      return failure('active-gm-required');
-    }
+    if (!currentRealmIsActiveGm()) return failure('active-gm-required');
     const spent = {};
     // A run command's logical identity is its request, whatever the payload names.
     const claimed = { ...request, operationId: undefined, senderId };

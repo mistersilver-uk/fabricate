@@ -72,129 +72,135 @@ function plannedRefusal(error) {
   throw error;
 }
 
+/** The starter's check, graded on the combined roll, or `{ refusal }`. */
+async function combinedResult(operations, { described, check, starter, sender }) {
+  if (!described?.required) return { result: UNCHECKED_RESULT };
+  const preparation = described.privateEvaluation;
+  const combined = combineGroupResult(check, groupGradingFacts(preparation));
+  if (combined.refusal) return combined;
+  const privateEvaluation = {
+    ...preparation,
+    decisionPolicy: {
+      ...preparation.decisionPolicy,
+      group: { replacesRoll: combined.replacesRoll },
+    },
+  };
+  const result = await operations.evaluateCheck({
+    actor: starter,
+    privateEvaluation,
+    decision: {},
+    sender,
+  });
+  return { result };
+}
+
+/**
+ * Applies the craft of the complete check on `run`, read after the completing roll was recorded.
+ * Answers the engine's answer, or a refusal; the check stays open and complete unless it lands.
+ */
+async function craftOnce(
+  deps,
+  operations,
+  { run, starter, requestId, createExecutionGrant, sender }
+) {
+  const engine = deps.engine();
+  const check = normalizeOpenGroupCheck(run?.groupCheck, { starterUuid: starter?.uuid });
+  const sources = await deps.sourceActors(run, starter);
+  if (!sources) return groupRefusal('source-actor-not-found');
+  const binding = { actorUuid: starter.uuid, runType: 'crafting', runId: run.id };
+  const opener = deps.user(check.openedByUserId) ?? sender;
+  try {
+    const described = await engine.describeVersionedStageCheck({
+      actor: starter,
+      componentSourceActors: sources,
+      runId: run.id,
+      preparationGrant: createExecutionGrant({
+        ...binding,
+        operation: 'describeCheck',
+        expectedRevision: null,
+      }),
+      requestId,
+    });
+    const graded = await combinedResult(operations, { described, check, starter, sender: opener });
+    if (graded.refusal) return groupRefusal(graded.refusal);
+    const executionGrant = createExecutionGrant({
+      ...binding,
+      operation: 'execute',
+      expectedRevision: run.runRevision,
+      trustedContext: { operationId: requestId, resolvedCheckResult: graded.result },
+    });
+    const view = finishingEngine(engine, deps.runManager(), {
+      staged: check.settings?.rollShape === 'stages',
+      now: deps.worldTime(),
+    });
+    return await view.executeVersionedStage({
+      actor: starter,
+      componentSourceActors: sources,
+      runId: run.id,
+      expectedRevision: run.runRevision,
+      executionGrant,
+      requestId,
+      trigger: 'manual',
+    });
+  } catch (error) {
+    return plannedRefusal(error);
+  }
+}
+
+/** The reply of a command that crafted, or that recorded and then could not craft. */
+function finishReply(reply, crafted) {
+  const finished = landed(crafted);
+  const detail = { ...reply.detail, finished };
+  if (!finished) return { ...reply, detail: { ...detail, finishReason: crafted?.reason ?? null } };
+  return { ...reply, status: crafted.status, runRevision: crafted.runRevision, detail };
+}
+
+/** The completing roll is recorded; the craft follows in the same command. */
+async function afterCompletingRoll(deps, operations, { command, reply, run, starter }) {
+  if (typeof command.createExecutionGrant !== 'function') return reply;
+  const crafted = await craftOnce(deps, operations, {
+    run,
+    starter,
+    requestId: command.requestId,
+    createExecutionGrant: command.createExecutionGrant,
+    sender: command.sender,
+  });
+  return finishReply(reply, crafted);
+}
+
+/** `finish` on the host run: the craft a complete check still waits for. */
+async function finish(deps, operations, command) {
+  const granted = deps.consumeGrant(command.executionGrant, {
+    operation: 'finish',
+    actor: command.actor,
+    runId: command.runId,
+    expectedRevision: command.expectedRevision,
+    requestId: command.requestId,
+  });
+  if (!granted) return groupRefusal('execution-grant-invalid');
+  const manager = deps.runManager();
+  manager.invalidateCache?.(command.actor?.id);
+  const run = manager.getActiveRun?.(command.actor, command.runId) ?? null;
+  if (!run?.groupCheck) return groupRefusal('check-closed');
+  const crafted = await craftOnce(deps, operations, {
+    run,
+    starter: command.actor,
+    requestId: command.requestId,
+    createExecutionGrant: command.createExecutionGrant,
+    sender: command.sender,
+  });
+  if (!landed(crafted)) return crafted?.reason ? crafted : groupRefusal('craft-refused');
+  const reply = { success: true, runId: run.id, status: crafted.status };
+  return { ...reply, runRevision: crafted.runRevision, detail: { finished: true } };
+}
+
 /**
  * The finisher over `deps` (see `withCraftingGroupOperations`) and the wrapped operations, whose
  * `evaluateCheck` grades the combined roll.
  */
 export function craftingGroupFinisher(deps, operations) {
-  /** The starter's check, graded on the combined roll, or `{ refusal }`. */
-  async function combinedResult({ described, check, starter, sender }) {
-    if (!described?.required) return { result: UNCHECKED_RESULT };
-    const preparation = described.privateEvaluation;
-    const combined = combineGroupResult(check, groupGradingFacts(preparation));
-    if (combined.refusal) return combined;
-    const privateEvaluation = {
-      ...preparation,
-      decisionPolicy: {
-        ...preparation.decisionPolicy,
-        group: { replacesRoll: combined.replacesRoll },
-      },
-    };
-    const result = await operations.evaluateCheck({
-      actor: starter,
-      privateEvaluation,
-      decision: {},
-      sender,
-    });
-    return { result };
-  }
-
-  /**
-   * Applies the craft of the complete check on `run`, read after the completing roll was recorded.
-   * Answers the engine's answer, or a refusal; the check stays open and complete unless it lands.
-   */
-  async function craftOnce({ run, starter, requestId, createExecutionGrant, sender }) {
-    const engine = deps.engine();
-    const check = normalizeOpenGroupCheck(run?.groupCheck, { starterUuid: starter?.uuid });
-    const sources = await deps.sourceActors(run, starter);
-    if (!sources) return groupRefusal('source-actor-not-found');
-    const binding = { actorUuid: starter.uuid, runType: 'crafting', runId: run.id };
-    const opener = deps.user(check.openedByUserId) ?? sender;
-    try {
-      const described = await engine.describeVersionedStageCheck({
-        actor: starter,
-        componentSourceActors: sources,
-        runId: run.id,
-        preparationGrant: createExecutionGrant({
-          ...binding,
-          operation: 'describeCheck',
-          expectedRevision: null,
-        }),
-        requestId,
-      });
-      const graded = await combinedResult({ described, check, starter, sender: opener });
-      if (graded.refusal) return groupRefusal(graded.refusal);
-      const executionGrant = createExecutionGrant({
-        ...binding,
-        operation: 'execute',
-        expectedRevision: run.runRevision,
-        trustedContext: { operationId: requestId, resolvedCheckResult: graded.result },
-      });
-      const view = finishingEngine(engine, deps.runManager(), {
-        staged: check.settings?.rollShape === 'stages',
-        now: deps.worldTime(),
-      });
-      return await view.executeVersionedStage({
-        actor: starter,
-        componentSourceActors: sources,
-        runId: run.id,
-        expectedRevision: run.runRevision,
-        executionGrant,
-        requestId,
-        trigger: 'manual',
-      });
-    } catch (error) {
-      return plannedRefusal(error);
-    }
-  }
-
-  /** The reply of a command that crafted, or that recorded and then could not craft. */
-  function finishReply(reply, crafted) {
-    const finished = landed(crafted);
-    const detail = { ...reply.detail, finished };
-    if (!finished)
-      return { ...reply, detail: { ...detail, finishReason: crafted?.reason ?? null } };
-    return { ...reply, status: crafted.status, runRevision: crafted.runRevision, detail };
-  }
-
-  /** The completing roll is recorded; the craft follows in the same command. */
-  async function afterCompletingRoll({ command, reply, run, starter }) {
-    if (typeof command.createExecutionGrant !== 'function') return reply;
-    const crafted = await craftOnce({
-      run,
-      starter,
-      requestId: command.requestId,
-      createExecutionGrant: command.createExecutionGrant,
-      sender: command.sender,
-    });
-    return finishReply(reply, crafted);
-  }
-
-  /** `finish` on the host run: the craft a complete check still waits for. */
-  async function finish(command) {
-    const granted = deps.consumeGrant(command.executionGrant, {
-      operation: 'finish',
-      actor: command.actor,
-      runId: command.runId,
-      expectedRevision: command.expectedRevision,
-      requestId: command.requestId,
-    });
-    if (!granted) return groupRefusal('execution-grant-invalid');
-    const manager = deps.runManager();
-    manager.invalidateCache?.(command.actor?.id);
-    const run = manager.getActiveRun?.(command.actor, command.runId) ?? null;
-    if (!run?.groupCheck) return groupRefusal('check-closed');
-    const crafted = await craftOnce({
-      run,
-      starter: command.actor,
-      requestId: command.requestId,
-      createExecutionGrant: command.createExecutionGrant,
-      sender: command.sender,
-    });
-    if (!landed(crafted)) return crafted?.reason ? crafted : groupRefusal('craft-refused');
-    const reply = { success: true, runId: run.id, status: crafted.status };
-    return { ...reply, runRevision: crafted.runRevision, detail: { finished: true } };
-  }
-
-  return { afterCompletingRoll, finish, craftOnce };
+  return {
+    afterCompletingRoll: (input) => afterCompletingRoll(deps, operations, input),
+    finish: (command) => finish(deps, operations, command),
+  };
 }

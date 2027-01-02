@@ -1,8 +1,7 @@
 /**
- * Cancelling a crafting Open Group Check (`data-models/spec.md` § Group Check Open, Finish
- * and Cancel, and § Group Check Materials): the
- * active GM returns what the check took, or forfeits it, then archives the run `cancelled`, each
- * write recorded in the run's execution journal.
+ * Cancelling a crafting Open Group Check (`data-models/spec.md` § Group Check Open, Finish and
+ * Cancel, and § Group Check Materials): the active GM returns what the check took, or forfeits it,
+ * then archives the run `cancelled`, each write recorded in the run's execution journal.
  */
 import { CraftingLifecycleExecutor } from '../CraftingLifecycleExecutor.js';
 import { prePlanRefusal } from '../iterative/iterativeRefusals.js';
@@ -59,114 +58,116 @@ function returnEffect(engine, { actor, run, recipe }) {
   ];
 }
 
+/** Returns or forfeits what the check took, then archives the run `cancelled`, as one plan. */
+async function closeCheck(deps, command, run) {
+  const { actor, requestId } = command;
+  const engine = deps.engine();
+  const manager = deps.runManager();
+  const check = normalizeOpenGroupCheck(run.groupCheck, { starterUuid: actor.uuid });
+  const recipe = resolveRunRecipe(run, engine?.recipeManager);
+  const returning = returnsMaterials(check);
+  const now = deps.worldTime();
+  const executor = new CraftingLifecycleExecutor({
+    runManager: manager,
+    consumeExecutionGrant: () => ({ operationId: requestId }),
+  });
+  const execution = await executor.execute({
+    actor,
+    runId: run.id,
+    expectedRevision: run.runRevision,
+    requestId,
+    operation: {
+      intent: { kind: 'groupCancel', returning },
+      effects: [
+        ...(returning ? returnEffect(engine, { actor, run, recipe }) : []),
+        {
+          effectId: 'close-group-check',
+          kind: 'closeGroupCheck',
+          planned: { status: 'cancelled' },
+          apply: async ({ run: current }) => {
+            const closed = { ...current, groupCheck: cancelledRecord(current.groupCheck, now) };
+            await manager.completeRun(actor, closed, 'cancelled', {
+              executionOperationId: requestId,
+            });
+            return { closedAt: now };
+          },
+        },
+      ],
+      outcome: ({ receipts }) => {
+        const receipt = receipts['return-group-materials'] ?? null;
+        return {
+          success: true,
+          cancelled: true,
+          refunded: returning && receipt !== null && receipt.missing.length === 0,
+          restoredCount: receipt?.returned ?? 0,
+        };
+      },
+    },
+  });
+  return { ...execution.outcome, runId: run.id, status: 'cancelled' };
+}
+
+/**
+ * A GM's close of a check whose journal needs recovery, as after a take that was cut off: what
+ * the journal's applied takes record is returned, and the run is archived without a new plan,
+ * its journal kept as `recoveredExecutionJournal`.
+ */
+async function closeRecovering(deps, command, run) {
+  const engine = deps.engine();
+  const taken = (effect) => effect.kind === 'consumeIngredients' && effect.phase === 'applied';
+  const rows = (run.executionJournal.effects ?? []).flatMap((effect) =>
+    taken(effect) ? (effect.receipt?.items ?? []) : []
+  );
+  const system = engine._getRecipeSystem({ craftingSystemId: run.craftingSystemId });
+  const returned = await returnGroupMaterials({ engine, system, rows });
+  // The journal that needed recovery is archived beside the run as evidence, no longer as its own.
+  const { executionJournal, ...rest } = run;
+  const closed = {
+    ...rest,
+    recoveredExecutionJournal: executionJournal,
+    groupCheck: cancelledRecord(run.groupCheck, deps.worldTime()),
+  };
+  await deps.runManager().completeRun(command.actor, closed, 'cancelled');
+  const refunded = returned.ok && returned.returned > 0;
+  return { success: true, cancelled: true, refunded, restoredCount: returned.returned };
+}
+
+/** The group `cancel`; a run holding no check goes on to the ordinary cancel. */
+async function cancel(deps, operations, command) {
+  if (!holdsGroupCheck(command.run)) return operations.cancel(command);
+  const granted = deps.consumeGrant(command.executionGrant, {
+    operation: 'cancel',
+    actor: command.actor,
+    runId: command.runId,
+    expectedRevision: command.expectedRevision,
+    requestId: command.requestId,
+  });
+  if (!granted) return groupRefusal('execution-grant-invalid');
+  const manager = deps.runManager();
+  manager.invalidateCache?.(command.actor?.id);
+  const run = manager.getActiveRun?.(command.actor, command.runId) ?? null;
+  // A check whose run is gone is closed; a closed record on an active run resumes its close.
+  if (!run?.groupCheck) return groupRefusal('check-closed');
+  if (journalUnsettled(run)) {
+    const gmClose = command.sender?.isGM === true && run.executionJournal.status !== 'planned';
+    if (!gmClose) return groupRefusal(GROUP_COMMAND_REFUSALS.recovering);
+    return closeRecovering(deps, command, run);
+  }
+  const check = normalizeOpenGroupCheck(run.groupCheck, { starterUuid: command.actor.uuid });
+  if (isDamagedGroupCheck(check) && command.sender?.isGM !== true) {
+    return groupRefusal('check-damaged');
+  }
+  try {
+    return await closeCheck(deps, command, run);
+  } catch (error) {
+    const refusal = prePlanRefusal(error ?? {});
+    if (refusal) return refusal;
+    if (error?.code === 'HISTORY_EFFECT_REFUSED') return groupRefusal('materials-return-failed');
+    throw error;
+  }
+}
+
 /** The group `cancel` over `deps` (see `withCraftingGroupOperations`); any other goes on. */
 export function craftingGroupCloser(deps, operations) {
-  async function closeCheck(command, run) {
-    const { actor, requestId } = command;
-    const engine = deps.engine();
-    const manager = deps.runManager();
-    const check = normalizeOpenGroupCheck(run.groupCheck, { starterUuid: actor.uuid });
-    const recipe = resolveRunRecipe(run, engine?.recipeManager);
-    const returning = returnsMaterials(check);
-    const now = deps.worldTime();
-    const executor = new CraftingLifecycleExecutor({
-      runManager: manager,
-      consumeExecutionGrant: () => ({ operationId: requestId }),
-    });
-    const execution = await executor.execute({
-      actor,
-      runId: run.id,
-      expectedRevision: run.runRevision,
-      requestId,
-      operation: {
-        intent: { kind: 'groupCancel', returning },
-        effects: [
-          ...(returning ? returnEffect(engine, { actor, run, recipe }) : []),
-          {
-            effectId: 'close-group-check',
-            kind: 'closeGroupCheck',
-            planned: { status: 'cancelled' },
-            apply: async ({ run: current }) => {
-              const closed = { ...current, groupCheck: cancelledRecord(current.groupCheck, now) };
-              await manager.completeRun(actor, closed, 'cancelled', {
-                executionOperationId: requestId,
-              });
-              return { closedAt: now };
-            },
-          },
-        ],
-        outcome: ({ receipts }) => {
-          const receipt = receipts['return-group-materials'] ?? null;
-          return {
-            success: true,
-            cancelled: true,
-            refunded: returning && receipt !== null && receipt.missing.length === 0,
-            restoredCount: receipt?.returned ?? 0,
-          };
-        },
-      },
-    });
-    return { ...execution.outcome, runId: run.id, status: 'cancelled' };
-  }
-
-  /**
-   * A GM's close of a check whose journal needs recovery, as after a take that was cut off: what
-   * the journal's applied takes record is returned, and the run is archived without a new plan,
-   * its journal kept as `recoveredExecutionJournal`.
-   */
-  async function closeRecovering(command, run) {
-    const engine = deps.engine();
-    const taken = (effect) => effect.kind === 'consumeIngredients' && effect.phase === 'applied';
-    const rows = (run.executionJournal.effects ?? []).flatMap((effect) =>
-      taken(effect) ? (effect.receipt?.items ?? []) : []
-    );
-    const system = engine._getRecipeSystem({ craftingSystemId: run.craftingSystemId });
-    const returned = await returnGroupMaterials({ engine, system, rows });
-    // The journal that needed recovery is archived beside the run as evidence, no longer as its own.
-    const { executionJournal, ...rest } = run;
-    const closed = {
-      ...rest,
-      recoveredExecutionJournal: executionJournal,
-      groupCheck: cancelledRecord(run.groupCheck, deps.worldTime()),
-    };
-    await deps.runManager().completeRun(command.actor, closed, 'cancelled');
-    const refunded = returned.ok && returned.returned > 0;
-    return { success: true, cancelled: true, refunded, restoredCount: returned.returned };
-  }
-
-  async function cancel(command) {
-    if (!holdsGroupCheck(command.run)) return operations.cancel(command);
-    const granted = deps.consumeGrant(command.executionGrant, {
-      operation: 'cancel',
-      actor: command.actor,
-      runId: command.runId,
-      expectedRevision: command.expectedRevision,
-      requestId: command.requestId,
-    });
-    if (!granted) return groupRefusal('execution-grant-invalid');
-    const manager = deps.runManager();
-    manager.invalidateCache?.(command.actor?.id);
-    const run = manager.getActiveRun?.(command.actor, command.runId) ?? null;
-    // A check whose run is gone is closed; a closed record on an active run resumes its close.
-    if (!run?.groupCheck) return groupRefusal('check-closed');
-    if (journalUnsettled(run)) {
-      const gmClose = command.sender?.isGM === true && run.executionJournal.status !== 'planned';
-      if (!gmClose) return groupRefusal(GROUP_COMMAND_REFUSALS.recovering);
-      return closeRecovering(command, run);
-    }
-    const check = normalizeOpenGroupCheck(run.groupCheck, { starterUuid: command.actor.uuid });
-    if (isDamagedGroupCheck(check) && command.sender?.isGM !== true) {
-      return groupRefusal('check-damaged');
-    }
-    try {
-      return await closeCheck(command, run);
-    } catch (error) {
-      const refusal = prePlanRefusal(error ?? {});
-      if (refusal) return refusal;
-      if (error?.code === 'HISTORY_EFFECT_REFUSED') return groupRefusal('materials-return-failed');
-      throw error;
-    }
-  }
-
-  return { cancel };
+  return { cancel: (command) => cancel(deps, operations, command) };
 }
