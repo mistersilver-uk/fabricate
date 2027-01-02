@@ -325,7 +325,10 @@ describe('the gathering attempt outcome', () => {
   it("leaves a newer attempt waiting when an older one's Journal read fails", async () => {
     // Break: act on any failed read, and the newer attempt turns lost and stops following.
     const fails = [];
-    w.services.listJournalForActor = () => new Promise((_done, fail) => fails.push(fail));
+    w.services.listJournalForActor = () =>
+      new Promise((_done, fail) => {
+        fails.push(fail);
+      });
     await press(UNTIMED.reply).release();
     await press({ ...UNTIMED.reply, runId: 'run-2' }).release();
     fails[0](new Error('late'));
