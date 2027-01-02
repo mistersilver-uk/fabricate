@@ -443,6 +443,29 @@ A cancelled or refused roll answers neither, and a roll that was not forced carr
 A stage forces disadvantage under `sameCharacter: disadvantage` when its roller has already rolled in the check, or the check is `starterOnly`.
 System Validation reports a non-blocking `groupDisadvantageUnavailable` warning, once for crafting and once for salvage, when a group subject rolls stages under `sameCharacter: disadvantage` and the check's roll cannot take forced disadvantage, as when its first dice group does not qualify for keep and its advantage is not a usable bonus.
 
+### Group Help
+
+On a one-roll group check, helpers add to the starter's final roll, and the help is read from the check's record.
+A helper's pass mark is the check's target, graded against the starter's anchor:
+
+- on a pass/fail check, the target;
+- on a relative routed check, the lowest successful tier's threshold;
+- on a fixed routed check, the near edge of the lowest successful range: its `start` rolling high, its `end` rolling under;
+- on a count check, the successes needed;
+- on a progressive check there is none, and every helper passes.
+
+Under `exceed` the pass mark is one past the target, and a fractional total past the target still passes, adding nothing under `margin` when it beats the target by less than one.
+Fixed ranges and count checks have no comparison, so `exceed` does not move their pass mark.
+A help roll passes when its total reaches the pass mark, even beyond the best fixed range; triggers are ignored, and a zero pool never passes.
+Rolling under, the helper's own benefits move the pass mark.
+How far a helper beat the pass mark is measured from the pass mark, never from a higher tier the roll reached, and a fraction is kept.
+
+- A failed help roll adds nothing.
+- A passing help roll adds `help.amount` under `fixed`, and how far it beat the pass mark, at least 0, under `margin`.
+- Help by modifier adds the helper's scalar library contribution, floored and at least 0.
+- `help.cap` bounds the help total under both methods.
+- A public help roll's stored `adds` stands; a private one's is derived from its total, and rolling under from its own `target` less the starter's anchor.
+
 ### Combined Group Result
 
 A roll carrying a combined result, `replacesRoll: { total, diceGroups?, targetDelta?, zeroPool? }`, replaces the roll: no dice are rolled, nothing is posted to chat, no roll handoff is returned and no additional dice are bought.
@@ -453,6 +476,17 @@ A `total` that is not a finite number, or a `targetDelta` that is present and no
 - On a count check the combined total is the net, graded against the rolling character's resolved pool and threshold; a pool that cannot be resolved for that character is refused, and the result is a zero pool only when the combined result says so.
 
 The combined result is graded by the existing pass/fail, routed and progressive graders, so a progressive count check spends max(0, combined).
+
+A complete group check combines its record into one combined result, or answers a stable refusal code:
+
+- A staged result is the sum, or under `average` the unrounded mean, of the stage totals, with no dice; a summed roll-under check always takes the mean.
+  - On a count check each stage total is its net, and a zero-pool stage counts 0.
+  - Rolling under, the target is the mean of the recorded stage targets, and a stage without one refuses the combine.
+- A one-roll result is the starter's recorded final total plus the roll help, with the final roll's dice when it was public.
+  - Rolling under, the help raises the recorded final target, never the total.
+  - On a count check the help adds to the net, and a zero-pool final roll stays a zero pool only when no help was added.
+  - Help by modifier adds nothing here, because the final roll already placed it.
+- A combined target is given as the target delta from the starter's anchor, and an anchor that cannot be read refuses the combine, as do a total or delta that is not finite.
 
 ## Check Evaluation Foundation
 
