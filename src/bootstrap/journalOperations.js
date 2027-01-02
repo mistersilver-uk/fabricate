@@ -16,6 +16,7 @@ import {
   createGatheringEffectRecovery,
   withGatheringEffectRecovery,
 } from '../systems/gatheringEffectRecovery.js';
+import { withCraftingGroupOperations } from '../systems/groupCheck/craftingGroupOperations.js';
 import { withCircumstanceContribution } from '../systems/iterative/circumstanceCheckBonus.js';
 import { withIterativeOperations } from '../systems/iterative/iterativeJournalOperation.js';
 import { JOURNAL_RUN_REFUSALS } from '../systems/iterative/iterativeRefusals.js';
@@ -624,6 +625,19 @@ function createCraftingJournalOperations(fabricate, getService) {
   };
 }
 
+/** The live world the group check legs read: its actors, parties, world time and run grants. */
+function craftingGroupDeps(fabricate, getService) {
+  return {
+    runManager: () => fabricate.craftingRunManager,
+    engine: () => fabricate.craftingEngine,
+    resolveUuid: (uuid) => globalThis.fromUuid?.(uuid),
+    listActors: () => [...(game.actors ?? [])],
+    listParties: () => fabricate.gatheringPartyStore?.list?.() ?? [],
+    worldTime: () => Number(game.time?.worldTime),
+    consumeGrant: (grant, context) => consumeJournalGrant(getService(), grant, context),
+  };
+}
+
 export function createJournalCommandsForFabricate(
   fabricate,
   authority = createJournalAuthorityForFabricate(fabricate),
@@ -635,13 +649,16 @@ export function createJournalCommandsForFabricate(
     operations: {
       crafting: withCraftingRunPublication(
         withUnrollableCheckRefusal(
-          withIterativeOperations(
-            createCraftingJournalOperations(fabricate, () => service),
-            {
-              fabricate,
-              resolveSourceActors: resolveJournalSourceActors,
-              enginePort,
-            }
+          withCraftingGroupOperations(
+            withIterativeOperations(
+              createCraftingJournalOperations(fabricate, () => service),
+              {
+                fabricate,
+                resolveSourceActors: resolveJournalSourceActors,
+                enginePort,
+              }
+            ),
+            craftingGroupDeps(fabricate, () => service)
           )
         ),
         () => fabricate.craftingHookPublisher

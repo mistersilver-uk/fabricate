@@ -524,7 +524,7 @@ export class CraftingRunManager extends RunContainerManagerBase {
       const container = this._getContainer(actor);
       for (const run of Object.values(container.active || {})) {
         const owesAwardChoice = (candidate) => awardChoiceBlocks(candidate, actor);
-        if (!worldTimeDueStep(run, { worldTime, owesAwardChoice })) continue;
+        if (run.groupCheck || !worldTimeDueStep(run, { worldTime, owesAwardChoice })) continue;
         const currentStepIndex = Number(run.currentStepIndex);
         due.push({
           actor,
