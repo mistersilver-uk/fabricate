@@ -318,6 +318,10 @@
   const editedCollection = $derived(
     collectionList.find((entry) => entry.id === collectionDialog?.id) ?? null
   );
+  // An edit whose collection is gone ends, so restoring the collection never reopens the dialog.
+  $effect(() => {
+    if (collectionDialog?.id && !editedCollection) collectionDialog = null;
+  });
   const collectionActions = $derived(
     store
       ? createCollectionActions({

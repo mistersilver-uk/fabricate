@@ -363,6 +363,25 @@ describe('Collections on the mounted crafting view', () => {
     assert.equal(kit.name, 'Renamed elsewhere', 'a field left alone is not written back');
   });
 
+  it('ends an edit whose collection is deleted elsewhere, even once it is restored', async (t) => {
+    t.after(installKeyedI18n());
+    const { target, world, store } = await mountWith([{ ...KIT, recipeIds: [] }]);
+    await settle();
+    await openKit(target);
+    await press(target, '[data-crafting-collection-edit]');
+    const shown = () => find(target, '[data-crafting-collection-note]') !== null;
+    assert.equal(shown(), true);
+    const lists = world.actor.flags.fabricate.fabricate.recipeLists.collections;
+    const kit = lists.shift();
+    store.collections.read();
+    await settle();
+    assert.equal(shown(), false);
+    lists.push(kit);
+    store.collections.read();
+    await settle();
+    assert.equal(shown(), false);
+  });
+
   it('gives the full preview note as a tooltip', async (t) => {
     t.after(installKeyedI18n());
     const { target } = await mountWith([]);
