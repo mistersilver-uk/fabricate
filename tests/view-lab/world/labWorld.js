@@ -559,6 +559,8 @@ function seedGatheringTaskMode(content, mode) {
     // Abundant's set pays gold beside its Emberbloom, under a system that takes part in currency.
     'routed-currency',
     'routed-no-tiers',
+    // Abundant assigned to a set that holds no results, which Validation warns about (#3886).
+    'routed-empty',
     'straight-duplicate',
     ...Object.keys(keepsDrops),
     ...Object.keys(underEvaluations),
@@ -596,12 +598,16 @@ function seedGatheringTaskMode(content, mode) {
     {
       id: 'lab-gathering-yield',
       name: mode === 'routed-unmatched' ? 'Old abundance name' : 'Abundant',
-      results: [
-        { id: 'lab-gathering-emberbloom', componentId: 'hb-emberbloom', quantity: 2 },
-        ...(mode === 'routed-currency'
-          ? [{ id: 'lab-gathering-gold', kind: 'currency', unit: 'gp', quantity: 25 }]
-          : []),
-      ],
+      ...(mode === 'routed-empty' && { checkOutcomeIds: ['lab-abundant'] }),
+      results:
+        mode === 'routed-empty'
+          ? []
+          : [
+              { id: 'lab-gathering-emberbloom', componentId: 'hb-emberbloom', quantity: 2 },
+              ...(mode === 'routed-currency'
+                ? [{ id: 'lab-gathering-gold', kind: 'currency', unit: 'gp', quantity: 25 }]
+                : []),
+            ],
     },
     ...(mode === 'routed-shared' || mode === 'routed-second-set'
       ? [

@@ -2,8 +2,8 @@
  * A Routed gathering task's Results and Validation at 1280, 1000 and 640: every outcome assigned,
  * a success outcome assigned to no set, an outcome the upgrade gave two sets and the second of
  * them, one with no name, Assign open on a set and on a second set while the outcome is on the
- * first, a check with no outcomes, a Failure set kept from Simple, and the Validation row that
- * blocks Save. Then the Results rail's try-out roll on Forage for Herbs: not rolled yet, a roll
+ * first, a check with no outcomes, a Failure set kept from Simple, the Validation row that
+ * blocks Save, and the one that warns of a success outcome on a set with no results. Then the Results rail's try-out roll on Forage for Herbs: not rolled yet, a roll
  * that awards, one that fails, and one landing in an outcome no set is assigned to. Last, the
  * Results rail's "What each outcome yields" on Scrape Ridge Moss: six outcomes, one no set lists,
  * a long name, a dice amount and a set of three results, scrolled to them; at 1280 with the rail
@@ -79,6 +79,13 @@ const STATES = Object.freeze({
     tab: 'validation',
     claim:
       '[data-gathering-task-panel="validation"] [data-gathering-task-validation-check="routedAssigned"]',
+  },
+  // A success outcome on a set with no results: a warning naming both, and Save stays open (#3886).
+  'empty-validation': {
+    mode: 'routed-empty',
+    tab: 'validation',
+    claim:
+      '[data-gathering-task-panel="validation"] [data-gathering-task-validation-check="routedEmpty"]',
   },
 });
 
@@ -313,6 +320,15 @@ export const CASES = Object.freeze([
   }),
   routedCase({
     id: 'manager-gathering-task-routed-validation-640',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-empty-validation-1280',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-empty-validation-1000',
+  }),
+  routedCase({
+    id: 'manager-gathering-task-routed-empty-validation-640',
   }),
   tryCase({
     id: 'manager-gathering-task-routed-try-unrolled-1280',

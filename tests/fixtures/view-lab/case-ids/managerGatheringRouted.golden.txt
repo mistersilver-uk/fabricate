@@ -31,6 +31,9 @@ manager-gathering-task-routed-currency-640
 manager-gathering-task-routed-validation-1280
 manager-gathering-task-routed-validation-1000
 manager-gathering-task-routed-validation-640
+manager-gathering-task-routed-empty-validation-1280
+manager-gathering-task-routed-empty-validation-1000
+manager-gathering-task-routed-empty-validation-640
 manager-gathering-task-routed-try-unrolled-1280
 manager-gathering-task-routed-try-unrolled-1000
 manager-gathering-task-routed-try-unrolled-640

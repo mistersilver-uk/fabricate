@@ -5,7 +5,12 @@ import { after, afterEach, before, describe, it } from 'node:test';
 
 import { gatheringTaskValidation } from '../../src/ui/svelte/apps/manager/gathering-task/gatheringTaskReadiness.js';
 import { FOUNDRY_BRIDGE_RAW_MODULES } from '../helpers/foundryBridgeModules.js';
-import { installKeyedI18n, localized } from '../helpers/localizedCopy.js';
+import {
+  createKeyedI18n,
+  installKeyedI18n,
+  localized,
+  rendered,
+} from '../helpers/localizedCopy.js';
 import { createMountedComponentHarness } from '../helpers/svelte-component-harness.js';
 import {
   describeValidationAddressPairing,
@@ -37,11 +42,11 @@ let restoreI18n;
 const drop = (id, componentId, dropRate = 10) => ({ id, componentId, quantity: 1, dropRate });
 
 /** Mount the tab over one readiness reading, recording each row action. */
-async function mountTab(context) {
+async function mountTab(context, hostText = text) {
   const selected = [];
-  const validation = gatheringTaskValidation(context, text);
+  const validation = gatheringTaskValidation(context, hostText);
   const root = await harness.mount({
-    text,
+    text: hostText,
     validation,
     onSelectIssue: (...args) => {
       selected.push(args);
@@ -152,6 +157,120 @@ describe('GatheringTaskValidationTab', () => {
       ['overview', 'gathering-task-name'],
       ['results', undefined],
     ]);
+  });
+
+  it('warns on a Routed success outcome whose set holds no results, naming both, and saves', async () => {
+    // Break: drop the warning, or make it block, and a player reaching Rich gets nothing unseen.
+    const gatheringCheck = {
+      routed: {
+        type: 'relative',
+        relativeOutcomes: [
+          { id: 'rich', name: 'Rich', success: true, dc: 5 },
+          { id: 'bust', name: 'Bust', success: false, dc: -5 },
+        ],
+      },
+    };
+    // The keys with their slots kept, so the readiness fills them as the product does.
+    const slotted = createKeyedI18n({ fillSlots: true });
+    const { root, rows, verdict, selected } = await mountTab(
+      {
+        task: {
+          name: 'Prospect',
+          resultGroups: [{ id: 'seam', name: 'Seam', checkOutcomeIds: ['rich'], results: [] }],
+        },
+        mode: 'routed',
+        validation: { valid: true, errors: [] },
+        routedOutcomeTiers: gatheringCheck.routed.relativeOutcomes,
+        gatheringCheck,
+      },
+      (key) => slotted.localize(key)
+    );
+    assert.deepEqual(
+      rows()
+        .filter(([id]) => id === 'routedEmpty')
+        .map(([id, status]) => [id, status]),
+      [['routedEmpty', 'warn']]
+    );
+    const row = root.querySelector('[data-gathering-task-validation-check="routedEmpty"]');
+    const part = (name) => row.querySelector(`.manager-recipe-val-${name}`).textContent;
+    assert.equal(part('title'), rendered(`${TASKS}.Validation.RoutedEmptyPass`));
+    const detail = rendered(`${TASKS}.Validation.RoutedEmptyFail`, {
+      outcome: 'Rich',
+      set: 'Seam',
+    });
+    assert.equal(part('detail'), detail);
+    assert.equal(verdict(), 'warn', 'Save stays open');
+    row.querySelector('[data-gathering-task-validation-view]').click();
+    assert.deepEqual(selected.at(-1)?.[0], 'results', 'its View lands on Results');
+  });
+
+  it('blocks on a drop rule left without a roll, on that rule, in the words its row uses', async () => {
+    // Break: draw the store's sentence as a numbered row, and its View reaches no rule.
+    const missing = localized('FABRICATE.Admin.Manager.Recipe.AmountRollMissing');
+    const blank = { ...drop('a', 'c1'), quantityFormula: '' };
+    const { root, rows, verdict, selected } = await mountTab({
+      task: { name: 'Forage', dropRows: [drop('b', 'c2'), blank] },
+      mode: 'd100',
+      validation: { valid: false, errors: [missing] },
+    });
+    assert.deepEqual(rows()[1], ['dropRoll', 'block', BLOCKS]);
+    assert.equal(rows().filter(([id]) => id.startsWith('result-')).length, 0, 'drawn once');
+    assert.equal(verdict(), 'block');
+    const row = root.querySelector('[data-gathering-task-validation-check="dropRoll"]');
+    assert.equal(row.querySelector('.manager-recipe-val-detail').textContent, missing);
+    row.querySelector('[data-gathering-task-validation-view]').click();
+    assert.deepEqual(selected.at(-1), ['results', 'gathering-drop-rule-a']);
+  });
+
+  it('blocks on a d100 Failure set left without a roll under Failure, never as a drop rule', async () => {
+    // Break: report the Failure set's blank as "A drop rule is incomplete" under Drops.
+    const missing = localized('FABRICATE.Admin.Manager.Recipe.AmountRollMissing');
+    const result = { id: 'r', componentId: 'c1', quantity: 1, quantityFormula: '' };
+    const failure = { id: 'lost', name: 'Lost', role: 'failure', results: [result] };
+    const { root, rows, selected } = await mountTab({
+      task: { name: 'Forage', dropRows: [drop('a', 'c1')], resultGroups: [failure] },
+      mode: 'd100',
+      validation: { valid: false, errors: [missing] },
+      rewardRules: { eventPolicy: 'failureWithEvent' },
+    });
+    const row = root.querySelector('[data-gathering-task-validation-check="rollSet-lost"]');
+    const title = row.querySelector('.manager-recipe-val-title').textContent;
+    assert.equal(title, localized(`${TASKS}.Validation.ResultSetFail`));
+    assert.equal(rows().filter(([id]) => id === 'results').length, 0, 'no passing drop row');
+    row.querySelector('[data-gathering-task-validation-view]').click();
+    assert.deepEqual(selected.at(-1), ['failure', 'result-group-lost']);
+  });
+
+  it('blocks on the one result set of several left without a roll, reaching that set', async () => {
+    // Break: tag the blank with no set, and the finding reaches the first set or none.
+    const missing = localized('FABRICATE.Admin.Manager.Recipe.AmountRollMissing');
+    const full = {
+      id: 'full',
+      name: 'Full',
+      results: [{ id: 'a', componentId: 'c1', quantity: 1 }],
+    };
+    const blank = {
+      id: 'thin',
+      name: 'Thin',
+      results: [{ id: 'b', componentId: 'c2', quantity: 1, quantityFormula: ' ' }],
+    };
+    const { root, rows, selected } = await mountTab({
+      task: { name: 'Sift', resultGroups: [full, blank] },
+      mode: 'simple',
+      validation: { valid: false, errors: [missing] },
+    });
+    assert.deepEqual(
+      rows()
+        .filter(([, status]) => status === 'block')
+        .map(([id]) => id),
+      ['rollSet-thin']
+    );
+    root
+      .querySelector(
+        ':scope [data-gathering-task-validation-check="rollSet-thin"] [data-gathering-task-validation-view]'
+      )
+      .click();
+    assert.deepEqual(selected.at(-1), ['results', 'result-group-thin']);
   });
 
   it('draws a passing Results row for a Progressive task, and blocks on its store errors', async () => {

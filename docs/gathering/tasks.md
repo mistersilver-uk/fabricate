@@ -239,6 +239,7 @@ A rolled amount is rolled once, when the attempt is awarded.
 Players see what a task can award on its card in the [Gathering window]({% link player-app/gathering.md %}), and the chat card and the Journal list what an attempt brought back.
 A task with no set to award, or a failing Routed outcome with none assigned, awards nothing.
 A Routed success outcome with none assigned is refused before anything is spent.
+A Routed success outcome assigned to a set with no results awards nothing; **Validation** warns about it, naming the outcome and the set, and the task still saves.
 
 ### Currency results
 
