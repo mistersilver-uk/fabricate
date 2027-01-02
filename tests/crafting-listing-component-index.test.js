@@ -319,6 +319,17 @@ describe('component index: one identity across systems', () => {
     assert.equal(apart.components[0].categoryParent, '');
   });
 
+  it('answers the same entry whichever system the listing meets first', () => {
+    const other = system('s2', [comp('c-herb', { name: 'Other name', category: 'Plants' })]);
+    const crafter = { id: 'a1', items: [held('c-herb', 3)] };
+    const read = (entries) => world({ systems: [s1, other], entries, actors: [crafter] })();
+    const forward = read([entry(one), entry(two)]);
+    const backward = read([entry(two), entry(one)]);
+    assert.deepEqual(backward.components, forward.components);
+    assert.equal(forward.components[0].name, 'Name c-herb');
+    assert.equal(forward.components[0].held, 3);
+  });
+
   it('files an uncategorised component under the general bucket with no parent', () => {
     const plain = system('s1', [comp('c-plain')]);
     const row = recipe('p', 's1', { ingredientSets: [set('a', group(need('c-plain')))] });

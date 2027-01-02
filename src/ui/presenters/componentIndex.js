@@ -87,6 +87,8 @@ export function recipeComponentIds(recipe, veiled) {
   return { uses: [...uses], makes: [...makes] };
 }
 
+const bySystemId = (a, b) => (String(a.id) < String(b.id) ? -1 : 1);
+
 /**
  * Accumulates a listing pass: `annotate` gives each shown summary its ids, and `build` answers
  * the index once the pass is done.
@@ -123,9 +125,9 @@ export function createComponentIndex({ snapshot = null, identity = null, localiz
     return known;
   };
 
-  /** One component's placement in each system reading it, the first system first. */
+  /** One component's placement in each system reading it, by system id so recipe order is moot. */
   const placementsOf = (id, systems) =>
-    [...systems.values()].map((system) => {
+    [...systems.values()].toSorted(bySystemId).map((system) => {
       const component = libraryOf(system).get(id);
       const category = normalizeComponentCategory(component?.category);
       return { system, component, category, ...placement(system, category) };
@@ -146,8 +148,8 @@ export function createComponentIndex({ snapshot = null, identity = null, localiz
     /**
      * `{ id, name, img, held, category, categoryLabel, categoryParent, categoryRank }` per
      * component, by name. A component read by systems that file it differently sits under the
-     * first one's category, and under a parent only where every system placing that category
-     * agrees on it. `held` is the tally of the first system reading it: the same items are
+     * first one's category, by system id, and under a parent only where every system placing that category
+     * agrees on it. `held` is that same system's tally: the same items are
      * resolved against the one shared component in each, so summing would count them twice.
      */
     build() {
