@@ -192,3 +192,18 @@ export async function runWorldAttempt(worldCase, attempt, index, upgrading = {})
     JSON.stringify(fields, (key, entry) => (key === 'checkOutcomeIds' ? undefined : entry))
   );
 }
+
+/**
+ * A golden result with each published task's own reward selection removed: the released build
+ * projected it, always the default in this world, and `1.41.0` retired it for the system's rules.
+ */
+export function withoutOwnRewardSelection(golden) {
+  for (const entry of golden.published) {
+    if (!entry.task) continue;
+    if (entry.task.itemSelectionMode !== 'highestRankedDrop') {
+      throw new Error(`the golden awards its best row, not ${entry.task.itemSelectionMode}`);
+    }
+    delete entry.task.itemSelectionMode;
+  }
+  return golden;
+}

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { WORLD_CASES } from './fixtures/gatheringModeWorldCases.js';
-import { runWorldAttempt } from './helpers/gatheringModeWorld.js';
+import { runWorldAttempt, withoutOwnRewardSelection } from './helpers/gatheringModeWorld.js';
 
 const GOLDEN = JSON.parse(
   readFileSync(new URL('fixtures/gatheringModeWorldGolden.json', import.meta.url), 'utf8')
@@ -18,9 +18,10 @@ function worldCase(label, overrides = {}) {
   return { ...found, ...overrides };
 }
 
-/** The golden's record of `label`'s `index`th attempt, as the legacy world resolved it. */
+/** The golden's record of `label`'s `index`th attempt, as the legacy world resolved it, less the
+ * task's own reward selection `1.41.0` retired. */
 function goldenAttempt(label, index) {
-  return JSON.parse(GOLDEN[label][index]);
+  return withoutOwnRewardSelection(JSON.parse(GOLDEN[label][index]));
 }
 
 async function attempt(base, index, overrides) {

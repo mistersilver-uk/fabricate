@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { WORLD_CASES } from './fixtures/gatheringModeWorldCases.js';
-import { runWorldAttempt } from './helpers/gatheringModeWorld.js';
+import { runWorldAttempt, withoutOwnRewardSelection } from './helpers/gatheringModeWorld.js';
 
 const GOLDEN_URL = new URL('fixtures/gatheringModeWorldGolden.json', import.meta.url);
 const GOLDEN = JSON.parse(readFileSync(GOLDEN_URL, 'utf8'));
@@ -27,7 +27,9 @@ for (const [index, worldCase] of WORLD_CASES.entries()) {
       const text = JSON.stringify(result);
       regenerated[worldCase.label].push(text);
       if (regenerating) continue;
-      const expected = GOLDEN[worldCase.label]?.[position];
+      // The golden is the released record; its tasks' own reward selection is retired at 1.41.0.
+      const recorded = GOLDEN[worldCase.label]?.[position];
+      const expected = recorded && JSON.stringify(withoutOwnRewardSelection(JSON.parse(recorded)));
       const label = `${worldCase.label}: ${attempt.taskId}${attempt.timed ? ', timed' : ''}`;
       assert.deepEqual(JSON.parse(text), JSON.parse(expected ?? 'null'), label);
       assert.equal(text, expected, `${label}: key order`);

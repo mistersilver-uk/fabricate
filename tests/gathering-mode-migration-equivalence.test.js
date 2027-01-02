@@ -13,7 +13,7 @@ import { migrateGatheringSystemModes } from '../src/migration/migrateGatheringSy
 import { GATHERING_SYSTEM_MODE_VERSION } from '../src/systems/gatheringResolutionMode.js';
 
 import { WORLD_CASES } from './fixtures/gatheringModeWorldCases.js';
-import { runWorldAttempt } from './helpers/gatheringModeWorld.js';
+import { runWorldAttempt, withoutOwnRewardSelection } from './helpers/gatheringModeWorld.js';
 
 const GOLDEN = JSON.parse(
   readFileSync(new URL('fixtures/gatheringModeWorldGolden.json', import.meta.url), 'utf8')
@@ -32,21 +32,6 @@ function upgrade(world) {
   if (ids.systems) system.gatheringCraftingCheck = ids.systems[0].gatheringCraftingCheck;
   world.migrationVersion = GATHERING_SYSTEM_MODE_VERSION;
   world.report = report;
-}
-
-/** `golden` with each published task's own reward selection removed: the released build projected
- * it, always the default here, and the `1.41.0` upgrade retired it for the system's rules. */
-function withoutOwnRewardSelection(golden) {
-  for (const entry of golden.published) {
-    if (!entry.task) continue;
-    assert.equal(
-      entry.task.itemSelectionMode,
-      'highestRankedDrop',
-      'the golden awards its best row'
-    );
-    delete entry.task.itemSelectionMode;
-  }
-  return golden;
 }
 
 // Each task the election changes, by id: converted to d100, switched off, or resolved as Simple.
