@@ -4068,6 +4068,7 @@ It lives in the starter's salvage container beside the ordinary salvage runs.
 6. `SalvageRunManager` provides `reconstructVersionedExecutions`, by the rule every run manager shares, which succeeds and changes nothing for salvage runs without lifecycle fields.
 7. An ordinary salvage, a timed-salvage resume, the startup cleanup pass and the discard of a phantom run never reuse, complete, discard or prune a Group Salvage Run, active or archived.
    The salvage manager's lookups of one active run, by run id or by component, read as if it were absent, and history normalization keeps it unchanged.
+   The history limit counts an archived Group Salvage Run as it counts any salvage run, so an old one is dropped, as an old crafting run is.
    Its lists of active and archived runs include it, so the Journal lists it, with no ordinary execute, pause, resume or cancel.
 8. A GM delete of its crafting system or component treats it, active or archived, as it treats any salvage run.
    When the delete archives an active one, the archived copy is `cancelled` and one revision on.

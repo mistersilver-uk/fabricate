@@ -16,6 +16,7 @@ installFoundryEnv();
 
 const { SalvageRunManager } = await import('../../src/systems/SalvageRunManager.js');
 const { nativeHistoryRecord } = await import('../../src/systems/runHistoryEvidence.js');
+const { RUN_CONTAINER_HISTORY_LIMIT } = await import('../../src/systems/runContainerStore.js');
 const { resolveSalvageTarget } = await import('../../src/systems/salvageCheckTarget.js');
 const { resolveSalvageCheck } = await import('../../src/systems/salvageCheckUsability.js');
 const { groupSalvageTerms, snapshotSalvageTerms } =
@@ -299,15 +300,25 @@ test('the timed resume and the cleanup pass leave a group salvage run alone', as
 });
 
 test('a subject delete archives an active one cancelled, one revision on', async () => {
-  const { actor, gm } = world();
-  const run = await gm.createGroupRun(actor, openFields(actor));
-  await gm.removeRunsForComponent(COMPONENT_ID, { removeHistory: false });
-  const [archived] = stored(actor).history;
-  assert.deepEqual(
-    [archived.id, archived.status, archived.runRevision],
-    [run.id, 'cancelled', run.runRevision + 1]
-  );
-  assert.equal(Object.hasOwn(archived, 'termsSnapshot'), false, 'without its accepted terms');
+  const removals = {
+    component: (gm) => gm.removeRunsForComponent(COMPONENT_ID, { removeHistory: false }),
+    system: (gm) => gm.removeRunsForSystem(SYSTEM_ID, { removeHistory: false }),
+  };
+  for (const [label, remove] of Object.entries(removals)) {
+    const { actor, gm } = world();
+    const run = await gm.createGroupRun(actor, openFields(actor));
+    await remove(gm);
+    const { active, history } = stored(actor);
+    assert.equal(active[run.id], undefined, `${label}: no longer active`);
+    assert.equal(history.length, 1, `${label}: archived once`);
+    const [archived] = history;
+    assert.deepEqual(
+      [archived.id, archived.status, archived.runRevision],
+      [run.id, 'cancelled', run.runRevision + 1],
+      label
+    );
+    assert.equal(Object.hasOwn(archived, 'termsSnapshot'), false, `${label}: without its terms`);
+  }
 });
 
 test('a subject delete that drops history leaves no group run, active or archived', async () => {
@@ -320,6 +331,134 @@ test('a subject delete that drops history leaves no group run, active or archive
     const fresh = new SalvageRunManager();
     assert.deepEqual([fresh.getActiveRuns(actor), fresh.getRunHistory(actor)], [[], []]);
   }
+});
+
+test('the history limit counts an archived group run as any salvage run', async () => {
+  for (const [later, kept] of [
+    [RUN_CONTAINER_HISTORY_LIMIT - 1, true],
+    [RUN_CONTAINER_HISTORY_LIMIT, false],
+  ]) {
+    const { actor, gm } = world();
+    const run = await gm.createGroupRun(actor, openFields(actor));
+    await gm.completeGroupRun(actor, run, 'succeeded');
+    for (let index = 1; index <= later; index += 1) {
+      globalThis.game.time.worldTime = 1000 + index;
+      const ordinary = await gm.createRun(actor, {
+        craftingSystemId: SYSTEM_ID,
+        componentId: 'ore',
+      });
+      await gm.completeRun(actor, ordinary, 'succeeded');
+    }
+    const history = new SalvageRunManager().getRunHistory(actor);
+    assert.equal(
+      history.some((entry) => entry.id === run.id),
+      kept,
+      `${later} later salvages: the group run is ${kept ? 'kept' : 'dropped'}`
+    );
+    assert.equal(history.length, Math.min(later + 1, RUN_CONTAINER_HISTORY_LIMIT));
+  }
+});
+
+test('a write names the revision it read, and an older copy is refused at that revision', async () => {
+  const { actor, gm } = world();
+  const run = await gm.createGroupRun(actor, openFields(actor));
+  const older = structuredClone(run);
+  const current = await gm.updateGroupRun(actor, structuredClone(run));
+  await refusedWith(
+    'STALE_RUN_REVISION',
+    () => gm.updateGroupRun(actor, older, { expectedRevision: current.runRevision }),
+    actor,
+    'an older copy at the stored revision'
+  );
+  const unnamed = structuredClone(current);
+  delete unnamed.runRevision;
+  await refusedWith('STALE_RUN_REVISION', () => gm.updateGroupRun(actor, unnamed), actor, 'update');
+  await refusedWith(
+    'STALE_RUN_REVISION',
+    () => gm.completeGroupRun(actor, unnamed, 'cancelled'),
+    actor,
+    'complete'
+  );
+});
+
+test('an uncertain receipt is kept by the active GM alone, one revision on', async () => {
+  const { actor, gm } = world();
+  const run = await gm.createGroupRun(actor, openFields(actor));
+  const plan = {
+    operationId: 'op-1',
+    requestId: 'req-1',
+    baseRunRevision: run.runRevision,
+    effects: [{ effectId: 'take', kind: 'take' }],
+  };
+  await gm.updateExecutionJournal(actor, run.id, [
+    { type: 'plan', plan },
+    { type: 'effectApplying', effectId: 'take' },
+  ]);
+  const planned = stored(actor).active[run.id];
+  const receipt = (manager) =>
+    manager.retainUncertainReceipt(
+      actor,
+      run.id,
+      'take',
+      { count: 2 },
+      {
+        executionOperationId: 'op-1',
+      }
+    );
+  await refusedWith(
+    'ACTIVE_GM_REQUIRED',
+    () => receipt(new SalvageRunManager({ isPrimaryGM: () => false })),
+    actor
+  );
+  await receipt(gm);
+  const kept = stored(actor).active[run.id];
+  assert.equal(kept.runRevision, planned.runRevision + 1);
+  assert.deepEqual(kept.executionJournal.effects[0].receipt, { count: 2, uncertain: true });
+});
+
+test('a group run whose check is null or damaged is still read past', async () => {
+  for (const groupCheck of [null, { version: 9 }]) {
+    const { actor, gm } = world();
+    const run = await gm.createGroupRun(actor, openFields(actor));
+    actor.flags.fabricate['fabricate.salvageRuns'].active[run.id].groupCheck = groupCheck;
+    const fresh = new SalvageRunManager();
+    const label = JSON.stringify(groupCheck);
+    assert.equal(fresh.getActiveRun(actor, run.id), null, label);
+    assert.equal(fresh.findActiveRunForComponent(actor, SYSTEM_ID, COMPONENT_ID), null, label);
+    assert.equal(await fresh.discardRun(actor, run.id), null, label);
+    assert.equal(fresh.getGroupRun(actor, run.id)?.id, run.id, label);
+  }
+});
+
+test('a paused group run takes no write but may end', async () => {
+  const { actor, gm } = world();
+  const run = await gm.createGroupRun(actor, openFields(actor));
+  actor.flags.fabricate['fabricate.salvageRuns'].active[run.id].pauseState = {
+    pausedAt: 1000,
+    remainingSeconds: 30,
+  };
+  const fresh = new SalvageRunManager();
+  const paused = fresh.getGroupRun(actor, run.id);
+  await refusedWith('RUN_PAUSED', () => fresh.updateGroupRun(actor, paused), actor);
+  const ended = await fresh.completeGroupRun(actor, paused, 'cancelled');
+  assert.equal(ended.status, 'cancelled');
+  assert.deepEqual(
+    stored(actor).history.map((entry) => entry.id),
+    [run.id]
+  );
+});
+
+test('a run already archived is not archived again', async () => {
+  const { actor, gm } = world();
+  const run = await gm.createGroupRun(actor, openFields(actor));
+  const flag = actor.flags.fabricate['fabricate.salvageRuns'];
+  const twin = { ...structuredClone(run), status: 'failed', finishedAt: 1000 };
+  flag.history = [twin];
+  const fresh = new SalvageRunManager();
+  await fresh.completeGroupRun(actor, fresh.getGroupRun(actor, run.id), 'succeeded');
+  const { active, history } = stored(actor);
+  assert.equal(active[run.id], undefined, 'no longer active');
+  assert.deepEqual(history, [twin], 'the archived twin stands, and no second copy is added');
 });
 
 test('a DC edit after the first stage grades on the accepted terms', async () => {
@@ -431,8 +570,23 @@ test('the boot salvage paths, the resume and the Journal read past a group salva
       assert.deepEqual(flag(), before);
     });
 
-    await t.test('the Journal lists it with no ordinary pause or cancel', () => {
+    await t.test('the Journal lists it with no ordinary pause or cancel', async () => {
+      const waiting = runs.getGroupRun(actor, run.id);
+      const uncertain = { consumption: 'complete', awards: 'uncertain' };
+      await runs.updateGroupRun(actor, { ...waiting, historySettlement: uncertain });
+      const ended = await runs.createGroupRun(actor, {
+        craftingSystemId: system.id,
+        componentId: component.id,
+        userId: PLAYER,
+        termsSnapshot: snapshot(system, component),
+        groupCheck: storedCheck({ kind: 'salvage', openedByUserId: PLAYER, asked: [] }),
+      });
+      await runs.completeGroupRun(actor, ended, 'succeeded');
       const listing = f.listJournalForActor({ actorId: actor.id });
+      assert.ok(
+        listing.history.some((entry) => entry.id === ended.id),
+        'the Journal lists the archived group run'
+      );
       const listed = listing.activeRuns.find((entry) => entry.id === run.id);
       assert.ok(listed, 'the Journal lists it');
       assert.equal(listed.runType, 'salvage');
@@ -448,6 +602,8 @@ test('the boot salvage paths, the resume and the Journal read past a group salva
           beginStep: false,
         }
       );
+      assert.equal(listed.actions.reconcileUncertain, false, 'no Native Reconciliation');
+      assert.equal(Object.hasOwn(listed.actions, 'recoveryClaim'), false, 'no recovery claim');
     });
   });
 });

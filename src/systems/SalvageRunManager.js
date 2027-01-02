@@ -291,7 +291,7 @@ export class SalvageRunManager extends RunContainerManagerBase {
     }
     const location = this._locateRunPersistence(actor, run?.id);
     if (!location) return null;
-    const guard = { expectedRevision: expectedRevision ?? run.runRevision, executionOperationId };
+    const guard = groupWriteGuard(run, { expectedRevision, executionOperationId });
     this._assertRunMutation(location.run, guard);
     this._assertRunMutation(run, guard);
     Object.assign(location.run, guardedGroupRunCopy(location.run, run));
@@ -321,11 +321,8 @@ export class SalvageRunManager extends RunContainerManagerBase {
     const container = this._getContainer(actor);
     const stored = container.active?.[run?.id];
     if (!isGroupSalvageRun(stored)) return null;
-    const guard = {
-      expectedRevision: expectedRevision ?? run.runRevision,
-      executionOperationId,
-      allowPaused: true,
-    };
+    const guard = groupWriteGuard(run, { expectedRevision, executionOperationId });
+    guard.allowPaused = true;
     this._assertRunMutation(stored, guard);
     this._assertRunMutation(run, guard);
     const now = this._nowWorldTime();
@@ -505,4 +502,16 @@ export class SalvageRunManager extends RunContainerManagerBase {
       }
     }
   }
+}
+
+/**
+ * The guard of a group write: the revision it read, `expectedRevision` or the copy's own, which
+ * must be a safe integer, so a write that names no revision is refused rather than unchecked.
+ */
+function groupWriteGuard(run, { expectedRevision, executionOperationId }) {
+  const revision = expectedRevision ?? run?.runRevision;
+  if (!Number.isSafeInteger(revision)) {
+    throw new RunLifecycleError('A group salvage write names no revision', 'STALE_RUN_REVISION');
+  }
+  return { expectedRevision: revision, executionOperationId };
 }
