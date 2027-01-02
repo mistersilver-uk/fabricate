@@ -108,6 +108,31 @@ export function craftingGroupCloser(deps, operations) {
     return { ...execution.outcome, runId: run.id, status: 'cancelled' };
   }
 
+  /**
+   * A GM's close of a check whose journal needs recovery, as after a take that was cut off: what
+   * the journal's applied takes record is returned, and the run is archived without a new plan,
+   * its journal kept as `recoveredExecutionJournal`.
+   */
+  async function closeRecovering(command, run) {
+    const engine = deps.engine();
+    const taken = (effect) => effect.kind === 'consumeIngredients' && effect.phase === 'applied';
+    const rows = (run.executionJournal.effects ?? []).flatMap((effect) =>
+      taken(effect) ? (effect.receipt?.items ?? []) : []
+    );
+    const system = engine._getRecipeSystem({ craftingSystemId: run.craftingSystemId });
+    const returned = await returnGroupMaterials({ engine, system, rows });
+    // The journal that needed recovery is archived beside the run as evidence, no longer as its own.
+    const { executionJournal, ...rest } = run;
+    const closed = {
+      ...rest,
+      recoveredExecutionJournal: executionJournal,
+      groupCheck: cancelledRecord(run.groupCheck, deps.worldTime()),
+    };
+    await deps.runManager().completeRun(command.actor, closed, 'cancelled');
+    const refunded = returned.ok && returned.returned > 0;
+    return { success: true, cancelled: true, refunded, restoredCount: returned.returned };
+  }
+
   async function cancel(command) {
     if (!holdsGroupCheck(command.run)) return operations.cancel(command);
     const granted = deps.consumeGrant(command.executionGrant, {
@@ -123,7 +148,11 @@ export function craftingGroupCloser(deps, operations) {
     const run = manager.getActiveRun?.(command.actor, command.runId) ?? null;
     // A check whose run is gone is closed; a closed record on an active run resumes its close.
     if (!run?.groupCheck) return groupRefusal('check-closed');
-    if (journalUnsettled(run)) return groupRefusal(GROUP_COMMAND_REFUSALS.recovering);
+    if (journalUnsettled(run)) {
+      const gmClose = command.sender?.isGM === true && run.executionJournal.status !== 'planned';
+      if (!gmClose) return groupRefusal(GROUP_COMMAND_REFUSALS.recovering);
+      return closeRecovering(command, run);
+    }
     const check = normalizeOpenGroupCheck(run.groupCheck, { starterUuid: command.actor.uuid });
     if (isDamagedGroupCheck(check) && command.sender?.isGM !== true) {
       return groupRefusal('check-damaged');

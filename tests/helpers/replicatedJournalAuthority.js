@@ -4,9 +4,14 @@ import { createJournalRunAuthority } from '../../src/systems/journalRunAuthority
  * A real Journal run authority for one elected GM over an in-memory ledger. `readable` collects
  * every document a replicated flag would carry, `state()` reads the ledger's current state and
  * `now` is the authority's clock. `electedGM` answers the elected GM on each read, for a suite in
- * which the election moves.
+ * which the election moves. `reconstructExecutions` is the recovery pass, which succeeds and changes
+ * nothing unless a suite gives one.
  */
-export function replicatedAuthorityFixture({ now = () => Date.now(), electedGM = null } = {}) {
+export function replicatedAuthorityFixture({
+  now = () => Date.now(),
+  electedGM = null,
+  reconstructExecutions = async () => ({ success: true }),
+} = {}) {
   let ledger = null;
   let sequence = 0;
   const readable = [];
@@ -38,7 +43,7 @@ export function replicatedAuthorityFixture({ now = () => Date.now(), electedGM =
       ledger.claim = null;
       return true;
     },
-    reconstructExecutions: async () => ({ success: true }),
+    reconstructExecutions,
     randomId: () => `private-${++sequence}`,
     now,
   });

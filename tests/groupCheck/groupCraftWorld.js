@@ -14,6 +14,7 @@ import { CraftingEngine } from '../../src/systems/CraftingEngine.js';
 import { CraftingRunManager } from '../../src/systems/CraftingRunManager.js';
 import { normalizeGroupSettings } from '../../src/systems/groupCheck/groupSettings.js';
 import { setJournalWriteProgressSink } from '../../src/systems/journalEffectSequence.js';
+import { createJournalExecutionReconstructor } from '../../src/systems/journalExecutionReconstructor.js';
 import { ResolutionModeService } from '../../src/systems/ResolutionModeService.js';
 import { installCountDice } from '../helpers/countEngineDice.js';
 import { installFlagUpdate } from '../helpers/iterativeCommandWorld.js';
@@ -272,7 +273,15 @@ export function groupCraftWorld({
     getRecipeVisibilityService: () => world.visibility,
     gatheringPartyStore: { list: () => [world.party] },
   };
-  world.authority = replicatedAuthorityFixture().authority;
+  world.ledger = replicatedAuthorityFixture({
+    reconstructExecutions: createJournalExecutionReconstructor({
+      getCraftingRunManager: () => world.manager,
+      getGatheringRunManager: () => ({
+        reconstructVersionedExecutions: async () => ({ success: true }),
+      }),
+    }),
+  });
+  world.authority = world.ledger.authority;
   world.service = createJournalCommandsForFabricate(world.fabricate, world.authority);
   after(() => {
     setJournalWriteProgressSink(null);
@@ -366,6 +375,16 @@ function worldCommands(world) {
       ),
     blades: (actor = world.starter) =>
       actor.items.filter((item) => item.componentId === 'blade' || item.name === 'blade').length,
+    /** A GM reconciles the claim a cut-off command left, as the recovery screen does. */
+    async reconcile() {
+      const held = Object.values(world.ledger.state().requests ?? {}).find(
+        (entry) => entry.claimId
+      );
+      return world.service.reconcileJournalRunAuthority({
+        claimId: held?.claimId,
+        disposition: 'reconciled',
+      });
+    },
     historyRun() {
       world.manager.invalidateCache(world.starter.id);
       return world.manager.getRunHistory(world.starter).find((run) => run.id === world.runId);
