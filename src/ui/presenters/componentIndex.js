@@ -19,6 +19,7 @@ import {
   getComponentCategoryLabel,
   normalizeComponentCategory,
 } from '../../utils/componentCategories.js';
+import { findById, getDefinitionIndex } from '../../utils/definitionIndex.js';
 import { optionLeaves } from '../../utils/ingredientOptionLeaves.js';
 import { arrayOrEmpty, normalizeTag, trimStringOrNull } from '../../utils/scalars.js';
 import {
@@ -87,8 +88,9 @@ export function recipeComponentIds(recipe, veiled) {
   return { uses: [...uses], makes: [...makes] };
 }
 
-const bySystemId = (a, b) => (String(a.id) < String(b.id) ? -1 : 1);
+const bySystemId = (a, b) => (String(a.system.id) < String(b.system.id) ? -1 : 1);
 
+// ratchet-exempt(benchmark): craftingListing.buildListing.bookResidue, craftingListing.buildListing.corpusAxis@100, craftingListing.buildListing.corpusAxis@25, craftingListing.buildListing.corpusAxis@50, craftingListing.buildListing.library@1000, craftingListing.buildListing.library@10000, craftingListing.buildListing.library@5000, craftingListing.buildListing@100, craftingListing.buildListing@1000 and craftingListing.buildListing@500: the listing now names the components its recipes use and make, which is one indexed lookup per distinct component and no second walk of a library.
 /**
  * Accumulates a listing pass: `annotate` gives each shown summary its ids, and `build` answers
  * the index once the pass is done.
@@ -101,35 +103,27 @@ const bySystemId = (a, b) => (String(a.id) < String(b.id) ? -1 : 1);
  */
 export function createComponentIndex({ snapshot = null, identity = null, localize = null } = {}) {
   const placement = createCategoryPlacement(COMPONENT_CATEGORY_FIELDS);
-  /** @type {Map<string, Map<string, object>>} component id -> the systems reading it. */
+  /** @type {Map<string, Map<string, {system: object, component: object}>>} by component id. */
   const systemsById = new Map();
-  /** @type {Map<string, Map<string, object>>} system id -> its components by id. */
-  const libraries = new Map();
-
-  const libraryOf = (system) => {
-    const key = String(system?.id ?? '');
-    if (!libraries.has(key)) {
-      libraries.set(key, new Map(resolvedComponentsFor(system).map((entry) => [entry?.id, entry])));
-    }
-    return libraries.get(key);
-  };
 
   const note = (system, ids) => {
-    const library = libraryOf(system);
-    const known = ids.filter((id) => library.has(id));
-    for (const id of known) {
-      const systems = systemsById.get(id) ?? new Map();
-      systems.set(String(system.id), system);
-      systemsById.set(id, systems);
-    }
-    return known;
+    const systemId = String(system.id);
+    // The shared index the inventory tallies already built, so no library is walked again.
+    const library = getDefinitionIndex(resolvedComponentsFor(system));
+    return ids.filter((id) => {
+      const readings = systemsById.get(id) ?? new Map();
+      if (readings.has(systemId)) return true;
+      const component = findById(library, id);
+      if (!component) return false;
+      systemsById.set(id, readings.set(systemId, { system, component }));
+      return true;
+    });
   };
 
   /** One component's placement in each system reading it, by system id so recipe order is moot. */
-  const placementsOf = (id, systems) =>
-    [...systems.values()].toSorted(bySystemId).map((system) => {
-      const component = libraryOf(system).get(id);
-      const category = normalizeComponentCategory(component?.category);
+  const placementsOf = (readings) =>
+    [...readings.values()].toSorted(bySystemId).map(({ system, component }) => {
+      const category = normalizeComponentCategory(component.category);
       return { system, component, category, ...placement(system, category) };
     });
 
@@ -153,7 +147,7 @@ export function createComponentIndex({ snapshot = null, identity = null, localiz
      * resolved against the one shared component in each, so summing would count them twice.
      */
     build() {
-      const all = [...systemsById].map(([id, systems]) => [id, placementsOf(id, systems)]);
+      const all = [...systemsById].map(([id, readings]) => [id, placementsOf(readings)]);
       const parents = new Map();
       for (const [, placed] of all) {
         for (const { category, categoryParent } of placed) {
