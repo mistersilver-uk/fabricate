@@ -66,9 +66,9 @@ const FAMILY_RULES = Object.freeze(
     DISABLED,
     `${HEAD}:focus-visible`,
     COMPACT,
-    `${COMPACT} .fabricate-disclosure-head`,
-    `${COMPACT} .fabricate-disclosure-head:not([aria-disabled='true']):hover`,
-    `${COMPACT} .fabricate-disclosure-title`,
+    `${COMPACT} > .fabricate-disclosure-heading`,
+    `${COMPACT} > .fabricate-disclosure-heading > .fabricate-disclosure-head`,
+    `${COMPACT} > .fabricate-disclosure-heading > .fabricate-disclosure-head .fabricate-disclosure-title`,
     `${COMPACT} > .fabricate-disclosure-body`,
   ].map((selector) => `${SHEET}: ${selector}`)
 );

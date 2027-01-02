@@ -82,7 +82,7 @@ A non-blank `perPageAriaLabel` MUST name the page-size radiogroup in place of th
 Each default leaves Fabricate's own pagers unchanged, and `tests/components/pagination-landmarks-rendered.test.js` counts the landmarks and reads the names in Chromium.
 Journal browse density uses the 38px search shell, named by `ariaLabel`, inline Select (the search and filter controls) and spacing tokens, and four default Active and four Finished entries still share the wide window's vertical budget.
 RadioCardGroup's optional `density`, `card` by default, MAY be `compact`, any other value drawing `card`.
-A compact group MUST draw each option as a row at least 28px and no more than 30px tall, radius 7, with the title alone on one line, so a group of single-word options takes a fraction of the card height, and every row keeps a pointer target of at least 24px.
+A compact group MUST draw each option as a row at least 28px and no more than 30px tall, radius 7, for an option that gives a label alone, so a group of single-word options takes a fraction of the card height, and every row keeps a pointer target of at least 24px.
 RadioCardGroup's optional `optionBody(option)` snippet MAY render read-only consequence content such as dense ListRow results inside a choice; it MUST NOT introduce nested interactive controls.
 RadioCardGroup's optional per-option `example` MAY draw a third line under the description, and its optional `badge` `{ label, tone }` MAY draw a Chip beside the title in the `positive`, `warning`, `info`, `danger`, `accent` or `secondary` tone, any other tone drawing `secondary`; the radio is described by its badge, description, example, reason and option body, and named by its title alone.
 EditorTabs' optional `fill`, `false` by default, MUST draw the strip across its container with every tab an equal share of it, its content centred, and MUST NOT wrap it: a label wider than its share is cut with an ellipsis and carries its full text as a `title`, and the tab keeps its height, count and marks.
@@ -297,11 +297,17 @@ The body MUST stay in the DOM while closed, under the `hidden` attribute, so wha
 The open state is the caller's: a press reports the state asked for and draws nothing until the caller passes it.
 Its disabled head MUST be `aria-disabled="true"`, never natively disabled, so a head that holds focus keeps it and keeps its Tab stop, and a press there asks for nothing.
 Open and closed MUST differ by the chevron's direction and never by colour alone, the chevron turning at once, so nothing moves under either motion setting, and drawn in system colours under forced colours, and the head's keyboard ring is the window's 2px accent ring drawn inside the card's edge, apart from its 1px edge.
-Its box is the card's, radius 11 and a 1px `--fab-border` edge on `--fab-bg-2`, and its head is at least 38px tall.
+At the default `card` density its box is the card's, radius 11 and a 1px `--fab-border` edge on `--fab-bg-2`, and its head is at least 38px tall.
 Its optional `density`, `card` by default, MAY be `compact`, any other value drawing `card`.
-A compact Disclosure MUST draw only its head as a box, radius 7 on `--fab-bg-2` with a 1px `--fab-border` edge and at least 28px tall, its title in the body font at a small size in place of the serif card title, and its body with no inset and no rule, so a caller's rows sit flush at the list's full width.
+A compact Disclosure MUST draw only its head as a box, radius 7 on `--fab-bg-2` with a 1px `--fab-border` edge, inset 4 by 12 and at least 28px tall, its title in the body font at 12.5px 600 in place of the serif card title, and its body 4px below with no inset and no rule, so a caller's rows sit flush at the list's full width.
+A card Disclosure held in a compact body MUST keep the card's own drawing.
 A compact head MUST keep the chevron, the heading, the keyboard ring and the `aria-*` contract of the card.
 Its importer is the published-component seam's runtime adapter, through which the premium companion's faction card draws it, so it is recorded as a non-member on the `TierTrack` precedent; the in-app whole-header rows that "An ordered row opens in place to its editing body" names still draw their own header, and moving one onto it is a later change.
+
+#### Scenario: A compact head over flush rows
+
+- **WHEN** a Disclosure is drawn at the `compact` density
+- **THEN** its head is a bar between 28px and 30px tall, its rows are as wide as the Disclosure, and a card Disclosure held in its body still draws as a card
 
 #### Scenario: A closed card keeps what its body holds
 

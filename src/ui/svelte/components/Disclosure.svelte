@@ -8,7 +8,7 @@
   | --- | --- | --- | --- |
   | `open` | boolean | `false` | Read for truthiness: shows the body and writes `aria-expanded="true"`. The caller owns it. |
   | `level` | `2` to `6` | `3` | The heading level around the button; any other value draws `3`. |
-  | `density` | `'card'` \| `'compact'` | `'card'` | `'compact'` draws a slim head bar over a body with no card inset, so its rows sit flush at the full width, and sets the title in the label type; any other value draws the card. |
+  | `density` | `'card'` \| `'compact'` | `'card'` | `'compact'` draws a slim head bar over a body with no card inset, so its rows sit flush at the full width, and sets the title in the body font at 12.5px; any other value draws the card. |
   | `disabled` | boolean | `false` | Read for truthiness: writes `aria-disabled="true"`, so a press asks for nothing while the button keeps its Tab stop and focus; the body keeps its state. |
   | `class` | class string | `''` | An EXTRA class, appended to the primitive's own. |
 

@@ -276,6 +276,7 @@
     margin-inline-start: auto;
     font-family: var(--fab-font-mono);
     font-size: 11px;
-    color: var(--fab-text-muted);
+    /* The muted ink falls under 4.5:1 on the head's hover fill. */
+    color: var(--fab-text-secondary);
   }
 </style>

@@ -23,6 +23,21 @@ const BUTTON_SHEET = readFileSync(
 const OPTIONS = ['one', 'two', 'three', 'four'].map((value) => ({ value, label: value }));
 const DENSITIES = ['card', 'compact'];
 
+/** A titled card Disclosure held in the body of a compact one, as markup. */
+async function cardInCompact() {
+  const markup = async (density, body) => {
+    const target = freshTarget();
+    const handle = ui().mount('Disclosure', {
+      target,
+      props: { title: 'Group', body: true, open: true, density, onToggle() {} },
+    });
+    handle.slot('body').innerHTML = body;
+    await settle();
+    return target.innerHTML;
+  };
+  return markup('compact', await markup('card', '<div>Held</div>'));
+}
+
 let browser;
 let tab;
 
@@ -55,6 +70,7 @@ describe('the compact densities in Chromium', () => {
         `<div data-density="${density}" style="width:300px"><div data-kind="disclosure">${disclosure.innerHTML}</div><div data-kind="radios">${radios.innerHTML}</div></div>`
       );
     }
+    cells.push(`<div data-nested style="width:300px">${await cardInCompact()}</div>`);
     browser = await chromium.launch();
     tab = await browser.newPage({ viewport: { width: 700, height: 900 } });
     await tab.setContent(
@@ -91,6 +107,25 @@ describe('the compact densities in Chromium', () => {
       const compactRow = await box('compact', '[data-row]');
       assert.ok(cardRow.width < card.width - 16, 'the card insets its rows');
       assert.ok(Math.abs(compactRow.width - compact.width) < 1, 'the compact rows are full width');
+    });
+
+    it('leaves a card held in a compact body drawn as a card', async () => {
+      const drawn = await tab.locator('[data-nested] .fabricate-disclosure').evaluateAll((roots) =>
+        roots.map((root) => {
+          const head = root.querySelector(':scope > h3 > button');
+          const title = head.querySelector('.fabricate-disclosure-title');
+          return {
+            height: head.getBoundingClientRect().height,
+            edge: getComputedStyle(head).borderTopWidth,
+            face: getComputedStyle(title).fontFamily,
+          };
+        })
+      );
+      const [compact, card] = drawn;
+      assert.equal(drawn.length, 2);
+      assert.ok(compact.height <= 30 && card.height >= 38, 'only the outer head is slim');
+      assert.equal(card.edge, '0px', 'the card keeps its edge on its root');
+      assert.ok(card.face !== compact.face, 'the card keeps its title face');
     });
 
     it('keeps the heading, the aria contract and the root class at both densities', async () => {
