@@ -107,7 +107,7 @@ CraftingSystem = {
     // simple/routed default DC is the sub-object's `dc`; a per-component override
     // lives on Component.salvage.dcOverride. Salvage has no recipes, so salvage DC
     // RESOLUTION reads no `tiers`, `dcMode` or `macroUuid` on either slot (the routed
-    // slot gained its own `dcMode`/`macroUuid`): `_resolveSalvageDc` is
+    // slot gained its own `dcMode`/`macroUuid`): `resolveSalvageDc` is
     // arithmetic over the per-component override and the slot's own `dc`. That is a
     // statement about DC resolution ALONE and not a licence to drop the fields:
     // `simple.tiers` is the preset source for the per-component salvage DC control, in
@@ -3822,19 +3822,24 @@ GroupSettings = {
 
 ### Purpose
 
-Keep one character from making a group subject alone when its effective `level` is `required`.
+Refuse to craft or salvage a group subject with a single character when its effective `level` is `required`.
 
 ### Requirements
 
-1. A plain craft or salvage of a required group subject MUST be refused before anything is spent, rolled or written.
-   The refusal carries `success: false`, `refused: true`, the reason `group-check-required` and a message.
+1. A plain craft or salvage of a required group subject (a recipe or component whose check has group settings that apply to it) MUST be refused before anything is spent, rolled or written.
+   The refusal carries `success: false`, the reason `group-check-required` and a message.
+   The engine's answer and `salvageComponent` also carry `refused: true`.
+   A group refusal ends no run, even one that its `runId` names.
 2. The refusal is answered when a new versioned crafting run would start, when an unversioned craft would create its run, and when a salvage would begin.
    `craftRecipe`, `craft`, `salvageComponent`, macros and slash commands reach these gates, so they answer it too.
 3. Only a trusted group context passes the gates.
    It is registered privately by the group operations, so no payload, options key, copy or look-alike object can forge one.
+   A context passes only the gate of its own `kind`, so a salvage context does not pass a craft, nor the reverse.
 4. Bulk salvage skips a required row in its pre-flight with `skipReason: 'groupRequired'`, and the other rows go ahead.
 5. A run begun before its check became required keeps the terms it accepted and can finish.
-   A salvage that resumes its own active run, timed or not, is not refused.
+   `salvageComponent` and the engine do not refuse a salvage that resumes its own active run, timed or not.
+   Bulk salvage does not take that exemption: its pre-flight skips a required row whether or not a run is under way.
+   Only a run of the same recipe, or of the same system and component, counts as under way.
 6. An optional group subject, and a subject that is not a group subject, is made as today.
 
 #### Scenario: A required recipe is refused
@@ -5551,8 +5556,8 @@ The dynamic DC macro is a **crafting-check** mechanism, and within crafting it r
 Those are `craftingCheck.simple` — the shared pass/fail slot backing the `simple` and `routedByIngredients` modes and the alchemy `simple` check mode — and `craftingCheck.routed`, backing `routedByCheck` and the alchemy `tiered` check mode.
 Both resolve their target through `resolveCraftingCheckTarget` (`src/systems/craftingCheckRefusal.js`), which calls `craftingCheckAnchorDc` for the fixed anchor, and then through `CraftingEngine._resolveSimpleCheckDc`, the sole dynamic-DC caller of the shared macro executor.
 No other check reaches either symbol; the player listing's `craftingCheckRefuses` reads the same pre-roll resolution to decide `checkUnrollable` and never runs the macro.
-The crafting `progressive` check has no DC at all — salvage resolves its DC through `CraftingEngine._resolveSalvageDc`, a per-record `dcOverride` when finite, else the slot's static `dc`, else a literal `15`, and gathering through `gatheringBaseDc`, a task's finite `dcOverride`, else the DC of the tier its `checkTierId` names in the check's `tiers`, else the slot's static `dc`, else `15`; neither consults a macro, and under a gathering check's `dcScope` of `system` gathering reads the slot's `dc` alone.
-Their targets resolve through `CraftingEngine._resolveSalvageTarget` and `gatheringCheckTarget`, which delegate a fixed target to those DC resolvers and run no macro.
+The crafting `progressive` check has no DC at all — salvage resolves its DC through `resolveSalvageDc` in `src/systems/salvageCheckTarget.js`, a per-record `dcOverride` when finite, else the slot's static `dc`, else a literal `15`, and gathering through `gatheringBaseDc`, a task's finite `dcOverride`, else the DC of the tier its `checkTierId` names in the check's `tiers`, else the slot's static `dc`, else `15`; neither consults a macro, and under a gathering check's `dcScope` of `system` gathering reads the slot's `dc` alone.
+Their targets resolve through `resolveSalvageTarget` (`src/systems/salvageCheckTarget.js`) and `gatheringCheckTarget`, which delegate a fixed target to those DC resolvers and run no macro.
 Salvage and gathering nonetheless persist `dcMode`, `macroUuid`, and `tiers`, because they reuse the `SimpleCheck` and `RoutedCheck` shapes so the Checks-tab editors can be shared.
 No DC-resolution path outside the crafting check reads any of the three.
 They are not inert for that reason.

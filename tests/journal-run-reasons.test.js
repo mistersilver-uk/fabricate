@@ -38,7 +38,6 @@ const AUTHORITY_SOURCE_PATTERN = /^journalRun[A-Za-z]*\.js$/;
 const EDGE_SOURCES = [
   'src/bootstrap/journalOperations.js',
   'src/systems/alchemyStartSelection.js',
-  'src/systems/groupCheck/groupGate.js',
   'src/systems/groupCheck/groupSettings.js',
   'src/systems/journalPreparedCheck.js',
   'src/ui/SvelteFabricateApp.svelte.js',

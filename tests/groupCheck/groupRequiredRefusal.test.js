@@ -8,6 +8,8 @@ import test from 'node:test';
 import { withFabricateLifecycleReplay } from '../helpers/extension-composition-harness.js';
 
 const REQUIRED = 'group-check-required';
+/** The answer fields a failure message shows; a result Item is circular. */
+const ANSWER_KEYS = ['success', 'refused', 'reason', 'code', 'message'];
 
 test('a required group check refuses every plain craft and salvage', async (t) => {
   await withFabricateLifecycleReplay(async ({ world, loadModule }) => {
@@ -68,9 +70,35 @@ test('a required group check refuses every plain craft and salvage', async (t) =
       });
     const ingotComponent = salvageable(system.components.find((c) => c.id === 'sm-iron-ingot'));
     const oreComponent = salvageable(system.components.find((c) => c.id === 'sm-iron-ore'));
+    const salvageRuns = f.getSalvageRunManager();
+    const activeSalvageRun = (component, who = actor) =>
+      salvageRuns.findActiveRunForComponent(who, system.id, component.id);
+
+    /** Put back every shared setting a subtest changes, so the subtests run in any order. */
+    async function reset() {
+      setLevel(null);
+      system.requirements.time.enabled = false;
+      for (const component of [ingotComponent, oreComponent]) {
+        component.salvage.enabled = true;
+        delete component.salvage.timeRequirement;
+        const run = activeSalvageRun(component);
+        if (run) await salvageRuns.discardRun(actor, run.id);
+      }
+      ore.system.quantity = 20;
+      ingot.system.quantity = 20;
+    }
+    t.afterEach(reset);
+
+    const context = (kind) => ({ checkId: 'c', hostRunId: 'h', kind });
+    /** A plain, a frozen and a cloned look-alike of a trusted context of `kind`. */
+    const forgeries = (kind) => [
+      context(kind),
+      Object.freeze(context(kind)),
+      structuredClone(createTrustedGroupContext(context(kind))),
+    ];
 
     let serial = 0;
-    function ingotRecipe() {
+    function ingotRecipe(extra = {}) {
       const id = `group-required-${++serial}`;
       const recipe = new Recipe({
         id,
@@ -97,6 +125,7 @@ test('a required group check refuses every plain craft and salvage', async (t) =
             results: [{ id: `${id}-ingot`, componentId: 'sm-iron-ingot', quantity: 1 }],
           },
         ],
+        ...extra,
       });
       f.recipeManager.recipes.set(recipe.id, recipe);
       return recipe;
@@ -128,38 +157,56 @@ test('a required group check refuses every plain craft and salvage', async (t) =
       }
     }
 
+    /** Not refused as a group subject: the answer is the engine's own, whatever it is. */
+    function assertNotGroupRefused(label, answer) {
+      assert.notEqual(answer?.reason, REQUIRED, `${label}: ${JSON.stringify(answer, ANSWER_KEYS)}`);
+    }
+
     /** A Journal reply carries the reason and message; only the engine's answer carries `refused`. */
     async function assertRefused(label, call, { journal = false } = {}) {
       const before = snapshot();
       const recorded = structuredClone(requests());
       const answer = await call();
-      const seen = `${label}: ${JSON.stringify(answer)}`;
+      const seen = `${label}: ${JSON.stringify(answer, ANSWER_KEYS)}`;
       assert.equal(answer?.success, false, seen);
       if (!journal) assert.equal(answer?.refused, true, seen);
       assert.equal(answer?.reason, REQUIRED, seen);
+      assert.ok(answer?.message, `${label}: the refusal carries a message`);
       assert.equal(snapshot(), before, `${label}: nothing is spent, rolled, run or recorded`);
       assertOnlyRefusalsRecorded(label, recorded);
       return answer;
     }
 
+    const craftOptions = (recipe) => ({
+      actorId: actor.id,
+      recipeId: recipe.id,
+      componentSourceActorIds: [actor.id],
+    });
+    const engineCraft = (recipe, options = {}) =>
+      f.craftingEngine.craft(actor, [actor], recipe, null, options);
+    const salvage = (component, options = {}, who = actor) =>
+      f.craftingEngine.salvage(who.uuid, system.id, component.id, options);
+    const salvageTarget = (component) => ({
+      actorId: actor.id,
+      systemId: system.id,
+      componentId: component.id,
+    });
+
     await t.test(
-      'craftRecipe and game.fabricate.craft are refused before the run starts',
+      'craftRecipe, craft and the macro craft are refused before the run starts',
       async () => {
         setLevel('required');
         const recipe = ingotRecipe();
-        const options = {
-          actorId: actor.id,
-          recipeId: recipe.id,
-          componentSourceActorIds: [actor.id],
-        };
-        await assertRefused('craftRecipe', () => f.craftRecipe(options), { journal: true });
+        await assertRefused('craftRecipe', () => f.craftRecipe(craftOptions(recipe)), {
+          journal: true,
+        });
         await assertRefused('craft', () => f.craft(actor, recipe.id), { journal: true });
         await assertRefused('macro craft', () => globalThis.fabricate.craft(actor, recipe.id), {
           journal: true,
         });
         setLevel('optional');
         const rolled = rolls;
-        const crafted = await f.craftRecipe(options);
+        const crafted = await f.craftRecipe(craftOptions(recipe));
         assert.equal(
           crafted.success,
           true,
@@ -169,23 +216,19 @@ test('a required group check refuses every plain craft and salvage', async (t) =
       }
     );
 
-    await t.test('a plain engine craft is refused before its run is created', async () => {
+    await t.test('only a trusted crafting context passes the plain craft gate', async () => {
       setLevel('required');
       const recipe = ingotRecipe();
-      const craft = (options) => f.craftingEngine.craft(actor, [actor], recipe, null, options);
-      await assertRefused('engine craft', () => craft({}));
+      await assertRefused('engine craft', () => engineCraft(recipe));
       for (const forged of [
-        { checkId: 'c', hostRunId: 'h', kind: 'crafting' },
-        Object.freeze({ checkId: 'c', hostRunId: 'h', kind: 'crafting' }),
-        structuredClone(
-          createTrustedGroupContext({ checkId: 'c', hostRunId: 'h', kind: 'crafting' })
-        ),
+        ...forgeries('crafting'),
+        createTrustedGroupContext(context('salvage')),
       ]) {
-        await assertRefused('forged option', () => craft({ trustedGroup: forged }));
+        await assertRefused('forged option', () => engineCraft(recipe, { trustedGroup: forged }));
       }
-      const trusted = createTrustedGroupContext({ checkId: 'c', hostRunId: 'h', kind: 'crafting' });
-      const admitted = await craft({ trustedGroup: trusted });
-      assert.notEqual(admitted.reason, REQUIRED, 'a trusted group context passes the gate');
+      const trusted = createTrustedGroupContext(context('crafting'));
+      const admitted = await engineCraft(recipe, { trustedGroup: trusted });
+      assert.equal(admitted.success, true, `a trusted context crafts: ${admitted.message}`);
     });
 
     await t.test('a forged start payload does not pass the Journal gate', async () => {
@@ -201,39 +244,125 @@ test('a required group check refuses every plain craft and salvage', async (t) =
           payload: {
             recipeId: recipe.id,
             sourceActorUuids: [actor.uuid],
-            trustedGroup: { checkId: 'c', hostRunId: 'h', kind: 'crafting' },
+            trustedGroup: context('crafting'),
           },
         });
       await assertRefused('start payload', start, { journal: true });
     });
 
+    await t.test('only a trusted crafting context passes the versioned start gate', async () => {
+      setLevel('required');
+      const recipe = ingotRecipe();
+      const engine = Object.create(f.craftingEngine);
+      engine.versionedRunAuthority = {
+        consumeExecutionGrant: async (_grant, { requestId }) => ({ operationId: requestId }),
+      };
+      const start = (trustedGroup) =>
+        engine.startVersionedRun({
+          viewer: globalThis.game.user,
+          actor,
+          sourceActors: [actor],
+          recipeId: recipe.id,
+          selectionPlan: { selectedIngredientSetId: recipe.ingredientSets[0].id },
+          executionGrant: 'grant',
+          requestId: `start-${++serial}`,
+          trustedGroup,
+        });
+      await assertRefused('versioned start', () => start(undefined));
+      for (const forged of [
+        ...forgeries('crafting'),
+        createTrustedGroupContext(context('salvage')),
+      ]) {
+        await assertRefused('forged start argument', () => start(forged));
+      }
+      const started = await start(createTrustedGroupContext(context('crafting')));
+      assert.equal(started.success, true, `a trusted context starts: ${started.message}`);
+    });
+
+    await t.test('an unversioned run keeps its terms, and only its own recipe passes', async () => {
+      const recipe = ingotRecipe();
+      const other = ingotRecipe();
+      const run = await f.craftingRunManager.createRun(actor, recipe, [actor], null);
+      const otherRun = await f.craftingRunManager.createRun(actor, other, [actor], null);
+      setLevel('required');
+      await assertRefused('a run of another recipe', () =>
+        engineCraft(ingotRecipe(), { runId: otherRun.id })
+      );
+      await assertRefused('an unknown run id', () => engineCraft(recipe, { runId: 'no-such-run' }));
+      await assertRefused('a new run', () => engineCraft(ingotRecipe()));
+      const resumed = await engineCraft(recipe, { runId: run.id });
+      assert.equal(resumed.success, true, `the begun run keeps its terms: ${resumed.message}`);
+    });
+
     await t.test(
-      'an unversioned run begun before the check became required can finish',
+      'a versioned craft under way finishes after its check becomes required',
       async () => {
-        setLevel(null);
-        const recipe = ingotRecipe();
-        const run = await f.craftingRunManager.createRun(actor, recipe, [actor], null);
+        system.requirements.time.enabled = true;
+        const recipe = ingotRecipe({ timeRequirement: { minutes: 0, hours: 1, days: 0 } });
+        const started = await f.craftRecipe(craftOptions(recipe));
+        assert.equal(started.success, true, `the craft starts: ${started.message}`);
+        const run = f.craftingRunManager.findActiveRunForRecipe(actor, recipe.id);
+        assert.equal(run?.status, 'waitingTime', 'the craft waits on its time requirement');
         setLevel('required');
-        const craft = (options) => f.craftingEngine.craft(actor, [actor], recipe, null, options);
-        const resumed = await craft({ runId: run.id });
-        assert.equal(resumed.success, true, `the begun run keeps its terms: ${resumed.message}`);
-        await assertRefused('a new run', () => craft({}));
+        const clock = globalThis.game.time;
+        const now = clock.worldTime;
+        clock.worldTime = now + 2 * 3600;
+        try {
+          const finished = await f.executeJournalRunCommand({
+            actorUuid: actor.uuid,
+            runType: 'crafting',
+            runId: run.id,
+            expectedRevision: f.craftingRunManager.getActiveRun(actor, run.id).runRevision,
+            action: 'execute',
+            payload: { trigger: 'manual', sourceActorUuids: [actor.uuid] },
+          });
+          assert.equal(finished.success, true, `the begun craft finishes: ${finished.message}`);
+        } finally {
+          clock.worldTime = now;
+        }
       }
     );
 
-    await t.test('salvageComponent is refused before anything is spent or rolled', async () => {
+    await t.test('a subject that is not a group subject is crafted as today', async () => {
       setLevel('required');
-      const target = { actorId: actor.id, systemId: system.id, componentId: ingotComponent.id };
-      await assertRefused('salvageComponent', () => f.salvageComponent(target));
-      const salvage = (options) =>
-        f.craftingEngine.salvage(actor.uuid, system.id, ingotComponent.id, options);
-      await assertRefused('forged salvage option', () =>
-        salvage({ trustedGroup: { checkId: 'c', hostRunId: 'h', kind: 'salvage' } })
+      const switchedOff = ingotRecipe();
+      system.craftingCheck.group.subjectsOff = [switchedOff.id];
+      const crafted = await f.craftRecipe(craftOptions(switchedOff));
+      assert.equal(crafted.success, true, `a switched-off recipe crafts: ${crafted.message}`);
+      const first = ingotRecipe();
+      const multiStep = ingotRecipe({
+        steps: [0, 1].map((index) => ({
+          id: `${first.id}-step-${index}`,
+          name: `Stage ${index + 1}`,
+          ingredientSets: first.ingredientSets.map((set) => set.toJSON?.() ?? set),
+          resultGroups: first.resultGroups.map((group) => group.toJSON?.() ?? group),
+        })),
+      });
+      assertNotGroupRefused('multi-step', await f.craftRecipe(craftOptions(multiStep)));
+    });
+
+    await t.test('only a trusted salvage context passes the salvage gate', async () => {
+      setLevel('required');
+      await assertRefused('salvageComponent', () =>
+        f.salvageComponent(salvageTarget(ingotComponent))
       );
-      await assertRefused('unknown run id', () => salvage({ runId: 'no-such-run' }));
+      for (const forged of [
+        ...forgeries('salvage'),
+        createTrustedGroupContext(context('crafting')),
+      ]) {
+        await assertRefused('forged salvage option', () =>
+          salvage(ingotComponent, { trustedGroup: forged })
+        );
+      }
+      await assertRefused('unknown run id', () =>
+        salvage(ingotComponent, { runId: 'no-such-run' })
+      );
+      const trusted = createTrustedGroupContext(context('salvage'));
+      const admitted = await salvage(ingotComponent, { trustedGroup: trusted });
+      assert.equal(admitted.success, true, `a trusted context salvages: ${admitted.message}`);
       setLevel('optional');
       const rolled = rolls;
-      const salvaged = await f.salvageComponent(target);
+      const salvaged = await f.salvageComponent(salvageTarget(ingotComponent));
       assert.equal(
         salvaged.success,
         true,
@@ -242,45 +371,108 @@ test('a required group check refuses every plain craft and salvage', async (t) =
       assert.ok(rolls > rolled, 'the roll counter sees the check an ordinary salvage rolls');
     });
 
-    await t.test('bulk salvage skips only the required row', async () => {
+    await t.test('a component that is not a group subject is salvaged as today', async () => {
       setLevel('required');
-      const other = oreComponent;
-      system.salvageCraftingCheck.group.subjectsOff = [other.id];
-      const before = ingot.system.quantity;
-      const outcome = await f.salvageComponents({
+      system.salvageCraftingCheck.group.subjectsOff = [oreComponent.id];
+      const salvaged = await f.salvageComponent(salvageTarget(oreComponent));
+      assert.equal(
+        salvaged.success,
+        true,
+        `a switched-off component salvages: ${salvaged.message}`
+      );
+      ingotComponent.salvage.enabled = false;
+      assertNotGroupRefused(
+        'salvage disabled',
+        await f.salvageComponent(salvageTarget(ingotComponent))
+      );
+    });
+
+    await t.test(
+      'a salvage under way resumes, and no other run lets a salvage through',
+      async () => {
+        ingotComponent.salvage.timeRequirement = { minutes: 0, hours: 1, days: 0 };
+        const started = await f.salvageComponent(salvageTarget(ingotComponent));
+        assert.equal(started.waiting, true, `the salvage waits: ${started.message}`);
+        const runId = started.salvageRun.id;
+        setLevel('required');
+        assertNotGroupRefused('found run', await f.salvageComponent(salvageTarget(ingotComponent)));
+        assertNotGroupRefused('named run', await salvage(ingotComponent, { runId }));
+        await assertRefused('another component with this run', () =>
+          salvage(oreComponent, { runId })
+        );
+        await assertRefused('another actor with this run', () =>
+          salvage(oreComponent, { runId }, world.actorList[1])
+        );
+        assert.ok(salvageRuns.getActiveRun(actor, runId), 'a group refusal ends no run');
+      }
+    );
+
+    await t.test('a timed salvage begun before the check became required finishes', async () => {
+      ingotComponent.salvage.timeRequirement = { minutes: 0, hours: 1, days: 0 };
+      const started = await f.salvageComponent(salvageTarget(ingotComponent));
+      assert.equal(started.waiting, true, `the salvage waits: ${started.message}`);
+      setLevel('required');
+      const runId = started.salvageRun.id;
+      const ores = ore.system.quantity;
+      await f.craftingEngine.processPendingSalvageRuns(
+        Number(globalThis.game.time.worldTime) + 2 * 3600
+      );
+      assert.ok(!salvageRuns.getActiveRun(actor, runId), 'the begun salvage is no longer waiting');
+      assert.equal(ore.system.quantity, ores + 1, 'the begun salvage awards its result');
+    });
+
+    const bulk = (componentIds, extra = {}) =>
+      f.salvageComponents({
         actorId: actor.id,
         interactive: false,
-        targets: [
-          { systemId: system.id, componentId: ingotComponent.id },
-          { systemId: system.id, componentId: other.id },
-        ],
+        targets: componentIds.map((componentId) => ({ systemId: system.id, componentId })),
+        ...extra,
       });
-      const rows = outcome.items.map((row) => [row.componentId, row.outcome, row.skipReason]);
-      assert.deepEqual(rows, [
+    const rowsOf = (outcome) =>
+      outcome.items.map((row) => [row.componentId, row.outcome, row.skipReason]);
+
+    await t.test('bulk salvage skips only the required row', async () => {
+      setLevel('required');
+      system.salvageCraftingCheck.group.subjectsOff = [oreComponent.id];
+      const before = ingot.system.quantity;
+      const outcome = await bulk([ingotComponent.id, oreComponent.id]);
+      assert.deepEqual(rowsOf(outcome), [
         [ingotComponent.id, 'skipped', 'groupRequired'],
-        [other.id, 'succeeded', null],
+        [oreComponent.id, 'succeeded', null],
       ]);
       assert.equal(ingot.system.quantity, before, 'the required row spent nothing');
     });
 
-    await t.test('a timed salvage begun before the check became required finishes', async () => {
-      setLevel(null);
-      ingotComponent.salvage.timeRequirement = { minutes: 0, hours: 1, days: 0 };
-      try {
-        const target = { actorId: actor.id, systemId: system.id, componentId: ingotComponent.id };
-        const started = await f.salvageComponent(target);
-        assert.equal(started.waiting, true, `the salvage waits: ${started.message}`);
-        setLevel('required');
-        const runId = started.salvageRun.id;
-        const ores = ore.system.quantity;
-        const later = Number(globalThis.game.time.worldTime) + 2 * 3600;
-        await f.craftingEngine.processPendingSalvageRuns(later);
-        const runs = f.salvageRunManager ?? f.craftingEngine._getSalvageRunManager();
-        assert.ok(!runs.getActiveRun(actor, runId), 'the begun salvage is no longer waiting');
-        assert.equal(ore.system.quantity, ores + 1, 'the begun salvage awards its result');
-      } finally {
-        delete ingotComponent.salvage.timeRequirement;
-      }
+    await t.test('a bulk of required rows spends, rolls and records nothing', async () => {
+      setLevel('required');
+      const before = snapshot();
+      const ids = [ingotComponent.id, ingotComponent.id, oreComponent.id];
+      const outcome = await bulk(ids);
+      assert.deepEqual(rowsOf(outcome), [
+        [ingotComponent.id, 'skipped', 'groupRequired'],
+        [ingotComponent.id, 'skipped', 'duplicate'],
+        [oreComponent.id, 'skipped', 'groupRequired'],
+      ]);
+      assert.equal(outcome.counts.skipped, 3);
+      assert.equal(outcome.posted, false, 'no card is posted');
+      assert.equal(snapshot(), before, 'nothing is spent, rolled, run or recorded');
+    });
+
+    await t.test('a row made required after the pre-flight is refused by the engine', async () => {
+      setLevel('required');
+      system.salvageCraftingCheck.group.subjectsOff = [oreComponent.id, ingotComponent.id];
+      const before = ingot.system.quantity;
+      const onProgress = () => {
+        system.salvageCraftingCheck.group.subjectsOff = [oreComponent.id];
+      };
+      const outcome = await bulk([oreComponent.id, ingotComponent.id], { onProgress });
+      const [, refused] = outcome.items;
+      assert.deepEqual(rowsOf(outcome), [
+        [oreComponent.id, 'succeeded', null],
+        [ingotComponent.id, 'refused', null],
+      ]);
+      assert.ok(refused.message, 'the refused row carries its message');
+      assert.equal(ingot.system.quantity, before, 'the refused row spent nothing');
     });
   });
 });

@@ -2737,7 +2737,7 @@ An unresolved or non-numeric value is a **Target Refusal** and never reads as 0.
 A progressive check and a fixed-range routed check read no target, so their target source is inert.
 The crafting dynamic-DC macro runs after validation, receives the anchor (the adjusted character value under an attribute source) as `anchorDc` with a cloned `evaluation`, and its result replaces that anchor.
 
-Canonical mapping: `evaluation.target.source`/`expression`; `resolveCheckTarget`/`resolveActivityTarget`/`actorRollData` in `src/systems/checkTarget.js`; the `pathMode: 'foundry'` option of `resolveDeterministicExpression` (`src/systems/checkEvaluation.js`), read through `readFoundryPath` in `src/systems/expressionReader.js`; `resolveCraftingCheckTarget` in `src/systems/craftingCheckRefusal.js`, `CraftingEngine._resolveSalvageTarget`, `gatheringCheckTarget` in `src/systems/gatheringCheckTarget.js`
+Canonical mapping: `evaluation.target.source`/`expression`; `resolveCheckTarget`/`resolveActivityTarget`/`actorRollData` in `src/systems/checkTarget.js`; the `pathMode: 'foundry'` option of `resolveDeterministicExpression` (`src/systems/checkEvaluation.js`), read through `readFoundryPath` in `src/systems/expressionReader.js`; `resolveCraftingCheckTarget` in `src/systems/craftingCheckRefusal.js`, `resolveSalvageTarget` in `src/systems/salvageCheckTarget.js`, `gatheringCheckTarget` in `src/systems/gatheringCheckTarget.js`
 
 Spec reference: openspec/specs/resolution-modes/spec.md, openspec/specs/data-models/spec.md
 
@@ -2945,7 +2945,7 @@ Spec reference: openspec/specs/data-models/spec.md, openspec/specs/ui-system-stu
 A per-component `salvage.dcOverride` shifts the resolved DC.
 **Routed → result-group routing is explicit:** the final (post-step) tier NAME is looked up in `component.salvage.outcomeRouting` (outcome name → result-group id).
 
-Canonical mapping: `system.salvageCraftingCheck`, `_normalizeSalvageCraftingCheck`, `normalizeSalvageCraftingCheck` in `src/systems/normalize/craftingCheck.js`; `_resolveSalvageDc`/`_resolveSalvageTarget`/`_runSalvageSimpleCheck`/`_runSalvageRoutedCheck`/`_runSalvageProgressiveCheck` in `CraftingEngine`
+Canonical mapping: `system.salvageCraftingCheck`, `_normalizeSalvageCraftingCheck`, `normalizeSalvageCraftingCheck` in `src/systems/normalize/craftingCheck.js`; `resolveSalvageDc`/`resolveSalvageTarget` in `src/systems/salvageCheckTarget.js`; `_runSalvageSimpleCheck`/`_runSalvageRoutedCheck`/`_runSalvageProgressiveCheck` in `CraftingEngine`
 
 Spec reference: openspec/specs/data-models/spec.md, openspec/specs/recipes-and-steps/spec.md
 
@@ -2973,7 +2973,7 @@ Progressive checks have **no DC**, so an override is irrelevant to (and ignored 
 Each `dcOverride` has two sibling overrides, `adjustmentOverride` (a finite number or null) and `successesOverride` (an integer clamped to 0–20, or null), both defaulting to null.
 They hold the per-record **Difficulty Adjustment** for a character-value target and the required success count for a count check, and the runtime reads each only under that evaluation; normalization, the component salvage save, the admin gathering task save and the gathering runtime task projection all retain them.
 
-Canonical mapping: `salvage.dcOverride`, `GatheringTask.dcOverride`; `_resolveSalvageDc` in `CraftingEngine`, `gatheringBaseDc` in `src/systems/gatheringCheckTarget.js`; `salvage.adjustmentOverride`/`salvage.successesOverride` via `normalizeSalvage` in `src/systems/normalize/salvage.js`; `GatheringTask.adjustmentOverride`/`GatheringTask.successesOverride` via `normalizeStoreTask` and `normalizeLibraryTask` in `src/systems/gatheringTaskNormalizer.js`
+Canonical mapping: `salvage.dcOverride`, `GatheringTask.dcOverride`; `resolveSalvageDc` in `src/systems/salvageCheckTarget.js`, `gatheringBaseDc` in `src/systems/gatheringCheckTarget.js`; `salvage.adjustmentOverride`/`salvage.successesOverride` via `normalizeSalvage` in `src/systems/normalize/salvage.js`; `GatheringTask.adjustmentOverride`/`GatheringTask.successesOverride` via `normalizeStoreTask` and `normalizeLibraryTask` in `src/systems/gatheringTaskNormalizer.js`
 
 Spec reference: openspec/specs/recipes-and-steps/spec.md, openspec/specs/gathering-and-harvesting/spec.md, openspec/specs/data-models/spec.md
 

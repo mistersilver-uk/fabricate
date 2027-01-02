@@ -194,10 +194,10 @@ export function isGroupSubject({ kind, system, subject }) {
   return effective ? { effective, slot, evaluation } : null;
 }
 
-/** The refusal a required group subject answers outside a trusted group context, else null. */
+/** The refusal a required group subject answers outside a trusted group context of its `kind`. */
 export function groupRequirementRefusal({ kind, system, subject, trusted = null }) {
   if (isGroupSubject({ kind, system, subject })?.effective.level !== 'required') return null;
-  if (isTrustedGroupContext(trusted)) return null;
+  if (isTrustedGroupContext(trusted) && trusted.kind === kind) return null;
   const key = 'FABRICATE.Group.Refusal.Required';
   return {
     success: false,
@@ -207,7 +207,7 @@ export function groupRequirementRefusal({ kind, system, subject, trusted = null 
       (id) => globalThis.game?.i18n?.localize?.(id),
       key,
       undefined,
-      'This needs a group check.'
+      'This needs a group check, so one character can’t do it alone.'
     ),
   };
 }

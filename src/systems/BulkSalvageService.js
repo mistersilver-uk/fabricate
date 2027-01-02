@@ -26,7 +26,7 @@ import { activeCheckEvaluation, actorRollData } from './checkTarget.js';
 import { countRequired } from './countCheck.js';
 import { additionalDiceOffer } from './countCheckRoll.js';
 import { resolvePool } from './countEvaluation.js';
-import { groupGateRefusal } from './groupCheck/groupGate.js';
+import { groupRequirementRefusal } from './groupCheck/groupSettings.js';
 import { awardReceipts } from './runHistoryEvidence.js';
 import { resolveSalvageCheck } from './salvageCheckUsability.js';
 import { resolvedComponentsFor, salvageToolsFor } from './scopedEntityReads.js';
@@ -523,7 +523,8 @@ export class BulkSalvageService {
     if (!component) return reasons.unknownComponent;
     if (component.salvage?.enabled !== true) return reasons.salvageDisabled;
     if (seen.has(key)) return reasons.duplicate;
-    if (groupGateRefusal('salvage', system, component)) return reasons.groupRequired;
+    if (groupRequirementRefusal({ kind: 'salvage', system, subject: component }))
+      return reasons.groupRequired;
     return null;
   }
 

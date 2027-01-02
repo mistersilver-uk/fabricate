@@ -214,7 +214,7 @@ The engine seam behind the Inventory tab's bulk panel, stated beside §Salvage E
   A `failed` row that still awarded a failure result is labelled apart from one that recovered nothing, on the report and the chat card alike, and the report counts it as recovered.
   A row that rolled nothing carries no roll value, so neither surface shows it a roll of 0.
   One item's failure never aborts the run: a thrown call becomes an `error` row and the run continues.
-- Targets are classified **before** the engine is called, with a first-match `skipReason` of `bulkLimit`, `unknownSystem`, `featureDisabled`, `unknownComponent`, `salvageDisabled`, `duplicate`.
+- Targets are classified **before** the engine is called, with a first-match `skipReason` of `bulkLimit`, `unknownSystem`, `featureDisabled`, `unknownComponent`, `salvageDisabled`, `duplicate`, `groupRequired`.
   That pre-flight is advisory only and the engine stays authoritative, so a target that passes it can still fail for a reason only the engine can see (not enough units, an unavailable tool, a time gate).
 - The roll prompt is opened **once** for the whole run, and only when at least one runnable target has a usable check.
   A dismissed prompt returns `{ cancelled: true, items: [] }` **before the first `salvage()` call**, so zero mutation on cancel is structural rather than a rollback.

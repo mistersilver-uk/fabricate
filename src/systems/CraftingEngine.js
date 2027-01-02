@@ -113,7 +113,7 @@ import {
 } from './currencyAffordance.js';
 import { normalizeCurrencyUnit } from './currencyProfile.js';
 import { createDiscoveryTracker } from './discoveredResults.js';
-import { groupGateRefusal } from './groupCheck/groupGate.js';
+import { groupRequirementRefusal } from './groupCheck/groupSettings.js';
 import {
   hasStackQuantity,
   readStoredStackQuantity,
@@ -2883,7 +2883,10 @@ export class CraftingEngine {
     ctx.run = options?.runId
       ? (ctx.runManager?.getActiveRun(craftingActor, options.runId) ?? null)
       : (ctx.runManager?.findActiveRunForRecipe(craftingActor, recipe.id) ?? null);
-    if (!ctx.run) ctx.refusal = this._craftGroupRefusal(recipe, options?.trustedGroup);
+    // Only a run of this recipe is under way for the gate; another recipe's run id passes nothing.
+    if (ctx.run?.recipeId !== recipe.id) {
+      ctx.refusal = this._craftGroupRefusal(recipe, options?.trustedGroup);
+    }
     if (ctx.run || ctx.refusal || !ctx.runManager) return ctx;
     ctx.run = await ctx.runManager.createRun(
       craftingActor,
@@ -2897,7 +2900,8 @@ export class CraftingEngine {
 
   /** A new craft's required-group refusal, or null when it may start. */
   _craftGroupRefusal(recipe, trusted) {
-    const refusal = groupGateRefusal('crafting', this._getRecipeSystem(recipe), recipe, trusted);
+    const system = this._getRecipeSystem(recipe);
+    const refusal = groupRequirementRefusal({ kind: 'crafting', system, subject: recipe, trusted });
     return refusal && { results: null, ...refusal };
   }
 
@@ -6136,7 +6140,8 @@ export class CraftingEngine {
 
   /** A new salvage's required-group refusal; a run already under way for this component passes. */
   _salvageGroupRefusal({ actor, system, component, craftingSystemId, componentId, options }) {
-    const refusal = groupGateRefusal('salvage', system, component, options?.trustedGroup);
+    const gate = { kind: 'salvage', system, subject: component, trusted: options?.trustedGroup };
+    const refusal = groupRequirementRefusal(gate);
     if (!refusal) return null;
     const runs = this._getSalvageRunManager();
     const run = options?.runId
