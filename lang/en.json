@@ -2673,7 +2673,17 @@
             "GroupCheckOpen": "This craft has an open group check, so it can’t be changed until the check is finished or cancelled.",
             "TokenActorRefused": "This token is its own copy of the character, so it can’t take part in a group check. Use the character itself.",
             "HostNotFound": "The character who started this group check no longer exists.",
-            "WorldTimeUnknown": "The world’s time can’t be read right now, so this roll can’t be made. Try again in a moment."
+            "WorldTimeUnknown": "The world’s time can’t be read right now, so this can’t be done. Try again in a moment.",
+            "AlreadyOpen": "This character already has a group check open for this recipe. Finish or cancel that one first, or ask your GM.",
+            "Ineligible": "This recipe can’t be made as a group check.",
+            "DurationUnavailable": "This group check is set to close after a time, and that isn’t available yet. A GM can set it to stay open until it’s finished.",
+            "StageNotReady": "This craft isn’t ready for its roll yet. Check its time and its tools, then try again.",
+            "CheckRecovering": "This group check was interrupted and can’t go on. A GM can cancel it.",
+            "CheckIncomplete": "This group check still needs rolls before it can finish.",
+            "MaterialsUnavailable": "The materials this craft needs aren’t all there, so this roll can’t be made. Gather them, then try again.",
+            "StageNotExecutable": "This craft can’t be finished right now. Try again in a moment, or ask your GM.",
+            "CraftRefused": "The craft couldn’t be finished. The group check is still open, so you can try again.",
+            "MaterialsReturnFailed": "The materials couldn’t be returned, so the group check is still open. Try again, or ask your GM."
           }
         },
         "Tips": {

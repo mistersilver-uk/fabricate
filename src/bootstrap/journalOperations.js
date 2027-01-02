@@ -315,10 +315,12 @@ function buildAlchemyOperations(fabricate) {
 /** The versioned run start. */
 function buildRunStartOperations(fabricate) {
   return {
-    start: async ({ actor, payload, executionGrant, requestId, sender }) => {
+    start: async ({ actor, payload, executionGrant, requestId, sender, ...group }) => {
       const sourceActors = await resolveJournalSourceActors(null, payload, actor);
       if (!sourceActors) return { success: false, reason: sourceActorNotFound };
-      const engine = engineWithStationPresence(fabricate.craftingEngine, payload.presentTools);
+      // A group start brings its own engine view and trusted context (`craftingGroupOpen.js`).
+      const base = group.engineView ?? fabricate.craftingEngine;
+      const engine = engineWithStationPresence(base, payload.presentTools);
       const start = engine?.startVersionedRun;
       if (typeof start !== 'function') return { success: false, reason: unsupportedOperation };
       return start.call(engine, {
@@ -331,6 +333,7 @@ function buildRunStartOperations(fabricate) {
         resultOrder: sentRunOrder({ payload }),
         executionGrant,
         requestId,
+        trustedGroup: group.trustedGroup,
       });
     },
   };
@@ -373,14 +376,9 @@ function buildCheckOperations(fabricate, authorizeRollHandoff) {
       return visible ? descriptor : redactedCheckDescriptor(descriptor);
     },
     evaluateCheck: async ({ actor, privateEvaluation, decision, sender }) => {
+      const sourceActorUuids = privateEvaluation?.componentSourceActorUuids;
       const componentSourceActors =
-        (await resolveJournalSourceActors(
-          null,
-          {
-            sourceActorUuids: privateEvaluation?.componentSourceActorUuids,
-          },
-          actor
-        )) ?? [];
+        (await resolveJournalSourceActors(null, { sourceActorUuids }, actor)) ?? [];
       const visible = recipeVisibleTo(fabricate, {
         sender,
         actor,
@@ -611,7 +609,7 @@ function recipeVisibleTo(fabricate, { sender, actor, componentSourceActors, reci
 function craftingGroupDeps(fabricate, getService) {
   return {
     runManager: () => fabricate.craftingRunManager,
-    engine: () => fabricate.craftingEngine,
+    engine: (presentTools) => engineWithStationPresence(fabricate.craftingEngine, presentTools),
     resolveUuid: (uuid) => globalThis.fromUuid?.(uuid),
     listActors: () => [...(game.actors ?? [])],
     listParties: () => fabricate.gatheringPartyStore?.list?.() ?? [],
@@ -619,6 +617,8 @@ function craftingGroupDeps(fabricate, getService) {
     consumeGrant: (grant, context) => consumeJournalGrant(getService(), grant, context),
     subjectVisible: ({ sender, actor, recipeId }) =>
       recipeVisibleTo(fabricate, { sender, actor, componentSourceActors: [actor], recipeId }),
+    sourceActors: (run, actor) => resolveJournalSourceActors(run, {}, actor),
+    user: (id) => game.users?.get?.(id) ?? null,
   };
 }
 

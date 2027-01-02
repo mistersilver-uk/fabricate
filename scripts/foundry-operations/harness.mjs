@@ -236,7 +236,7 @@ export function createHarness({ browser, foundryUrl, worldId, adminKey, expected
     for (const [label, session] of Object.entries(sessions)) {
       if (session.wire.reset() > 0 || threw) stuck.add(label);
     }
-    for (const label of ['C', 'P']) {
+    for (const label of ['C', 'P', 'Q']) {
       if (!sessions[label]) continue;
       retired.push(sessions[label].wire);
       await sessions[label].context.close();
@@ -325,7 +325,7 @@ export function createHarness({ browser, foundryUrl, worldId, adminKey, expected
         return actor;
       },
       readLedger: () => readTheLedger(sessions.B),
-      /** Join late user `label` (`C` or `P`), whom the reset closes again. */
+      /** Join late user `label` (`C`, `P` or `Q`), whom the reset closes again. */
       async join(label) {
         await openUser(label, SESSION_USERS[label]);
         return sessions[label];

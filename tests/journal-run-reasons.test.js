@@ -58,6 +58,10 @@ const EDGE_SOURCES = [
   'src/systems/groupCheck/groupCommandGuard.js',
   'src/systems/groupCheck/craftingGroupOperations.js',
   'src/systems/groupCheck/groupAuthorizer.js',
+  'src/systems/groupCheck/craftingGroupOpen.js',
+  'src/systems/groupCheck/craftingGroupFinish.js',
+  'src/systems/groupCheck/craftingGroupClose.js',
+  'src/systems/groupCheck/craftingGroupMaterials.js',
 ];
 
 // The group check's rules answer bare codes, and its commands mint theirs from one frozen group.

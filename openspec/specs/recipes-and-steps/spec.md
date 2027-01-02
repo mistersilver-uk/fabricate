@@ -226,7 +226,7 @@ A client's startup catch-up MUST NOT request an automatic execution before that 
 Paused runs cannot advance manually or through world-time processing, but may be cancelled.
 - Pausing never refunds: the run keeps both the time it has run and the choices it has made.
 - Versioned cancellation forfeits elapsed time and preserves completed-stage spending and awards.
-It reverses a started-but-unresolved stage's consumption through the same shared reversal the legacy cancel uses, honouring the system's `features.refundOnPlayerCancel` flag and reporting the ACTUAL outcome rather than the policy intent.
+It reverses a started-but-unresolved stage's consumption through the same shared reversal the legacy cancel uses, honouring the system's `features.refundOnPlayerCancel` flag, except on a run holding a group check (`data-models/spec.md` § Group Check Materials), and reporting the ACTUAL outcome rather than the policy intent.
 A stage START is not an attempt, so a cancelled run's started-but-unresolved stage records no attempted stage.
 An Iterative Attempt is neither a stage start nor a stage resolution.
 Versioned cancellation of an iterative run reverses only the current step's started inputs, per `features.refundOnPlayerCancel`, and never refunds counter state.
@@ -1062,7 +1062,7 @@ It complements `Public Gathering Hook Publication` in the gathering spec, which 
 ### Properties
 
 - `fabricate.crafting.runCompleted` fires at most once for each crafting or salvage run that ends succeeded or failed, on the one client that resolved it.
-- No single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run and timed salvage but not a player's immediate salvage.
+- No single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run, timed salvage and group check but not a player's immediate salvage; a group check publishes once, at its finish, and a cancelled or expired one, or one a GM closes after an interruption, publishes nothing.
 - The hook names are also exposed on `game.fabricate.api.HOOKS.crafting` once Fabricate is ready, so a listener registered earlier names the hook by its string.
 
 ### Requirements
@@ -1107,7 +1107,7 @@ A GM client's payload keeps a secret check's recipe, outcome and created items, 
    - A versioned craft publishes on the active GM's client, inside the GM's execution of the command that ended the run, and the requesting client never publishes.
    - A versioned run that world time matures publishes on the active GM's client.
    - An immediate salvage publishes on the client that started it, and a timed salvage on the primary GM's client when world time resumes it.
-No single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run and timed salvage but not a player's immediate salvage.
+No single client sees every completion: a player's client sees only its own legacy crafts and immediate salvages, and the active GM's client sees every versioned run, timed salvage and group check but not a player's immediate salvage; a group check publishes once, at its finish, and a cancelled or expired one, or one a GM closes after an interruption, publishes nothing.
 Two tabs of one GM user share that identity, and only the tab that executes the command publishes.
 7. The hook is called with `Hooks.callAll`, so it fires only on the publishing client and is not sent to other clients.
 The active GM that publishes a versioned run need not be the client that a premium module elects to write its own records.

@@ -1,6 +1,6 @@
 import { settleCardRolls } from './checkCardRolls.js';
 import { gatheringStartArgs, gatheringStartPayload } from './gatheringStartPayload.js';
-import { bindsRunRevision } from './groupCheck/groupCommandGuard.js';
+import { bindsRunRevision, grantsOwnCraft } from './groupCheck/groupCommandGuard.js';
 import { JOURNAL_RUN_REFUSALS } from './iterative/iterativeRefusals.js';
 import { settlePromptedCheck } from './journalCheckPrompt.js';
 import {
@@ -45,9 +45,7 @@ export {
 export { journalRunDismissalKey, normalizeJournalRunDismissals } from './journalRunDismissals.js';
 export { createJournalExecutionReconstructor } from './journalExecutionReconstructor.js';
 
-function failure(reason, extra = {}) {
-  return { success: false, reason, ...extra };
-}
+const failure = (reason, extra = {}) => ({ success: false, reason, ...extra });
 
 function currentRevision(run) {
   const value = Number(run?.runRevision);
@@ -515,7 +513,7 @@ export function createJournalRunCommandService({
       return failure('unsupported-version');
     }
     const revision = currentRevision(run);
-    if (run && bindsRunRevision(request) && revision !== request.expectedRevision) {
+    if (run && bindsRunRevision(request, run) && revision !== request.expectedRevision) {
       return failure('stale-run', { currentRevision: revision });
     }
     if (
@@ -660,6 +658,7 @@ export function createJournalRunCommandService({
       requestId: request.requestId,
       senderId: request.senderId,
       sender: context.sender,
+      createExecutionGrant: grantsOwnCraft(request) ? helpers.createExecutionGrant : null,
     });
     const response = serializedOperationResult(result, {
       secret: secretCheck,
@@ -677,9 +676,7 @@ export function createJournalRunCommandService({
 
   async function handleRequest(request, senderId) {
     if (!validRequest(request)) return failure('invalid-command');
-    if (!currentRealmIsActiveGm()) {
-      return failure('active-gm-required');
-    }
+    if (!currentRealmIsActiveGm()) return failure('active-gm-required');
     const spent = {};
     // A run command's logical identity is its request, whatever the payload names.
     const claimed = { ...request, operationId: undefined, senderId };

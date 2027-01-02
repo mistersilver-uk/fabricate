@@ -9,6 +9,11 @@ import {
   consumerHandlerAfterReadyScenario,
   consumerHandlerAtReadyScenario,
 } from './scenarios/consumerHandler.mjs';
+import { groupCheckScenario } from './scenarios/groupCheck.mjs';
+import {
+  groupCraftCutOffScenario,
+  groupFinishInterruptedScenario,
+} from './scenarios/groupCheckInterrupted.mjs';
 import {
   handoffDroppedWriteScenario,
   lateWriteAfterHandoverScenario,
@@ -29,6 +34,9 @@ export const SCENARIOS = Object.freeze([
   lostAcknowledgementAloneScenario,
   consumerHandlerAfterReadyScenario,
   consumerHandlerAtReadyScenario,
+  groupCheckScenario,
+  groupFinishInterruptedScenario,
+  groupCraftCutOffScenario,
 ]);
 
 export const SCENARIO_IDS = Object.freeze(SCENARIOS.map((scenario) => scenario.id));

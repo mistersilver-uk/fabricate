@@ -450,6 +450,7 @@ A check is usable iff its mode carries an authored `rollFormula` or its evaluati
   The engine applies this policy on every failed crafting check; it is NOT shown in alchemy mode, where consumption is governed by the distinct `alchemy.consumeOnFail` flag.
   A versioned stage spends its materials when it STARTS, so `consumeIngredientsOnFail: false` is honoured there by returning what the stage spent — its ingredients and its settled currency — when the check fails.
   Whether materials are spent at stage start and whether a failed check keeps them are separate rules, and the second one is this control's.
+  A staged group check is the exception: its failed craft consumes its materials whatever this control says (`data-models/spec.md` § Group Check Open, Finish and Cancel).
   Salvage failure consumption is a separate, independently-defaulted policy read from `salvageCraftingCheck.consumption` (`consumeComponentOnFail`, default `true`; `breakToolsOnFail`, default `false`) that this crafting control does not change.
 - Optional routed outcomes reference list (for GM guidance only; not a routing map)
 - Progressive settings (`awardMode`, and Gathering's `awardStages`) (progressive only)

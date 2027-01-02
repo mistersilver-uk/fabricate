@@ -204,6 +204,13 @@ export const ITEM_QUANTITY_SITES = [
     sites: 1,
   },
   {
+    site: 'groupReturnWriter re-created material payload write',
+    file: 'src/systems/groupCheck/groupReturnWriter.js',
+    accessor: 'setStackQuantity',
+    sites: 1,
+    anchors: ['setStackQuantity(itemData, quantity);'],
+  },
+  {
     site: 'companionComponentAward payload stackability probe',
     file: 'src/systems/companionComponentAward.js',
     accessor: 'hasStackQuantity',

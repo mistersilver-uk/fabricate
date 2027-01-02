@@ -2,6 +2,7 @@
  * The participation rules applied to one group command (`data-models/spec.md` § Group Check
  * Participation), before any roll and again at the commit, over the live actors and parties.
  */
+import { recoveryPending } from './craftingGroupRecovery.js';
 import { GROUP_COMMAND_REFUSALS, groupRefusal, parseContributionKey } from './groupCommandGuard.js';
 import { isDamagedGroupCheck, normalizeOpenGroupCheck } from './openCheck.js';
 import {
@@ -9,6 +10,7 @@ import {
   eligibleCharacters,
   finalRollRefusal,
   helpRefusal,
+  isCheckComplete,
   stageRollRefusal,
 } from './openCheckRules.js';
 
@@ -19,10 +21,11 @@ function contributionRefusal(context, parsed) {
   return helpRefusal(context);
 }
 
-/** A `finish` is taken only on a check that reads open. */
+/** A `finish` is taken only on a complete check that reads open. */
 function finishRefusal({ check, runActive }) {
   if (isDamagedGroupCheck(check)) return 'check-damaged';
-  return check.status === 'open' && runActive === true ? null : 'check-closed';
+  if (check.status !== 'open' || runActive !== true) return 'check-closed';
+  return isCheckComplete(check) ? null : GROUP_COMMAND_REFUSALS.incomplete;
 }
 
 function ruleRefusal(action, context, parsed) {
@@ -64,6 +67,10 @@ export function groupCommandRefusal({
   }
   if (!starter) return groupRefusal(GROUP_COMMAND_REFUSALS.hostNotFound);
   if (run?.groupCheck == null) return groupRefusal('check-closed');
+  // An archived run keeps its recovered journal; only an active one waits on a GM's close.
+  if (runActive === true && recoveryPending(run)) {
+    return groupRefusal(GROUP_COMMAND_REFUSALS.recovering);
+  }
   const starterUuid = starter.uuid;
   const check = normalizeOpenGroupCheck(run.groupCheck, { starterUuid });
   const settings = isDamagedGroupCheck(check) ? null : check.settings;

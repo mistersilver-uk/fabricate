@@ -1,6 +1,6 @@
 /**
  * The browser sessions the operations check drives against one world: A's two tabs, the observer
- * B, the late GM C and a Player, each on its own routed wire, and the waits that tell when
+ * B, the late GM C and the Players P and Q, each on its own routed wire, and the waits that tell when
  * Foundry's GM election has moved. Every page runs without a canvas.
  */
 
@@ -18,6 +18,7 @@ export const SESSION_USERS = Object.freeze({
   B: Object.freeze({ name: 'Overseer', id: 'zzzzzzzzzzzzzzzz', gm: true }),
   C: Object.freeze({ name: 'Usurper', id: '0000000000000000', gm: true }),
   P: Object.freeze({ name: 'Wanderer', id: 'wandererPlayer01', gm: false }),
+  Q: Object.freeze({ name: 'Drifter', id: 'drifterPlayer001', gm: false }),
 });
 
 export const READY_TIMEOUT_MS = 180_000;
@@ -45,7 +46,7 @@ export function joinNameClashes(names) {
 
 /** Create the session users that are missing, each under its fixed id; answer A's id. */
 export async function ensureSessionUsers(page) {
-  const wanted = ['B', 'C', 'P'].map((key) => SESSION_USERS[key]);
+  const wanted = ['B', 'C', 'P', 'Q'].map((key) => SESSION_USERS[key]);
   return page.evaluate(async (users) => {
     const missing = users.filter((user) => !game.users.get(user.id));
     if (missing.length > 0) {

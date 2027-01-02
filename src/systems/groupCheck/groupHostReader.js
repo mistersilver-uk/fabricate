@@ -66,5 +66,5 @@ export function groupHostReader(deps) {
     runActive: Boolean(deps.runManager()?.getActiveRun?.(actor, run?.id)),
   });
 
-  return { hostOf, refusalOf, ownHost, readNow, takeNow };
+  return { hostOf, refusalOf, ownHost, readNow, takeNow, isWorldCharacter };
 }
