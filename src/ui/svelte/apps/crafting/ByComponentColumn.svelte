@@ -65,7 +65,7 @@
       .map((row) => row.id)
   );
 
-  const plural = (count, one, many) => localize(count === 1 ? one : many, { count });
+  const countWords = (count, one, many) => localize(count === 1 ? one : many, { count });
   const treeRowOf = (row) => {
     if (row.kind === 'category') {
       return {
@@ -73,7 +73,7 @@
         parentId: row.parentId,
         label: row.name,
         held: String(row.count),
-        spoken: plural(row.count, `${K}.AnyOfOne`, `${K}.AnyOf`),
+        spoken: countWords(row.count, `${K}.AnyOfOne`, `${K}.AnyOf`),
       };
     }
     const uses = counts.get(row.componentId) ?? 0;
@@ -82,7 +82,7 @@
       parentId: row.parentId,
       label: row.name,
       img: resolveCraftingArt(row.img).art,
-      sub: plural(uses, `${K}.RecipesOne`, `${K}.Recipes`),
+      sub: countWords(uses, `${K}.RecipesOne`, `${K}.Recipes`),
       muted: uses === 0 && !tree.checkedIds.includes(row.id),
       held: row.held > 0 ? localize(`${K}.Held`, { count: row.held }) : localize(`${K}.None`),
       spoken:
