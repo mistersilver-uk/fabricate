@@ -5,8 +5,9 @@
  * may read in full use and make, each named once however many systems share it.
  *
  * - A recipe summary carries `usesComponentIds` and `makesComponentIds`, across every step and
- *   alternative, and `componentUses`, how each used component is asked for; a redacted summary
- *   carries none of the three keys. A result hidden from the viewer is
+ *   alternative, `componentUses`, how each used component is asked for, and `componentMakes`,
+ *   how many of each made component come and whether they always do; a redacted summary carries
+ *   none of the four keys. A result hidden from the viewer is
  *   left out of `makesComponentIds`, read through the same veil the detail model applies.
  * - A tag or essence requirement is met by the components carrying it, by the rule crafting
  *   itself uses. Only a component the character holds, or one a shown recipe names outright, is
@@ -17,13 +18,13 @@
  */
 import { getMatchHandler } from '../../models/match/matchTypes.js';
 import { resolvedComponentsFor } from '../../systems/scopedEntityReads.js';
-import { resultLeaves } from '../../utils/choiceGroupShape.js';
+import { isChoiceGroup, resultLeaves } from '../../utils/choiceGroupShape.js';
 import {
   getComponentCategoryLabel,
   normalizeComponentCategory,
 } from '../../utils/componentCategories.js';
 import { findById, getDefinitionIndex } from '../../utils/definitionIndex.js';
-import { optionLeaves } from '../../utils/ingredientOptionLeaves.js';
+import { optionLeaves, optionParts } from '../../utils/ingredientOptionLeaves.js';
 import { arrayOrEmpty, normalizeTag, trimStringOrNull } from '../../utils/scalars.js';
 import {
   COMPONENT_CATEGORY_FIELDS,
@@ -37,6 +38,7 @@ export const RECIPE_COMPONENT_FIELDS = Object.freeze([
   'usesComponentIds',
   'makesComponentIds',
   'componentUses',
+  'componentMakes',
 ]);
 
 /** The component an ingredient row names; a tag, essence or currency row names none. */
@@ -77,6 +79,31 @@ const addId = (into, id) => {
 
 const positiveOrNull = (value) => (Number.isFinite(value) && value > 0 ? value : null);
 
+/** One row an option spends: its component, if it names one, and its fixed amount, if any. */
+const partOf = (row) => ({
+  row,
+  id: ingredientComponentId(row),
+  quantity: row?.match?.type === 'essence' ? null : positiveOrNull(row?.quantity),
+});
+
+/**
+ * Whether a craft in `system` always gives what its results name: only in a mode that picks no
+ * outcome, with no crafting check it might fail. Any check at all counts, so "always" is never
+ * claimed where a roll might withhold it.
+ */
+function givesWithoutChance(system) {
+  const mode = system?.resolutionMode || 'simple';
+  if (mode !== 'simple' && mode !== 'routedByIngredients') return false;
+  const slot = system?.craftingCheck?.simple;
+  return !slot || (!String(slot.rollFormula ?? '').trim() && slot.evaluation?.product !== 'count');
+}
+
+/** The result groups a section's sets choose between, when it has more than one set. */
+function routedGroupIds(section) {
+  const sets = arrayOrEmpty(section?.ingredientSets);
+  return new Set(sets.length < 2 ? [] : sets.map((set) => set?.resultGroupId).filter(Boolean));
+}
+
 /**
  * What a route is named by: the first result of the group a set leads to, where the recipe has
  * more than one set to choose from and that result is a component the viewer may see.
@@ -95,31 +122,44 @@ function routeOf(section, set, veiled) {
  * the `matches` of its tag and essence rows. `asked` holds, by component id, how the first row
  * naming it asks for it, and each match carries the same for the components it is met by:
  * `{ order, quantity, alternativeTo, routeId }`, where `alternativeTo` is null for a first
- * choice and otherwise the components the group's first option names. `veiled` is the result
- * veil: a result it names is not read, nor named as a route.
+ * choice and otherwise the components the group's first option names. `given` holds, by made
+ * component, `{ quantity, always }`: the first result's fixed amount, or null, and whether any
+ * result giving it comes from every craft, which `certain` says the system's mode allows.
+ * `veiled` is the result veil: a result it names is not read, nor named as a route.
  */
-export function recipeComponentIds(recipe, veiled) {
+export function recipeComponentIds(recipe, veiled, certain = false) {
   const uses = new Set();
   const makes = new Set();
   const matches = [];
   const asked = new Map();
+  const given = new Map();
   let order = 0;
   for (const section of sectionsOf(recipe)) {
     for (const set of arrayOrEmpty(section?.ingredientSets)) {
       const routeId = routeOf(section, set, veiled);
       for (const [essenceId, amount] of Object.entries(set?.essences ?? {})) {
-        const how = { order: order++, quantity: null, alternativeTo: null, routeId };
+        const how = {
+          order: order++,
+          quantity: null,
+          alternativeTo: null,
+          routeId,
+          with: null,
+          or: null,
+        };
         matches.push({ match: { type: 'essence', essenceId, amount }, how });
       }
       for (const group of groupsOf(set)) {
         const options = arrayOrEmpty(group?.options);
         const first = optionLeaves(options[0]).map(ingredientComponentId).filter(Boolean);
+        const spelled = options.map((option) => optionParts(option).map(partOf));
         for (const [index, option] of options.entries()) {
           const alternativeTo = index === 0 ? null : first.map(String);
+          const or = index === 0 ? spelled.slice(1) : null;
           for (const row of optionLeaves(option)) {
             const id = ingredientComponentId(row);
-            const quantity = row?.match?.type === 'essence' ? null : positiveOrNull(row?.quantity);
-            const how = { order: order++, quantity, alternativeTo, routeId };
+            const { quantity } = partOf(row);
+            const along = index === 0 ? spelled[0].filter((part) => part.row !== row) : null;
+            const how = { order: order++, quantity, alternativeTo, routeId, with: along, or };
             addId(uses, id);
             if (id != null && !asked.has(String(id))) asked.set(String(id), how);
             if (row?.match && id == null) matches.push({ match: row.match, how });
@@ -127,29 +167,50 @@ export function recipeComponentIds(recipe, veiled) {
         }
       }
     }
+    const routed = routedGroupIds(section);
     for (const group of arrayOrEmpty(section?.resultGroups)) {
+      const every =
+        certain &&
+        !routed.has(group?.id) &&
+        arrayOrEmpty(group?.checkOutcomeIds).length === 0 &&
+        !group?.producedWhen;
       for (const result of arrayOrEmpty(group?.results)) {
+        const always = every && !isChoiceGroup(result);
         for (const leaf of resultLeaves(result)) {
-          if (!veiled(leaf)) addId(makes, resultComponentId(leaf));
+          const id = veiled(leaf) ? null : resultComponentId(leaf);
+          if (id == null) continue;
+          addId(makes, id);
+          const before = given.get(String(id));
+          given.set(String(id), {
+            quantity: before ? before.quantity : positiveOrNull(leaf?.quantity),
+            always: Boolean(before?.always) || always,
+          });
         }
       }
     }
   }
-  return { uses: [...uses], makes: [...makes], matches, asked };
+  return { uses: [...uses], makes: [...makes], matches, asked, given };
 }
 
 /** `asked` as a summary's `componentUses`, naming only components the listing names. */
 function usesOf(asked, named) {
   const keep = (ids) => ids.filter((id) => named.has(id));
+  // An option is spelled out only when every row of it names a listed component and an amount.
+  const spell = (parts) =>
+    parts?.every((part) => part.id != null && named.has(String(part.id)) && part.quantity !== null)
+      ? parts.map((part) => ({ id: String(part.id), quantity: part.quantity }))
+      : null;
   return Object.fromEntries(
     [...asked]
       .filter(([id]) => named.has(id))
-      .map(([id, { quantity, alternativeTo, routeId }]) => [
+      .map(([id, { quantity, alternativeTo, routeId, with: along, or }]) => [
         id,
         {
           quantity,
           alternativeTo: alternativeTo && keep(alternativeTo),
           routeId: routeId != null && named.has(String(routeId)) ? String(routeId) : null,
+          with: spell(along),
+          or: or && or.map(spell),
         },
       ])
   );
@@ -243,10 +304,23 @@ export function createComponentIndex({ snapshot = null, identity = null, localiz
     annotate(summary, recipe, system) {
       if (summary?.redaction?.redacted !== false || !system) return summary;
       const veil = resultVeil(identity, recipe, system);
-      const { uses, makes, matches, asked } = recipeComponentIds(recipe, veil);
+      const { uses, makes, matches, asked, given } = recipeComponentIds(
+        recipe,
+        veil,
+        givesWithoutChance(system)
+      );
       const usesComponentIds = note(system, uses);
       const makesComponentIds = note(system, makes);
-      const annotated = { ...summary, usesComponentIds, makesComponentIds, componentUses: {} };
+      const componentMakes = Object.fromEntries(
+        makesComponentIds.map((id) => [id, given.get(id) ?? { quantity: null, always: false }])
+      );
+      const annotated = {
+        ...summary,
+        usesComponentIds,
+        makesComponentIds,
+        componentUses: {},
+        componentMakes,
+      };
       const named = new Set([...usesComponentIds, ...makesComponentIds]);
       const openMatches = matches.filter(({ match }) => isOpenMatch(match, system));
       if (openMatches.length > 0) {

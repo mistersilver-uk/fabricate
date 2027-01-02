@@ -208,24 +208,40 @@ export function termMatcher(shape, terms, mode = 'any') {
   };
 }
 
+const amountOf = (value) => (Number.isFinite(value) ? value : null);
+const spelledOf = (parts) =>
+  Array.isArray(parts)
+    ? parts.map((part) => ({ id: String(part?.id), quantity: amountOf(part?.quantity) }))
+    : null;
+
 /**
- * How `summary` asks for component `id`: `{ id, quantity, alternativeTo, routeId }`, each null
- * where the listing gives none, such as an essence's component, which has no amount of its own.
+ * How `summary` asks for component `id`: `{ id, quantity, alternativeTo, routeId, with, or }`,
+ * each null where the listing gives none, such as an essence's component, which has no amount of
+ * its own. `with` is the rest of a first choice's option, and `or` each other option, null where
+ * the listing could not spell one out.
  */
 function askedOf(summary, id) {
   const how = summary?.componentUses?.[id];
   return {
     id,
-    quantity: Number.isFinite(how?.quantity) ? how.quantity : null,
+    quantity: amountOf(how?.quantity),
     alternativeTo: Array.isArray(how?.alternativeTo) ? how.alternativeTo : null,
     routeId: typeof how?.routeId === 'string' ? how.routeId : null,
+    with: spelledOf(how?.with),
+    or: Array.isArray(how?.or) ? how.or.map(spelledOf) : [],
   };
 }
 
+/** How many of made component `id` a recipe gives, `{ id, quantity, always }`. */
+function givenOf(summary, id) {
+  const how = summary?.componentMakes?.[id];
+  return { id, quantity: amountOf(how?.quantity), always: how?.always === true };
+}
+
 /**
- * A reader of what a recipe has of the terms: `{ met, used, asked, instead, made }`, how many
- * terms it uses, the ticked components it uses and how it asks for each, whether it uses them
- * only in place of a first choice, and the ticked components it makes, in the recipe's order.
+ * A reader of what a recipe has of the terms: `{ met, used, asked, instead, made, given }`, how
+ * many terms it uses, the ticked components it uses and how it asks for each, whether it uses
+ * them only in place of a first choice, and the ticked components it makes and how.
  */
 
 export function termRelation(shape, terms) {
@@ -235,38 +251,44 @@ export function termRelation(shape, terms) {
     const uses = idsOf(summary, 'usesComponentIds');
     const used = uses.filter((id) => any.has(id));
     const asked = used.map((id) => askedOf(summary, id));
+    const made = idsOf(summary, 'makesComponentIds').filter((id) => any.has(id));
     return {
       met: sets.filter((set) => meets(uses, set)).length,
       used,
       asked,
       instead: asked.length > 0 && asked.every((how) => how.alternativeTo && !how.routeId),
-      made: idsOf(summary, 'makesComponentIds').filter((id) => any.has(id)),
+      made,
+      given: made.map((id) => givenOf(summary, id)),
     };
   };
 }
 
 /**
  * `sorted` in groups by what each recipe has of the terms, each `{ key, kind: 'component',
- * relation, recipes, craftable }`: with one term, those that use it, then, for one component,
- * those that can use it only in place of a first choice, then those that only make it; with
- * several, by how many they use, most first, then those that only make one.
+ * relation, recipes, craftable }`: with one term, those that use it, then those that can use it
+ * only in place of a first choice, then those that only make it; with several, by how many they
+ * use, most first, then those that only make one. A recipe kept on the page after it stopped
+ * matching comes last, as no longer matching: one `stillMatches(recipe)` denies, the row being
+ * what the page last drew, or one that neither uses nor makes a term.
  */
-export function groupByTerms(sorted, shape, terms) {
+export function groupByTerms(sorted, shape, terms, stillMatches = () => true) {
   const relationOf = termRelation(shape, terms);
   const total = terms.length;
   const one = total === 1 && !isCategory(terms[0]);
   const groups = new Map();
   for (const recipe of sorted) {
-    const { met, instead } = relationOf(recipe);
-    const alternative = one && met > 0 && instead;
-    const relation =
-      met === 0
+    const { met, instead, made } = relationOf(recipe);
+    const gone = !stillMatches(recipe) || (met === 0 && made.length === 0);
+    const alternative = total === 1 && met > 0 && instead;
+    const relation = gone
+      ? { kind: 'gone' }
+      : met === 0
         ? { kind: 'makes', one }
         : total > 1
           ? { kind: 'count', met, total }
           : { kind: alternative ? 'instead' : 'uses', one };
-    const key = met === 0 ? 'makes' : total > 1 ? `uses:${met}` : relation.kind;
-    const rank = met === 0 ? total + 1 : total - met + (alternative ? 0.5 : 0);
+    const key = gone ? 'gone' : met === 0 ? 'makes' : total > 1 ? `uses:${met}` : relation.kind;
+    const rank = gone ? total + 2 : met === 0 ? total + 1 : total - met + (alternative ? 0.5 : 0);
     if (!groups.has(key)) groups.set(key, { key, kind: 'component', relation, rank, recipes: [] });
     groups.get(key).recipes.push(recipe);
   }

@@ -39,6 +39,7 @@ export const termTags = (shape, terms, localize) =>
 
 /** A `groupByTerms` group's heading and glyph. */
 export function groupHeading(relation, localize) {
+  if (relation.kind === 'gone') return { title: localize(`${K}.Group.Gone`), icon: 'fas fa-clock' };
   if (relation.kind === 'makes') {
     return {
       title: localize(relation.one ? `${K}.Group.MakesIt` : `${K}.Group.MakesAny`),
@@ -46,7 +47,10 @@ export function groupHeading(relation, localize) {
     };
   }
   if (relation.kind === 'instead') {
-    return { title: localize(`${K}.Group.Instead`), icon: 'fas fa-right-left' };
+    return {
+      title: localize(relation.one ? `${K}.Group.Instead` : `${K}.Group.InsteadAny`),
+      icon: 'fas fa-right-left',
+    };
   }
   if (relation.kind === 'uses') {
     return {
@@ -70,11 +74,36 @@ function listOf(names, localize) {
   return localize(`${K}.And`, { first: names.slice(0, -1).join(', '), last: names.at(-1) });
 }
 
+/** An option spelled out, "2 Beeswax and 1 Salt", or null where the listing could not. */
+function optionWords(parts, name, localize) {
+  if (!parts || parts.some((part) => part.quantity === null)) return null;
+  const each = parts.map((part) =>
+    localize(`${K}.Amount`, { count: part.quantity, name: name(part.id) })
+  );
+  return listOf(each, localize);
+}
+
+/**
+ * A first choice with one component ticked: "Uses 2", then " with" the rest of its option, then
+ * ", or" its one alternative or ", or N alternatives". A phrase the listing cannot spell out, as
+ * where a row asks by tag, is left off.
+ */
+function firstChoiceWords(how, name, localize) {
+  const count = how.quantity;
+  const along = how.with?.length ? optionWords(how.with, name, localize) : null;
+  const text = along
+    ? localize(`${K}.UsesWith`, { count, parts: along })
+    : localize(`${K}.UsesCount`, { count });
+  if (how.or.length > 1) return localize(`${K}.OrMany`, { text, count: how.or.length });
+  const option = how.or.length === 1 ? optionWords(how.or[0], name, localize) : null;
+  return option ? localize(`${K}.OrOne`, { text, option }) : text;
+}
+
 /**
  * How a recipe asks for one ticked component. With `one` component ticked its name goes
- * without saying: "Uses 2", "Uses 2 for Steel Ingot" on a route, or "Instead of Ash and Salt";
- * with more it leads: "2 Beeswax", or "2 Beeswax for Ash". A component with no amount of its
- * own, such as one met by an essence, is named with none.
+ * without saying: "Uses 2 with 1 Salt, or 3 Ash", "Uses 2 for Steel Ingot" on a route, or
+ * "Instead of Ash and Salt"; with more it leads: "2 Beeswax", or "2 Beeswax for Ash". A
+ * component with no amount of its own, such as one met by an essence, is named with none.
  */
 function askedWords(shape, how, one, localize) {
   const name = (id) => shape.components.get(id)?.name ?? id;
@@ -88,17 +117,32 @@ function askedWords(shape, how, one, localize) {
   }
   if (how.routeId) return localize(`${K}.UsesFor`, { count, route: name(how.routeId) });
   if (firsts.length > 0) return localize(`${K}.InsteadOf`, { names: listOf(firsts, localize) });
-  return localize(`${K}.UsesCount`, { count });
+  if (how.alternativeTo) return localize(`${K}.UsesCount`, { count });
+  return firstChoiceWords(how, name, localize);
 }
 
 /**
- * What a recipe has of the terms: how it asks for each ticked component it uses, then "Makes"
- * each it makes. `one` is whether a single component, not a category, is ticked.
+ * What a recipe makes of the terms: "Makes" what every craft gives, "Can make" what a check, a
+ * route, a choice or an outcome decides, with its amount; with `one` component ticked, "Makes 2",
+ * else "Makes 2 Spring Water". An amount that is not a fixed number is left off, and the
+ * component named.
+ */
+function givenWords(shape, how, one, localize) {
+  const name = shape.components.get(how.id)?.name ?? how.id;
+  const verb = how.always ? 'Makes' : 'CanMake';
+  if (how.quantity === null) return localize(`${K}.${verb}`, { name });
+  return one
+    ? localize(`${K}.${verb}Count`, { count: how.quantity })
+    : localize(`${K}.${verb}Amount`, { count: how.quantity, name });
+}
+
+/**
+ * What a recipe has of the terms: how it asks for each ticked component it uses, then how it
+ * makes each it makes. `one` is whether a single component, not a category, is ticked.
  */
 export function relationNote(shape, relation, one, localize) {
-  const name = (id) => shape.components.get(id)?.name ?? id;
   return [
     ...relation.asked.map((how) => askedWords(shape, how, one, localize)),
-    ...relation.made.map((id) => localize(`${K}.Makes`, { name: name(id) })),
+    ...relation.given.map((how) => givenWords(shape, how, one, localize)),
   ].join(' · ');
 }

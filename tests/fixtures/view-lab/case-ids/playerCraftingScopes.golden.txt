@@ -10,5 +10,6 @@ player-crafting-library-group-readiness-folded
 player-crafting-scope-grouped
 player-crafting-by-component
 player-crafting-by-component-category
+player-crafting-by-component-one
 player-crafting-by-component-two
 player-crafting-by-component-drawer-700

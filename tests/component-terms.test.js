@@ -156,16 +156,19 @@ describe('matching recipes', () => {
     assert.deepEqual(termRelation(SHAPE, terms)(RECIPES[3]), {
       met: 1,
       used: ['water'],
-      asked: [{ id: 'water', quantity: null, alternativeTo: null, routeId: null }],
+      asked: [
+        { id: 'water', quantity: null, alternativeTo: null, routeId: null, with: null, or: [] },
+      ],
       instead: false,
       made: ['beeswax'],
+      given: [{ id: 'beeswax', quantity: null, always: false }],
     });
     const groups = groupByTerms(RECIPES.slice(0, 4), SHAPE, terms);
     assert.deepEqual(
       groups.map((group) => [group.key, group.recipes.map((r) => r.id)]),
       [
         ['uses:1', ['candle', 'boots', 'brew']],
-        ['makes', ['arrows']],
+        ['gone', ['arrows']],
       ]
     );
     assert.deepEqual(groups[0].relation, { kind: 'count', met: 1, total: 2 });
@@ -181,7 +184,7 @@ describe('matching recipes', () => {
     };
     const relation = termRelation(SHAPE, [component('beeswax')])(salve);
     assert.deepEqual(relation.asked, [
-      { id: 'beeswax', quantity: 2, alternativeTo: ['water'], routeId: null },
+      { id: 'beeswax', quantity: 2, alternativeTo: ['water'], routeId: null, with: null, or: [] },
     ]);
     assert.equal(relation.instead, true);
     const groups = groupByTerms([RECIPES[0], salve], SHAPE, [component('beeswax')]);
@@ -194,6 +197,25 @@ describe('matching recipes', () => {
     );
     const both = groupByTerms([salve], SHAPE, [component('beeswax'), component('water')]);
     assert.equal(both[0].relation.kind, 'count', 'with two terms it is counted, not set apart');
+    const waxOnly = {
+      ...recipe('wax-only', ['beeswax']),
+      componentUses: { beeswax: { quantity: 2, alternativeTo: ['stone'], routeId: null } },
+    };
+    const ofCategory = groupByTerms([waxOnly], SHAPE, [category(TOP)]);
+    assert.deepEqual(ofCategory[0].relation, { kind: 'instead', one: false });
+  });
+
+  it('puts a recipe that neither uses nor makes a term, kept after it stopped matching, last', () => {
+    const kept = recipe('kept', ['stone']);
+    const groups = groupByTerms([kept, RECIPES[0], RECIPES[3]], SHAPE, [component('beeswax')]);
+    assert.deepEqual(
+      groups.map((group) => [group.relation.kind, group.recipes.map((r) => r.id)]),
+      [
+        ['uses', ['candle']],
+        ['makes', ['brew']],
+        ['gone', ['kept']],
+      ]
+    );
   });
 
   it('counts the recipes each component is in, once each', () => {

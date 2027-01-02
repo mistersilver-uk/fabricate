@@ -345,9 +345,39 @@ describe('component index: how each used component is asked for', () => {
       resultGroups: outputs(made('c-x')),
     });
     const uses = usesIn(read([choice]), 'choice');
-    assert.deepEqual(uses['c-a'], { quantity: 2, alternativeTo: null, routeId: null });
-    assert.deepEqual(uses['c-b'], { quantity: 3, alternativeTo: ['c-a'], routeId: null });
+    assert.deepEqual(uses['c-a'], {
+      quantity: 2,
+      alternativeTo: null,
+      routeId: null,
+      with: [],
+      or: [[{ id: 'c-b', quantity: 3 }]],
+    });
+    assert.deepEqual(uses['c-b'], {
+      quantity: 3,
+      alternativeTo: ['c-a'],
+      routeId: null,
+      with: null,
+      or: null,
+    });
     assert.equal(uses['c-c'].quantity, 1);
+  });
+
+  it('spells out the rest of a first choice and each other option, or leaves one unspelled', () => {
+    const runic = { quantity: 1, match: { type: 'tags', tags: ['runic'], tagMatch: 'any' } };
+    const spelled = recipe('spelled', 's1', {
+      ingredientSets: [
+        set(
+          'a',
+          group({ allOf: [need('c-a', 2), need('c-c')] }, need('c-b', 3), need('c-gone', 2)),
+          group({ allOf: [need('c-x', 2), runic] })
+        ),
+      ],
+      resultGroups: outputs(made('c-y')),
+    });
+    const uses = usesIn(read([spelled]), 'spelled');
+    assert.deepEqual(uses['c-a'].with, [{ id: 'c-c', quantity: 1 }]);
+    assert.deepEqual(uses['c-a'].or, [[{ id: 'c-b', quantity: 3 }], null], 'an unlisted option');
+    assert.equal(uses['c-x'].with, null, 'a tag row leaves the rest unspelled');
   });
 
   it('gives a tag row its amount and an essence none', () => {
@@ -395,6 +425,61 @@ describe('component index: how each used component is asked for', () => {
     }
     assert.ok(!JSON.stringify(listing.summaries).includes('c-gone'));
     assert.ok(!JSON.stringify(listing.summaries).includes('c-y'), 'no hidden result as a route');
+  });
+});
+
+describe('component index: how each made component is given', () => {
+  const library = ['c-a', 'c-x', 'c-y', 'c-z'].map((id) => comp(id));
+  const plain = system('s1', library);
+  const checked = system('s2', library, {
+    craftingCheck: { simple: { rollFormula: '1d20' }, routed: {}, progressive: {} },
+  });
+  const read = (recipes, systems = [plain], viewer = PLAYER) =>
+    world({ systems, entries: recipes.map((value) => entry(value)) })(viewer);
+  const makesIn = (listing, id) => summaryOf(listing, id).componentMakes;
+  const giving = (id, systemId, resultGroups) =>
+    recipe(id, systemId, { ingredientSets: [set('a', group(need('c-a')))], resultGroups });
+
+  it('says "always" only of what every craft gives, with its fixed amount', () => {
+    const sure = giving('sure', 's1', outputs(made('c-x', { quantity: 2 })));
+    const choice = giving('choice', 's1', outputs({ id: 'pick', alternatives: [made('c-y')] }));
+    const tiered = giving('tiered', 's1', [
+      { id: 't', name: 'T', checkOutcomeIds: ['t1'], results: [made('c-z')] },
+    ]);
+    const rolled = giving('rolled', 's2', outputs(made('c-x', { quantity: '1d4' })));
+    const listing = read([sure, choice, tiered, rolled], [plain, checked]);
+    assert.deepEqual(makesIn(listing, 'sure'), { 'c-x': { quantity: 2, always: true } });
+    assert.equal(makesIn(listing, 'choice')['c-y'].always, false, 'a choice');
+    assert.equal(makesIn(listing, 'tiered')['c-z'].always, false, 'a check tier');
+    assert.deepEqual(makesIn(listing, 'rolled')['c-x'], { quantity: null, always: false });
+  });
+
+  it('says a route can make its result, not that it always does', () => {
+    const routes = recipe('routes', 's1', {
+      ingredientSets: [
+        { ...set('one', group(need('c-a'))), resultGroupId: 'g1' },
+        { ...set('two', group(need('c-a'))), resultGroupId: 'g2' },
+      ],
+      resultGroups: [
+        { id: 'g1', name: 'One', checkOutcomeIds: [], results: [made('c-x')] },
+        { id: 'g2', name: 'Two', checkOutcomeIds: [], results: [made('c-y')] },
+      ],
+    });
+    const given = makesIn(read([routes]), 'routes');
+    assert.equal(given['c-x'].always, false);
+    assert.equal(given['c-y'].always, false);
+  });
+
+  it('gives a hidden result nothing, and never lets it change what a shown one reads', () => {
+    const mixed = giving(
+      'mixed',
+      's1',
+      outputs(made('c-x'), made('c-y', { disclosure: HIDDEN, quantity: 3 }))
+    );
+    const player = makesIn(read([mixed]), 'mixed');
+    assert.deepEqual(Object.keys(player), ['c-x']);
+    assert.deepEqual(player['c-x'], makesIn(read([mixed], [plain], GM), 'mixed')['c-x']);
+    assert.ok(!JSON.stringify(read([mixed]).summaries).includes('c-y'));
   });
 });
 

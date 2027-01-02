@@ -1282,13 +1282,17 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   In All of these it is listed only when it uses every term, and making a component does not count.
 - A recipe uses a component when it names it, and also when the component meets one of its tag or essence requirements, such as "any runic item".
   A row says how a recipe asks for each ticked component it uses, from the listing's `componentUses`.
-  With one component ticked it reads "Uses 2", "Uses 2 for" what a route makes, or "Instead of" the first choice, and with more it leads with the amount and name, such as "2 Beeswax".
+  With one component ticked it reads "Uses 2", then "with" the rest of its option and ", or" its one alternative or ", or 3 alternatives", or "Uses 2 for" what a route makes, or "Instead of" the first choice.
+  With more it leads with the amount and name, such as "2 Beeswax", and "for" the first choice where it is an alternative.
   A tag row gives its amount, and a component met by an essence is named without one.
+  A made component reads "Makes" with its amount when every craft gives it, and "Can make" when a check, a route, a choice or an outcome decides it, such as "Makes 2" with one component ticked and "Can make 2 Spring Water" with more.
+  An amount that is not a fixed number is left off, and a phrase that would name a hidden result or an unlisted component is left out.
 - You own shows the held components and those ticked, unless the search has text, which is matched against a component's name and its category's path.
   While nothing matches, or nothing is owned, the picker says so in place of the tree.
 - The page is headed "Every component" with nothing ticked, the term's name with one, and "Chosen components" with more.
   It has the search, the All, Craftable and Almost tabs, Filters and Sort of the other scope pages, and each term as a removable tag beside the filters' tags.
-  Its Automatic grouping heads recipes by what they have of the terms, such as "Uses it", "Can use it instead", "Makes it" and "Uses 2 of 3", and each row says how it uses and makes them.
+  Its Automatic grouping heads recipes by what they have of the terms, such as "Uses it", "Can use it instead" (or "Can use one of these instead" for a ticked category), "Makes it" and "Uses 2 of 3", and each row says how it uses and makes them.
+  A row kept on the page after it stops matching, as when a refresh changes what a tag requirement is met by, is drawn last under "No longer matches" until the view or the ticks change.
 - With nothing ticked the page lists every recipe the library lists, undiscovered ones included.
   An undiscovered recipe matches no term and is never counted under a component, so nothing hints at what it uses.
 - The ticks last as the library's category ticks do and start over for another character.

@@ -62,12 +62,18 @@ const make = (id, uses, makes = [], extra = {}) =>
     makesComponentIds: makes,
     ...extra,
   });
-const asked = (quantity) => ({ quantity, alternativeTo: null, routeId: null });
+const asked = (quantity, more = {}) => ({ quantity, alternativeTo: null, routeId: null, ...more });
+const part = (id, quantity) => ({ id, quantity });
 const SUMMARIES = [
-  make('candle', ['wax']),
+  // Two beeswax with one clear spirit, or three raven feathers instead.
+  make('candle', ['wax', 'spirit', 'feather'], [], {
+    componentUses: {
+      wax: asked(2, { with: [part('spirit', 1)], or: [[part('feather', 3)]] }),
+    },
+  }),
   make('boots', ['leather', 'spirit']),
   make('arrows', ['feather']),
-  make('tonic', ['spirit'], ['wax']),
+  make('tonic', ['spirit'], ['wax'], { componentMakes: { wax: { quantity: 2, always: true } } }),
   // Asks for "2 of any runic item": the index lists the shard as used, with the tag row's amount.
   make('ward', ['rune'], [], { componentUses: { rune: asked(2) } }),
   // Asks for an essence the shard carries, which gives it no amount of its own.
@@ -84,6 +90,7 @@ let createCraftingStore;
 
 async function mountPage() {
   let actorId = 'actor-1';
+  let summaries = SUMMARIES;
   const services = {
     getSelectedCraftingActorId: () => actorId,
     setSelectedCraftingActorId: () => {},
@@ -92,7 +99,7 @@ async function mountPage() {
     canEditFavouriteRecipes: () => true,
     listCraftingForActor: async () => ({
       selectedActorId: 'Actor.actor-1',
-      summaries: SUMMARIES,
+      summaries,
       systems: [{ id: 'alchemy', name: 'Alchemy', description: '', img: null }],
       components: COMPONENTS,
       recentlyCraftedIds: [],
@@ -114,7 +121,12 @@ async function mountPage() {
     await services.crafting.load(true);
     await settle();
   };
-  return { target, store: services.crafting, switchActor };
+  const relist = async (next) => {
+    summaries = next;
+    await services.crafting.load(true);
+    await settle();
+  };
+  return { target, store: services.crafting, switchActor, relist };
 }
 
 const settle = async () => {
@@ -228,11 +240,57 @@ describe('By component on the mounted crafting view', () => {
     const groups = [...target.querySelectorAll(':scope [data-crafting-group]')];
     assert.deepEqual(
       groups.map((group) => group.dataset.craftingGroup),
-      ['uses:1']
+      ['uses:2', 'uses:1']
     );
     await press(target.querySelector(':scope [data-crafting-components-mode="all"]'));
-    assert.deepEqual(listed(target), [], 'no recipe uses both');
+    assert.deepEqual(listed(target), ['candle'], 'only the candle uses both');
+    await press(boxOf(target, 'item:leather'));
+    assert.deepEqual(listed(target), [], 'no recipe uses all three');
     assert.ok(Boolean(target.querySelector(':scope [data-crafting-scope-empty]')));
+  });
+
+  it("says how much one ticked component a row uses and makes, in the prototype's words", async () => {
+    const { target, store } = await mountPage();
+    store.componentPicks.setTerms([{ kind: 'component', id: 'wax' }]);
+    await settle();
+    const noteOf = (id) =>
+      target.querySelector(`:scope [data-recipe-id="${id}"] [data-recipe-note]`).textContent;
+    const K = 'FABRICATE.App.Crafting.Components';
+    // The words nest, so each part is found by its key and the names it carries.
+    const candle = noteOf('candle');
+    for (const piece of [
+      `${K}.OrOne`,
+      `${K}.UsesWith`,
+      `${K}.Amount`,
+      'Clear Spirit',
+      'Raven Feather',
+    ]) {
+      assert.ok(candle.includes(piece), `the candle's note holds ${piece}`);
+    }
+    assert.equal(noteOf('tonic'), localized(`${K}.MakesCount`, { count: '2' }));
+    store.componentPicks.setTerms([
+      { kind: 'component', id: 'wax' },
+      { kind: 'component', id: 'spirit' },
+    ]);
+    await settle();
+    assert.ok(
+      noteOf('tonic').includes(localized(`${K}.MakesAmount`, { count: '2', name: 'Beeswax' }))
+    );
+  });
+
+  it('keeps a row that stops matching on a refresh, under "No longer matches", last', async () => {
+    const { target, store, relist } = await mountPage();
+    store.componentPicks.setTerms([{ kind: 'component', id: 'wax' }]);
+    await settle();
+    await relist(
+      SUMMARIES.map((item) => (item.id === 'candle' ? make('candle', ['spirit']) : item))
+    );
+    const groups = [...target.querySelectorAll(':scope [data-crafting-group]')].map(
+      (group) => group.dataset.craftingGroup
+    );
+    assert.equal(groups.at(-1), 'gone');
+    const gone = target.querySelector(':scope [data-crafting-group="gone"]');
+    assert.ok(Boolean(gone.querySelector('[data-recipe-id="candle"]')));
   });
 
   it('keeps focus after Untick all, Close all and removing a tag', async () => {

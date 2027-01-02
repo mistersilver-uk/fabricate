@@ -38,6 +38,11 @@
     else picks.setTerms(terms.filter((term) => term !== tag.term));
   }
 
+  // A row the page keeps after it stopped matching is drawn as it was, so whether it still
+  // matches is read from the recipes held now.
+  const heldIds = $derived(new Set(held.map((item) => item.id)));
+  const matching = (recipe) => heldIds.has(recipe.id);
+
   // A new tick is a new list, as a change of view is, so no row is kept in place.
   const page = $derived({
     resetToken: `${store.favourites.actorId} ${store.scope.epoch} ${picks.mode} ${terms.map(termKey)}`,
@@ -49,12 +54,15 @@
     },
     autoGroups: ticked
       ? (rows) =>
-          groupByTerms(rows, shape, terms).map((group) => ({
+          groupByTerms(rows, shape, terms, matching).map((group) => ({
             ...group,
             ...groupHeading(group.relation, localize),
           }))
       : null,
-    rowNote: ticked ? (recipe) => relationNote(shape, relationOf(recipe), single, localize) : null,
+    rowNote: ticked
+      ? (recipe) =>
+          matching(recipe) ? relationNote(shape, relationOf(recipe), single, localize) : ''
+      : null,
   });
 </script>
 

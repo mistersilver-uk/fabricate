@@ -1218,6 +1218,14 @@
           "TagCategory": "Components: {name}",
           "Makes": "Makes {name}",
           "UsesCount": "Uses {count}",
+          "UsesWith": "Uses {count} with {parts}",
+          "OrOne": "{text}, or {option}",
+          "OrMany": "{text}, or {count} alternatives",
+          "MakesCount": "Makes {count}",
+          "CanMakeCount": "Can make {count}",
+          "MakesAmount": "Makes {count} {name}",
+          "CanMakeAmount": "Can make {count} {name}",
+          "CanMake": "Can make {name}",
           "UsesFor": "Uses {count} for {route}",
           "InsteadOf": "Instead of {names}",
           "Amount": "{count} {name}",
@@ -1233,7 +1241,9 @@
             "UsesBoth": "Uses both",
             "UsesAll": "Uses all {count}",
             "UsesSome": "Uses {met} of {total}",
-            "Instead": "Can use it instead"
+            "Instead": "Can use it instead",
+            "InsteadAny": "Can use one of these instead",
+            "Gone": "No longer matches"
           }
         },
         "Collections": {
