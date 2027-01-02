@@ -19,7 +19,6 @@ import {
   checkRollHandoff,
   postCheckRoll,
   preRollEvidence,
-  reportedVisibility,
   rolledDiceGroups,
 } from './checkRollOutput.js';
 import { classifyCheckTotal, forcedFailureTier, resolveForcedOutcome } from './checkRouting.js';
@@ -33,7 +32,11 @@ import {
   settledPoolDice,
 } from './countEvaluation.js';
 import { CountRollRefusal, findCountRoll } from './countRoll.js';
-import { settleGroupRolled } from './groupCheck/settleGroupRoll.js';
+import {
+  groupRollEvidence,
+  reportedRoll,
+  settleGroupRolled,
+} from './groupCheck/settleGroupRoll.js';
 
 const NO_ENGINE = { engine: false, total: 0, diceGroups: [], resolvedFormula: null };
 
@@ -392,7 +395,7 @@ export function gradeCountPassFail(rolled, { required, triggers, label = 'Crafti
       value: 0,
       data: zeroPoolEvidence(rolled),
       message: `${label} check failed`,
-      ...reportedVisibility(rolled),
+      ...reportedRoll(rolled),
       ...reportedCountDisplay(rolled, required),
     };
   }
@@ -410,7 +413,7 @@ export function gradeCountPassFail(rolled, { required, triggers, label = 'Crafti
       ...(forced && { forcedOutcome: forced.disposition }),
     },
     message: success ? null : `${label} check failed`,
-    ...reportedVisibility(rolled),
+    ...reportedRoll(rolled),
     ...reportedCountDisplay(rolled, required),
   };
 }
@@ -423,7 +426,7 @@ export function gradeCountRouted(rolled, { required, label = 'Crafting', ...rout
   const { type, relativeOutcomes, fixedOutcomes } = routing;
   // A fixed-range check grades the net itself, so its card states no required count.
   const reported = {
-    ...reportedVisibility(rolled),
+    ...reportedRoll(rolled),
     ...reportedCountDisplay(rolled, type === 'fixed' ? null : required),
   };
   if (rolled.zeroPool) {
@@ -486,7 +489,7 @@ export function gradeCountProgressive(rolled, { triggers }) {
       outcome: null,
       value: 0,
       data: { ...zeroPoolEvidence(rolled), value: 0 },
-      ...reportedVisibility(rolled),
+      ...reportedRoll(rolled),
       ...reportedCountDisplay(rolled, null),
     };
   }
@@ -507,7 +510,7 @@ export function gradeCountProgressive(rolled, { triggers }) {
       value,
       ...(forced && { forcedOutcome: forced.disposition }),
     },
-    ...reportedVisibility(rolled),
+    ...reportedRoll(rolled),
     ...reportedCountDisplay(rolled, null),
   };
 }
@@ -685,5 +688,6 @@ export function preparedCountResult(kind, rolled, { secret, failureMessage, ...g
     visibility: { rollMode: secret ? 'gmroll' : (rolled.rollMode ?? null), secret },
     ...(!secret && graded.countDisplay && { countDisplay: graded.countDisplay }),
     ...(rolled.rollHandoff && { rollHandoff: rolled.rollHandoff }),
+    ...groupRollEvidence(rolled),
   };
 }

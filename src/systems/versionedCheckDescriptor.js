@@ -55,7 +55,7 @@ export function withContributions(preparedTools, contributions, evaluation) {
  * The check `recipe`'s system rolls for `step`, described for `actor`. `prepareTools()` answers
  * the Tool pairs whose bonuses apply, after the check target is resolved and before any Tool roll;
  * `contributions` are resolved scalar benefits placed after the Tool bonuses, and an array
- * `modifierIdsAllowed` narrows the library modifiers to a Group Stage's subset.
+ * `modifierIdsAllowed` narrows the library modifiers to that modifier subset.
  */
 export async function describeVersionedCheck(
   engine,

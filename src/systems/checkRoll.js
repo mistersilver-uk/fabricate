@@ -22,7 +22,6 @@ import {
   checkRollHandoff,
   postCheckRoll,
   preRollEvidence,
-  reportedVisibility,
   rolledDiceGroups,
 } from './checkRollOutput.js';
 import {
@@ -47,7 +46,11 @@ import {
   runCountProgressive,
   runCountRouted,
 } from './countCheckRoll.js';
-import { settleGroupRolled } from './groupCheck/settleGroupRoll.js';
+import {
+  groupRollEvidence,
+  reportedRoll,
+  settleGroupRolled,
+} from './groupCheck/settleGroupRoll.js';
 import {
   executedSumEvidence,
   fixedDc,
@@ -284,6 +287,7 @@ export async function evaluatePreparedCheck(preparation, actor, decision = {}) {
       zeroPool: result.zeroPool === true,
       countProjection: result.countProjection ?? null,
     }),
+    ...groupRollEvidence(result),
     secret: true,
   };
 }
@@ -398,6 +402,7 @@ export async function evaluatePreparedRunCheck(
     secret,
     visibility: { rollMode: secret ? 'gmroll' : (rolled.rollMode ?? null), secret },
     ...(rolled.rollHandoff && { rollHandoff: rolled.rollHandoff }),
+    ...groupRollEvidence(rolled),
     // Gathering's GM-only facts, at the top level and never in `data`; its engine splits them off.
     ...(config.triggerFacts === true && { triggerFacts: graded.facts }),
   };
@@ -583,7 +588,7 @@ export async function runFormulaPassFail({
       ...(forced && { forcedOutcome: forced.disposition }),
     },
     message: success ? null : `${label} check failed`,
-    ...reportedVisibility(rolled),
+    ...reportedRoll(rolled),
   };
 }
 
@@ -648,7 +653,7 @@ export async function runFormulaProgressive({
       ...preRollEvidence(rolled),
       ...(forced && { forcedOutcome: forced.disposition }),
     },
-    ...reportedVisibility(rolled),
+    ...reportedRoll(rolled),
   };
 }
 
@@ -767,6 +772,6 @@ export async function runFormulaRouted({
       }),
     },
     message: success ? null : `${label} check failed`,
-    ...reportedVisibility(rolled),
+    ...reportedRoll(rolled),
   };
 }
