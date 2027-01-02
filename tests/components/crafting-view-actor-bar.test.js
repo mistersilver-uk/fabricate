@@ -154,6 +154,7 @@ describe('CraftingView ↔ actor bar wiring', () => {
     async function mountLong() {
       const wired = wireStores(summaries);
       wired.services.actorBar.selectActor('actor-x');
+      wired.services.crafting.setScreen('library');
       const target = await harness.mount({ services: wired.services });
       await settle();
       return { ...wired, target };

@@ -58,6 +58,7 @@ import {
   normalizeShow,
   normalizeTimeBands,
 } from '../../model/craftingLibraryFilters.js';
+import { SCOPE_OPENING_SORT, isScopeScreen, screenOrLibrary } from '../../model/craftingScreens.js';
 import { offeredCategory, playerCategoryOptions } from '../../model/playerCategoryFilter.js';
 import { notifyAdditionalDice } from '../../presenters/additionalDicePrompt.js';
 import {
@@ -133,7 +134,7 @@ export function createCraftingStore({ services } = {}) {
   let systemFilter = $state(null);
   let categoryFilter = $state(null);
   // The open page and the library list's window, per window and never saved.
-  let screen = $state('library');
+  let screen = $state('workshop');
   let listEpoch = $state(0);
   let renderedRows = $state(0);
 
@@ -835,7 +836,22 @@ export function createCraftingStore({ services } = {}) {
       return screen;
     },
     setScreen(next) {
-      screen = ['shopping', 'favourites'].includes(next) ? next : 'library';
+      screen = screenOrLibrary(next);
+    },
+    /** Opens a page from a link: a scope page starts over, with `search` in its field. */
+    openScreen(next, { search = '' } = {}) {
+      const target = screenOrLibrary(next);
+      if (isScopeScreen(target) && (target !== screen || search)) {
+        scope.open(SCOPE_OPENING_SORT[target], search);
+      }
+      screen = target;
+    },
+    /** Opens the library with nothing narrowing it but the given system and Show ticks. */
+    openLibrary({ systemId = null, show = [] } = {}) {
+      clearFilters();
+      setSystemFilter(systemId);
+      setShow(show);
+      screen = 'library';
     },
     load,
     select,

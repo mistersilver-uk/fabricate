@@ -133,7 +133,7 @@ const CRAFTING_STORE_SHAPE = {
   ],
   methods: [
     'addToShoppingList', 'chooseIngredientOption', 'chooseIngredientSet', 'clearFilters', 'clearShoppingList',
-    'craft', 'flushProgressiveOrder', 'load', 'openSlot', 'pickForMe',
+    'craft', 'flushProgressiveOrder', 'load', 'openLibrary', 'openScreen', 'openSlot', 'pickForMe',
     'removeFromShoppingList', 'reorderProgressiveStage', 'resetStageOrder', 'select', 'setCategoryFilter',
     'setShoppingQuantity',
     'setEssenceAllocation', 'setRenderedRows',
@@ -155,7 +155,7 @@ describe('craftingStore', () => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 68 public members the crafting view reads, each still a getter', () => {
+  it('returns exactly the 70 public members the crafting view reads, each still a getter', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const shape = expectedMemberKinds(CRAFTING_STORE_SHAPE);
 
@@ -163,16 +163,55 @@ describe('craftingStore', () => {
     assert.deepEqual(storeMemberKinds(store), shape);
   });
 
-  it('opens on the library, switches pages, and keeps the page per store', () => {
+  it('opens on the workshop, switches pages, and keeps the page per store', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const other = createCraftingStore({ services: makeServices().services });
-    assert.equal(store.screen, 'library');
+    assert.equal(store.screen, 'workshop');
     store.setScreen('shopping');
     flushSync();
     assert.equal(store.screen, 'shopping');
-    assert.equal(other.screen, 'library', 'another window keeps its own page');
+    assert.equal(other.screen, 'workshop', 'another window keeps its own page');
     store.setScreen('nowhere');
     assert.equal(store.screen, 'library', 'an unknown page is the library');
+    for (const page of ['workshop', 'favourites', 'newly', 'search']) {
+      store.setScreen(page);
+      assert.equal(store.screen, page);
+    }
+  });
+
+  it('starts a scope page over when a link opens it, with the typed search in its field', () => {
+    const store = createCraftingStore({ services: makeServices().services });
+    store.scope.setReady('craftable');
+    store.openScreen('newly');
+    assert.deepEqual([store.screen, store.scope.view.ready, store.scope.view.sort], ['newly', 'all', 'name']);
+
+    store.openScreen('search', { search: 'pot' });
+    assert.deepEqual([store.screen, store.scope.view.search, store.scope.view.sort], ['search', 'pot', 'name']);
+
+    store.openScreen('favourites');
+    assert.deepEqual([store.screen, store.scope.view.search, store.scope.view.sort], ['favourites', '', 'manual']);
+  });
+
+  it('keeps a scope page as it is when it is opened again or restored by setScreen', () => {
+    const store = createCraftingStore({ services: makeServices().services });
+    store.openScreen('newly');
+    store.scope.setReady('almost');
+    store.openScreen('newly');
+    assert.equal(store.scope.view.ready, 'almost', 'the page it is on is not reset');
+    store.setScreen('workshop');
+    store.setScreen('newly');
+    assert.equal(store.scope.view.ready, 'almost', 'Back restores the page as it was');
+  });
+
+  it('opens the library with only the system and Show ticks a link names', () => {
+    const store = createCraftingStore({ services: makeServices().services });
+    store.setSearch('old');
+    store.setTimeBands(['30']);
+    store.openLibrary({ systemId: 'sys-a', show: ['almost'] });
+    assert.equal(store.screen, 'library');
+    assert.deepEqual([store.search, store.show, store.timeBands], ['', ['almost'], []]);
+    store.openLibrary();
+    assert.deepEqual(store.show, []);
   });
 
   it('load fetches the listing with the current actor + source ids and sets loadedOnce', async () => {

@@ -61,6 +61,7 @@ scripts/lib/view-lab-cases/playerJournalIterativeSupply.js
 scripts/lib/view-lab-cases/playerBack.js
 scripts/lib/view-lab-cases/playerCraftingFilters.js
 scripts/lib/view-lab-cases/playerCraftingScopes.js
+scripts/lib/view-lab-cases/playerCraftingWorkshop.js
 scripts/lib/view-lab-cases/coverageMatrix.js
 scripts/lib/view-lab-cases/canvasInteractables.js
 scripts/lib/view-lab-cases/managerRecipePreview.js

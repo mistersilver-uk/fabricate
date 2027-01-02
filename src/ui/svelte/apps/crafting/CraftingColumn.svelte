@@ -6,8 +6,9 @@
   Props:
   | prop | values | default | contract |
   | --- | --- | --- | --- |
-  | `screen` | `'library'` \| `'favourites'` \| `'shopping'` | `'library'` | the open page, marked as the current row |
+  | `screen` | `'workshop'` \| `'library'` \| `'favourites'` \| `'shopping'` \| `'newly'` \| `'search'` | `'workshop'` | the open page, marked as the current row; Search results has no row of its own, so it marks Workshop |
   | `favouriteCount` | number | `0` | the favourites the character can see, drawn on their row |
+  | `newlyCount` | number | `0` | the recipes learned in the last 14 days of world time, drawn on their row |
   | `shoppingCount` | number | `0` | the shopping list's recipe count, drawn on its row |
   | `filters` | props for `CraftingFilters` | `{}` | spread onto the filters, which draw only on the library |
 
@@ -20,27 +21,38 @@
   import CraftingFilters from './CraftingFilters.svelte';
 
   let {
-    screen = 'library',
+    screen = 'workshop',
     favouriteCount = 0,
+    newlyCount = 0,
     shoppingCount = 0,
     filters = {},
     onScreen = null,
   } = $props();
 
   const PAGES = [
-    { id: 'library', icon: 'fas fa-layer-group', key: 'FABRICATE.App.Crafting.Column.AllRecipes' },
+    { id: 'workshop', icon: 'fas fa-hammer', key: 'FABRICATE.App.Crafting.Column.Workshop' },
     { id: 'favourites', icon: 'fas fa-star', key: 'FABRICATE.App.Crafting.Column.Favourites' },
     {
       id: 'shopping',
       icon: 'fas fa-cart-shopping',
       key: 'FABRICATE.App.Crafting.Column.ShoppingList',
     },
+    {
+      id: 'newly',
+      icon: 'fas fa-wand-magic-sparkles',
+      key: 'FABRICATE.App.Crafting.Column.Newly',
+    },
+    { id: 'library', icon: 'fas fa-layer-group', key: 'FABRICATE.App.Crafting.Column.AllRecipes' },
   ];
 
   const COUNTED = {
     favourites: () => favouriteCount,
     shopping: () => shoppingCount,
+    newly: () => newlyCount,
   };
+
+  // Search results belong to the workshop's search field, so they keep its row marked.
+  const rowOf = (page) => (page === 'search' ? 'workshop' : page);
 
   const entries = $derived(
     PAGES.map(({ id, icon, key }) => ({
@@ -50,8 +62,8 @@
       icon,
       label: localize(key),
       markers: COUNTED[id] ? [{ kind: 'count', value: COUNTED[id]() }] : [],
-      active: screen === id,
-      current: screen === id ? 'page' : undefined,
+      active: rowOf(screen) === id,
+      current: rowOf(screen) === id ? 'page' : undefined,
       onSelect: () => onScreen?.(id),
     }))
   );

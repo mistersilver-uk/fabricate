@@ -624,6 +624,14 @@ describe('craftingBackScreens', () => {
       screens.screenLabel(TABS.crafting, 'shopping'),
       key('FABRICATE.App.Crafting.Column.ShoppingList')
     );
+    for (const [screen, copy] of [
+      ['workshop', 'FABRICATE.App.Crafting.Column.Workshop'],
+      ['newly', 'FABRICATE.App.Crafting.Column.Newly'],
+      ['search', 'FABRICATE.App.Crafting.Workshop.SearchResults'],
+    ]) {
+      assert.equal(screens.screenExists(TABS.crafting, screen), true);
+      assert.equal(screens.screenLabel(TABS.crafting, screen), key(copy));
+    }
     assert.equal(screens.screenLabel(TABS.crafting, 'retired'), '');
     assert.equal(screens.screenLabel(TABS.board, 'shopping'), '');
   });

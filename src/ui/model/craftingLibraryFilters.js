@@ -61,7 +61,7 @@ export function filtersActive(filters) {
 }
 
 /** What a summary is ready for: `craftable`, `almost`, or null. A redacted one is never either. */
-function readinessOf(summary) {
+export function readinessOf(summary) {
   if (summary?.redaction?.redacted) return null;
   if (summary?.browseStatus === AVAILABLE) return 'craftable';
   return summary?.requirementGap?.almost === true ? 'almost' : null;

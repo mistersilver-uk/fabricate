@@ -98,6 +98,13 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/crafting/timeBandLabels.js',
     // The scope pages' list model, the favourites' move, and the favourites' undo.
     'src/ui/model/recipeScopeList.js',
+    // The workshop's shelves, pages, cards and the shelf's scrolling.
+    'src/ui/model/craftingScreens.js',
+    'src/ui/model/workshopShelves.js',
+    'src/ui/presenters/listingSystems.js',
+    'src/ui/svelte/apps/crafting/recipeRowStatus.js',
+    'src/ui/svelte/apps/crafting/recipeCardTime.js',
+    'src/ui/svelte/util/shelfScroll.js',
     'src/ui/model/favouriteOrder.js',
     'src/ui/svelte/apps/crafting/favouriteUndo.js',
     // The Filters and Sort panels' anchored popover.
@@ -225,6 +232,14 @@ export const FABRICATE_APP_ROOT_HARNESS = Object.freeze({
     'src/ui/svelte/apps/crafting/CraftingFilterPicker.svelte',
     'src/ui/svelte/apps/crafting/RecipeScopePage.svelte',
     'src/ui/svelte/apps/crafting/FavouritesPage.svelte',
+    // The workshop landing page, its scope pages and cards, and the shelf that holds them.
+    'src/ui/svelte/apps/crafting/ScopeScreen.svelte',
+    'src/ui/svelte/apps/crafting/NewlyLearnedPage.svelte',
+    'src/ui/svelte/apps/crafting/SearchResultsPage.svelte',
+    'src/ui/svelte/apps/crafting/WorkshopPage.svelte',
+    'src/ui/svelte/apps/crafting/RecipeCard.svelte',
+    'src/ui/svelte/apps/crafting/SystemCard.svelte',
+    'src/ui/svelte/components/Shelf.svelte',
     'src/ui/svelte/components/Popover.svelte',
     'src/ui/svelte/apps/crafting/CraftingLayout.svelte',
     'src/ui/svelte/apps/crafting/UndoNoticeHost.svelte',

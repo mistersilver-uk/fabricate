@@ -189,6 +189,7 @@ export const RECIPE_SUMMARY_FIELDS = Object.freeze({
     'categoryLabel',
     'categoryParent',
     'categoryRank',
+    'description',
     'durationMinutes',
     'id',
     'img',
@@ -520,6 +521,8 @@ export function projectRecipeSummary({
     // be a fork of a one-line rule that has to agree with two other surfaces.
     categoryLabel: getRecipeCategoryLabel(recipe?.category, localize),
     ...categoryPlacement(system, normalizeRecipeCategory(recipe?.category)),
+    // A teaser states its description only when its hidden fields leave it out.
+    description: redaction.hiddenFields.includes('description') ? '' : text(recipe?.description),
     // A teaser's detail never states its time, so its summary withholds it whatever it hides.
     durationMinutes: redaction.redacted ? null : recipeDurationMinutes({ recipe, system }),
     id: idOrNull(recipe?.id),

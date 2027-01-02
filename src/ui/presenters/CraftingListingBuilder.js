@@ -75,6 +75,7 @@ import { craftingDetailReaders, ownedCounter, withItemDetails } from './crafting
 import { countFormulaDisplay, sumFormulaDisplay } from './craftingFormulaDisplay.js';
 import { heldToolBonus } from './heldToolBonus.js';
 import * as iterativeFace from './iterative/iterativeCraftingFace.js';
+import { buildListingSystems } from './listingSystems.js';
 import { durationOrNull, recipeDurationFields } from './recipeDuration.js';
 import { learnedWorldOf } from './recipeLearnedWorld.js';
 import { veilStages } from './resultIdentity.js';
@@ -202,6 +203,7 @@ export class CraftingListingBuilder {
    *   componentSourceIds: Array<string|null>,
    *   worldTime: number,
    *   summaries: object[],
+   *   systems: Array<{ id: string, name: string, description: string, img: string|null }>,
    *   total: number,
    *   counts: { available: number, total: number }
    * }}
@@ -273,6 +275,7 @@ export class CraftingListingBuilder {
       componentSourceIds: craftSources.map(actorKey),
       worldTime: Number(this._nowWorldTime() || 0),
       summaries,
+      systems: buildListingSystems(summaries, (id) => this.craftingSystemManager?.getSystem?.(id)),
       total: summaries.length,
       counts: { available, total: summaries.length },
     };

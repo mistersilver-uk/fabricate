@@ -1165,6 +1165,8 @@
         },
         "Column": {
           "Label": "Crafting pages",
+          "Workshop": "Workshop",
+          "Newly": "Newly learned",
           "AllRecipes": "All recipes",
           "ShoppingList": "Shopping list",
           "Favourites": "Favourites",
@@ -1199,6 +1201,35 @@
           "Favourites": {
             "EmptyTitle": "No favourites yet",
             "EmptyHint": "Use the star on any recipe to keep it here."
+          },
+          "Newly": {
+            "EmptyTitle": "Nothing learned lately",
+            "EmptyHint": "Recipes you learn show here for 14 days of world time."
+          }
+        },
+        "Workshop": {
+          "Title": "{name}’s workshop",
+          "TitleUnnamed": "Your workshop",
+          "SearchPlaceholder": "Find any recipe",
+          "SearchResults": "Search results",
+          "SearchScope": "recipes",
+          "SearchEmptyTitle": "No recipes to search",
+          "SearchEmptyHint": "Recipes you can see show here.",
+          "SystemCounts": "{craftable} of {total} craftable",
+          "Newly": { "Title": "Newly learned" },
+          "Shopping": {
+            "Title": "Working towards",
+            "Hint": "Recipes on your shopping list"
+          },
+          "Systems": { "Title": "Crafting systems" },
+          "Favourites": {
+            "Title": "Favourites",
+            "Hint": "In the order you set"
+          },
+          "Craftable": { "Title": "Craftable now" },
+          "Almost": {
+            "Title": "Almost craftable",
+            "Hint": "One component away"
           }
         },
         "Filters": {

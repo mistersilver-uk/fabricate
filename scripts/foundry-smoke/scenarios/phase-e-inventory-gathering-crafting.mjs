@@ -534,6 +534,8 @@ export async function runPhaseEInventoryGatheringAndCrafting(ctx) {
         .locator('[data-crafting-state]:not([data-crafting-state="loading"])')
         .first()
         .waitFor({ state: 'visible', timeout: 10_000 });
+      // The tab opens on the workshop, and every step below reads the library's rows.
+      await appShell.locator('[data-crafting-page-link="library"]').click({ timeout: 5000 });
 
       // Best-effort: select the recipe whose detail renders the given mode, so the captured
       // frame matches the label when that mode is seeded.
