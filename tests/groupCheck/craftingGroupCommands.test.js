@@ -154,12 +154,6 @@ describe('a contribution', () => {
     assert.equal(reply.detail.complete, true);
     assert.equal((await help(OWN)).reason, 'check-complete');
   });
-
-  it('refuses help by modifier, which takes no roll', async () => {
-    open({ record: { settings: groupSettings({ help: { method: 'modifier' } }) } });
-    assert.equal((await help(OWN)).reason, 'group-help-method-unavailable');
-    assert.equal(world.calls.evaluated, 0);
-  });
 });
 
 describe('the guard before the roll', () => {

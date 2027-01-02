@@ -406,20 +406,12 @@ function buildCheckOperations(fabricate, authorizeRollHandoff) {
           },
           actor
         )) ?? [];
-      const recipe = fabricate.recipeManager?.getRecipe?.(privateEvaluation?.recipeId) ?? null;
-      const visible =
-        sender?.isGM === true ||
-        Boolean(
-          recipe &&
-          fabricate.recipeVisibilityService
-            ?.getVisibleRecipes?.({
-              viewer: sender,
-              craftingActor: actor,
-              componentSourceActors,
-              craftingSystemId: recipe.craftingSystemId,
-            })
-            ?.some?.((candidate) => candidate?.recipe?.id === recipe.id)
-        );
+      const visible = recipeVisibleTo(fabricate, {
+        sender,
+        actor,
+        componentSourceActors,
+        recipeId: privateEvaluation?.recipeId,
+      });
       const result = await evaluatePreparedCraftingCheck(privateEvaluation, actor, decision, {
         secret: !visible,
         user: sender,
@@ -626,6 +618,21 @@ function createCraftingJournalOperations(fabricate, getService) {
 }
 
 /** The live world the group check legs read: its actors, parties, world time and run grants. */
+/** Whether `sender` may see the recipe `recipeId` crafting as `actor` from those sources. */
+function recipeVisibleTo(fabricate, { sender, actor, componentSourceActors, recipeId }) {
+  if (sender?.isGM === true) return true;
+  const recipe = fabricate.recipeManager?.getRecipe?.(recipeId) ?? null;
+  const visible = recipe
+    ? fabricate.recipeVisibilityService?.getVisibleRecipes?.({
+        viewer: sender,
+        craftingActor: actor,
+        componentSourceActors,
+        craftingSystemId: recipe.craftingSystemId,
+      })
+    : null;
+  return Boolean(visible?.some?.((candidate) => candidate?.recipe?.id === recipe.id));
+}
+
 function craftingGroupDeps(fabricate, getService) {
   return {
     runManager: () => fabricate.craftingRunManager,
@@ -635,6 +642,8 @@ function craftingGroupDeps(fabricate, getService) {
     listParties: () => fabricate.gatheringPartyStore?.list?.() ?? [],
     worldTime: () => Number(game.time?.worldTime),
     consumeGrant: (grant, context) => consumeJournalGrant(getService(), grant, context),
+    subjectVisible: ({ sender, actor, recipeId }) =>
+      recipeVisibleTo(fabricate, { sender, actor, componentSourceActors: [actor], recipeId }),
   };
 }
 

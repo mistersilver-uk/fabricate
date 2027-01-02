@@ -14,14 +14,11 @@ import {
   stageRollRefusal,
 } from './openCheckRules.js';
 
-/** The rule a contribution's key answers to, or the refusal of help the commands cannot take. */
+/** The rule a contribution's key answers to. */
 function contributionRefusal(context, parsed) {
   if (parsed.role === 'final') return finalRollRefusal(context);
   if (parsed.role === 'stage') return stageRollRefusal(context, parsed.stageId);
-  const refused = helpRefusal(context);
-  if (refused) return refused;
-  const byModifier = context.check.settings.help.method === 'modifier';
-  return byModifier ? GROUP_COMMAND_REFUSALS.methodUnavailable : null;
+  return helpRefusal(context);
 }
 
 /** A `finish` is taken only on a check that reads open. */

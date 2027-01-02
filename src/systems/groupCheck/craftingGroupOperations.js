@@ -18,6 +18,7 @@ import {
   parseContributionKey,
 } from './groupCommandGuard.js';
 import { describeGroupRoll } from './groupDescribe.js';
+import { modifierHelpAmount, modifierHelpContribution } from './groupModifierHelp.js';
 import { normalizeOpenGroupCheck } from './openCheck.js';
 import { isCheckComplete } from './openCheckRules.js';
 
@@ -33,6 +34,10 @@ export const CRAFTING_GROUP_SEAMS = Object.freeze({
 });
 
 const AUTHORIZED_ACTIONS = new Set(GROUP_COMMAND_ACTIONS.filter((a) => a !== 'openGroup'));
+
+/** Whether `parsed` is help given by modifier under `settings`, which takes no roll. */
+const byModifier = (settings, parsed) =>
+  parsed?.role === 'help' && settings?.help?.method === 'modifier';
 
 /** The host reads of a group command: its host run, its refusal under the rules, and its own host. */
 function groupHostReader(deps) {
@@ -107,15 +112,28 @@ function groupWriters(deps, seams, { hostOf, refusalOf }) {
     });
   }
 
-  async function contribute(command) {
-    const trusted = consume(command, 'contribute');
-    if (!trusted) return groupRefusal('execution-grant-invalid');
-    const parsed = parseContributionKey(command.payload?.contributionKey, command.actor?.uuid);
-    const result = trusted.resolvedCheckResult;
-    if (result?.groupRoll?.key !== parsed?.key) return groupRefusal('roll-unavailable');
-    const settings = normalizeOpenGroupCheck(command.run?.groupCheck).settings;
-    if (!settings) return groupRefusal('check-damaged');
-    const contribution = groupContribution({
+  /** Help by modifier, read now on the GM from the helper's own actor; nothing is rolled. */
+  function modifierHelp(command, parsed) {
+    const amount = modifierHelpAmount(deps.engine(), { run: command.run, actor: command.actor });
+    if (amount === null) return null;
+    return modifierHelpContribution({
+      parsed,
+      actor: command.actor,
+      userId: command.sender?.id,
+      amount,
+      visible: deps.subjectVisible({
+        sender: command.sender,
+        actor: command.actor,
+        recipeId: command.run?.recipeId,
+      }),
+      recordedAt: deps.worldTime(),
+    });
+  }
+
+  /** The contribution a rolled group check records, from the GM's own evaluation alone. */
+  function rolledContribution(command, parsed, { resolvedCheckResult: result }, settings) {
+    if (result?.groupRoll?.key !== parsed?.key) return null;
+    return groupContribution({
       parsed,
       actor: command.actor,
       userId: command.sender?.id,
@@ -123,6 +141,17 @@ function groupWriters(deps, seams, { hostOf, refusalOf }) {
       settings,
       recordedAt: deps.worldTime(),
     });
+  }
+
+  async function contribute(command) {
+    const trusted = consume(command, 'contribute');
+    if (!trusted) return groupRefusal('execution-grant-invalid');
+    const parsed = parseContributionKey(command.payload?.contributionKey, command.actor?.uuid);
+    const settings = normalizeOpenGroupCheck(command.run?.groupCheck).settings;
+    if (!settings) return groupRefusal('check-damaged');
+    const contribution = byModifier(settings, parsed)
+      ? modifierHelp(command, parsed)
+      : rolledContribution(command, parsed, trusted, settings);
     if (!contribution) return groupRefusal('roll-unavailable');
     const written = await commitGroupWrite(command, 'contribute', (record) => ({
       ...record,
@@ -155,7 +184,8 @@ function groupWriters(deps, seams, { hostOf, refusalOf }) {
 /**
  * `operations` with the group legs added. `deps`: `runManager()` the crafting run manager,
  * `engine()` the crafting engine, `resolveUuid(uuid)`, `listActors()` and `listParties()` as read
- * now, `worldTime()` in seconds, `consumeGrant(grant, expected)`, and `seams` over
+ * now, `worldTime()` in seconds, `consumeGrant(grant, expected)`, `subjectVisible({ sender, actor,
+ * recipeId })` whether the sender may see the subject crafting as `actor`, and `seams` over
  * `CRAFTING_GROUP_SEAMS`.
  */
 export function withCraftingGroupOperations(operations, deps) {
@@ -194,6 +224,7 @@ export function withCraftingGroupOperations(operations, deps) {
       const { starter, run } = await hostOf({ payload: args.payload, runId: args.run?.id });
       const parsed = parseContributionKey(args.payload?.contributionKey, args.actor?.uuid);
       const check = normalizeOpenGroupCheck(run?.groupCheck, { starterUuid: starter?.uuid });
+      if (byModifier(check.settings, parsed)) return { required: false };
       return describeGroupRoll(deps.engine(), { run, starter, actor: args.actor, check, parsed });
     },
     evaluateCheck: async (args) => {

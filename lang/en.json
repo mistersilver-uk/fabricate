@@ -2603,8 +2603,7 @@
             "TooFewCharacters": "Not enough characters can take part to make this group check.",
             "GroupCheckOpen": "A group check is open on this run. Finish or cancel it first.",
             "TokenActorRefused": "A token’s own copy of a character can’t take part in a group check. Use the character itself.",
-            "HostNotFound": "The character who started this group check no longer exists.",
-            "HelpMethodUnavailable": "Help by modifier can’t be given yet."
+            "HostNotFound": "The character who started this group check no longer exists."
           }
         },
         "Tips": {

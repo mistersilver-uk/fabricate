@@ -145,7 +145,6 @@ export const JOURNAL_RUN_REASON_KEYS = Object.freeze({
   'group-check-open': 'FABRICATE.App.Journal.Reason.Group.GroupCheckOpen',
   'token-actor-refused': 'FABRICATE.App.Journal.Reason.Group.TokenActorRefused',
   'host-not-found': 'FABRICATE.App.Journal.Reason.Group.HostNotFound',
-  'group-help-method-unavailable': 'FABRICATE.App.Journal.Reason.Group.HelpMethodUnavailable',
   // ── UI-side `run.actions.disabledReason` codes (moved from ActionsPanel) ──
   authorityUnavailable: 'FABRICATE.App.Journal.Actions.AuthorityUnavailable',
   recoveryRequired: 'FABRICATE.App.Journal.Actions.RecoveryRequired',

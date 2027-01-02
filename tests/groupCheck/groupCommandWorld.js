@@ -21,7 +21,7 @@ export const DC = 14;
 
 const ownedBy = (userId) => (user, level) => level === 'OWNER' && user?.id === userId;
 
-function character(uuid, owner, extra = {}) {
+function character(uuid, owner, extra = {}, rollData = {}) {
   const id = uuid.slice('Actor.'.length);
   return {
     uuid,
@@ -29,18 +29,18 @@ function character(uuid, owner, extra = {}) {
     name: id,
     hasPlayerOwner: true,
     items: [],
-    getRollData: () => ({}),
+    getRollData: () => structuredClone(rollData[uuid] ?? {}),
     testUserPermission: ownedBy(owner),
     ...extra,
   };
 }
 
-const system = (check) => ({
+const system = (check, { resolutionMode = 'simple', modifiers = [], policy = {} }) => ({
   id: 'sys',
-  resolutionMode: 'simple',
+  resolutionMode,
   features: { craftingChecks: true },
-  modifiers: [],
-  craftingCheck: { simple: { rollFormula: '1d1 + 14', dc: DC, ...check } },
+  modifiers,
+  craftingCheck: { ...policy, simple: { rollFormula: '1d1 + 14', dc: DC, ...check } },
 });
 
 /** A crafting run store holding each actor's active runs, asserting a write's revision. */
@@ -88,11 +88,11 @@ function ownMethods(engine) {
 }
 
 /** The engine whose stage lookups read the seeded run, with every check lookup its own. */
-function checkEngine(check, calls) {
-  const recipe = { id: 'recipe', name: 'Tonic', craftingSystemId: 'sys' };
+function checkEngine(check, calls, subject) {
+  const recipe = { id: 'recipe', name: 'Tonic', craftingSystemId: 'sys', ...subject.recipe };
   const engine = new CraftingEngine({ getRecipe: () => recipe, getToolsForSet: () => [] }, null);
   Object.assign(engine, {
-    _getRecipeSystem: () => system(check),
+    _getRecipeSystem: () => system(check, subject),
     _executionSteps: () => [{ id: 'step' }],
     _lockedStageSelection: () => ({ selectedIngredientSetId: 'set' }),
     _selectedIngredientSet: () => ({ id: 'set' }),
@@ -128,6 +128,9 @@ export function hostRun(groupCheck) {
 /**
  * The realms over a host run holding `storedCheck(record)`. `check` adds to the subject's
  * check config, `visible` says whether the player sees the recipe, `worldTime` is the world time.
+ * `subject` is `{ resolutionMode, modifiers, policy, recipe }`: the system's mode, its modifier
+ * library, the check's modifier policy fields and the recipe's own fields; `rollData` maps an
+ * actor uuid to that character's roll data.
  */
 export function groupCommandWorld({
   record = {},
@@ -136,6 +139,8 @@ export function groupCommandWorld({
   worldTime = 500,
   hostOwner = 'player2',
   hostExtra = {},
+  subject = {},
+  rollData = {},
 } = {}) {
   const calls = { described: [], evaluated: 0, formulas: [] };
   const dice = installTermBearingRoll({
@@ -151,9 +156,9 @@ export function groupCommandWorld({
       },
   });
   const runs = runStore();
-  const host = character(HOST, hostOwner, hostExtra);
-  const second = character(SECOND, 'player');
-  const outsider = character(OUTSIDER, 'player');
+  const host = character(HOST, hostOwner, hostExtra, rollData);
+  const second = character(SECOND, 'player', {}, rollData);
+  const outsider = character(OUTSIDER, 'player', {}, rollData);
   const worldActors = [host, second, outsider];
   const parties = [{ id: 'p', enabled: true, memberActorUuids: [HOST, OWN, SECOND] }];
   const stored = storedCheck({ asked: [OWN, SECOND], ...record });
@@ -163,7 +168,7 @@ export function groupCommandWorld({
     actors: worldActors,
     world: { actors: worldActors, time: { worldTime } },
     gm: {
-      craftingEngine: checkEngine(check, calls),
+      craftingEngine: checkEngine(check, calls, subject),
       craftingRunManager: runs,
       gatheringPartyStore: { list: () => parties },
       recipeManager: {
@@ -176,7 +181,9 @@ export function groupCommandWorld({
   });
   // Core's die class, so a check can offer and take kept advantage as it does in Foundry.
   globalThis.foundry.dice = { terms: { Die } };
-  Object.assign(realms.actor, character(OWN, 'player'), { testUserPermission: ownedBy('player') });
+  Object.assign(realms.actor, character(OWN, 'player', {}, rollData), {
+    testUserPermission: ownedBy('player'),
+  });
   worldActors.push(realms.actor);
   return {
     ...realms,

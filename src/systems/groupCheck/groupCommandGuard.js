@@ -21,7 +21,6 @@ export const GROUP_COMMAND_REFUSALS = Object.freeze({
   checkOpen: 'group-check-open',
   tokenActor: 'token-actor-refused',
   hostNotFound: 'host-not-found',
-  methodUnavailable: 'group-help-method-unavailable',
 });
 
 /** A group refusal as a command reply; `detail` is present only when given. */
