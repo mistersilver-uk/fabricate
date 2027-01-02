@@ -25,12 +25,19 @@ import { SHIPPED, byName, gatedRoot } from './helpers/publishedComponentGate.js'
 const COMPONENT = 'src/ui/svelte/components/TreeTable.svelte';
 
 /**
- * The root: the classes `density`, `onSelectRow`, `reorderable` and a column's `hideBelow` write
- * beside it, and no ancestor above it.
+ * The root: the classes `density`, `frame`, `onSelectRow`, `checkable` without it, `reorderable`
+ * and a column's `hideBelow` write beside it, and no ancestor above it.
  */
 const TREE = Object.freeze({
   root: 'fabricate-tree-table',
-  writable: new Set(['is-compact', 'is-selectable', 'is-reorderable', 'has-hide-below']),
+  writable: new Set([
+    'is-compact',
+    'is-selectable',
+    'is-check-rows',
+    'is-plain',
+    'is-reorderable',
+    'has-hide-below',
+  ]),
   ancestors: new Set(),
   drawsChildren: true,
   disables: false,
@@ -58,9 +65,9 @@ const reachingOf = (census) => census.filter(({ safe }) => !safe);
 const census = () => shippedCensus(TREE, 'TreeTable');
 
 describe('the module sheet and every component style against the published TreeTable', () => {
-  it('names its root in 66 selectors, each of which a published tree table can match', () => {
+  it('names its root in 71 selectors, each of which a published tree table can match', () => {
     const shipped = census();
-    assert.equal(shipped.length, 66);
+    assert.equal(shipped.length, 71);
     assert.deepEqual(writtenOf(reachingOf(shipped)), writtenOf(shipped));
     assert.deepEqual(staleAncestors(TREE, shipped, publishedManagerClasses()), []);
   });
@@ -109,7 +116,9 @@ describe('the module sheet and every component style against the published TreeT
     assert.deepEqual([...tokens].filter((token) => onRoot.has(token)).sort(byName), [
       'fabricate-tree-table',
       'has-hide-below',
+      'is-check-rows',
       'is-compact',
+      'is-plain',
       'is-reorderable',
       'is-selectable',
     ]);

@@ -268,7 +268,7 @@
   const emptyAction = $derived((onEmptyAction && own(empty?.action?.label)) || '');
   const rungs = $derived(rungClassesOf(drawn));
   const gridStyle = $derived(gridStyleOf(drawn, treeColumn, checkable, density === 'compact'));
-  const showsHead = $derived(headShown(heading, count, search, actions));
+  const showsHead = $derived(headShown(heading, count) || Boolean(search) || Boolean(actions));
 </script>
 
 {#snippet grip(node)}

@@ -59,14 +59,15 @@
     shape ? categoryTreeSections(shape, counts, ticked, systemId).filter((s) => s.rows.length) : []
   );
   const folding = $derived(sections.length > FOLD_SYSTEMS_ABOVE);
-  const WORDS = 'FABRICATE.App.Crafting.Filters.Categories';
   const countText = (row) =>
     readinessCounted ? `${row.craftable} / ${row.total}` : String(row.total);
   const spokenCount = (row) => {
-    if (readinessCounted) return localize(`${WORDS}.CountCraftable`, row);
-    return localize(`${WORDS}.${row.total === 1 ? 'CountTotalOne' : 'CountTotal'}`, {
-      count: row.total,
-    });
+    const count = { count: row.total };
+    if (readinessCounted)
+      return localize('FABRICATE.App.Crafting.Filters.Categories.CountCraftable', row);
+    if (row.total === 1)
+      return localize('FABRICATE.App.Crafting.Filters.Categories.CountTotalOne', count);
+    return localize('FABRICATE.App.Crafting.Filters.Categories.CountTotal', count);
   };
   const columns = $derived([
     {
@@ -78,7 +79,9 @@
       key: 'count',
       cell: 'figure',
       label: localize(
-        readinessCounted ? 'FABRICATE.App.Crafting.Column.LibraryCounts' : `${WORDS}.Recipes`
+        readinessCounted
+          ? 'FABRICATE.App.Crafting.Column.LibraryCounts'
+          : 'FABRICATE.App.Crafting.Filters.Categories.Recipes'
       ),
       cellLabel: (_value, row) => row.spoken,
       align: 'end',

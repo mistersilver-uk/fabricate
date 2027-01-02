@@ -1,7 +1,7 @@
 /**
  * `TreeTable`'s element ids under one stem: each row's, the parts its name and its description
  * read, and its data cells'; the grid's column templates and style; and the small layout reads the
- * component draws from: a guide's classes, the tab stop and whether the heading line shows.
+ * component draws from: a guide's classes, the tab stop and whether the heading line has words.
  */
 import {
   HIDE_BELOW_RUNGS,
@@ -116,6 +116,5 @@ export const tabStopOf = (shown, keys) =>
 export const endClassOf = (column) =>
   (column.align ?? (cellKind(column) === 'figure' ? 'end' : '')) === 'end' && 'is-align-end';
 
-/** Whether a table draws its heading line: a heading, a count, a search or actions. */
-export const headShown = (heading, count, search, actions) =>
-  Boolean(own(heading) || own(String(count ?? '')) || search || actions);
+/** Whether a table's heading or count gives its heading line words; its slots are the component's. */
+export const headShown = (heading, count) => Boolean(own(heading) || own(String(count ?? '')));
