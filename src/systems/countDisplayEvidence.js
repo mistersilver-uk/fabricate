@@ -13,6 +13,7 @@ const SOURCES = Object.freeze([
   'library',
   'situational',
   'advantage',
+  'group',
 ]);
 
 /**

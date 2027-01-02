@@ -17,13 +17,15 @@ import { CHECK_MODIFIER_TERM_LABEL } from './toolCheckBonus.js';
 
 /** The deferred `playerPicks` slot the prompt shows as a trailing term, where the resolved term lands. */
 const DEFERRED_MODIFIER_SLOT = `(modifier)[${CHECK_MODIFIER_TERM_LABEL}]`;
-const BENEFIT_SOURCES = Object.freeze([
+/** The benefit sources a result names, in placement order; every display list carries each one. */
+export const BENEFIT_SOURCES = Object.freeze([
   'tool',
   'circumstance',
   'biome',
   'library',
   'situational',
   'advantage',
+  'group',
 ]);
 
 function requestedModifierIds(modifierChoice, choice) {

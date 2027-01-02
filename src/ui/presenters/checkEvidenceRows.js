@@ -26,6 +26,7 @@ const KEYS = Object.freeze({
   biome: 'FABRICATE.Check.Evidence.Biome',
   modifiers: 'FABRICATE.Check.Evidence.Modifiers',
   situational: 'FABRICATE.Check.Evidence.Situational',
+  group: 'FABRICATE.Check.Evidence.Group',
   preRoll: 'FABRICATE.Check.Evidence.PreRoll',
   preRollLowering: 'FABRICATE.Check.Advantage.PreRollLowering',
   marginUnder: 'FABRICATE.Check.Evidence.MarginUnder',
@@ -41,6 +42,7 @@ const BENEFIT_GROUPS = Object.freeze([
   ['biome', ['biome']],
   ['modifiers', ['library', 'advantage']],
   ['situational', ['situational']],
+  ['group', ['group']],
 ]);
 
 /** A typed `@path`'s inner dots, each followed by a word character. */

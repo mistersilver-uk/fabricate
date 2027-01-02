@@ -119,10 +119,11 @@ export function buildCheckModifierContext(
   system,
   activity,
   subject,
-  characterLibrariesStore = null
+  characterLibrariesStore = null,
+  { modifierIdsAllowed = null } = {}
 ) {
   const check = system?.[ACTIVITY_CHECK_KEYS.get(activity) ?? ''] ?? {};
-  return {
+  const context = {
     activity,
     // The world library; the retired `checkModifiers` keys get no read alias here.
     catalogue: resolveModifierLibrary(system, characterLibrariesStore),
@@ -131,6 +132,29 @@ export function buildCheckModifierContext(
     subjectModifierIds: readSubjectModifierIds(activity, subject),
     maxModifierPicks: check.maxModifierPicks,
     highestModifierCount: check.highestModifierCount,
+  };
+  return Array.isArray(modifierIdsAllowed)
+    ? narrowModifierContext(context, modifierIdsAllowed)
+    : context;
+}
+
+/**
+ * A modifier subset: the library keeps only `allowed`, the default list is intersected with it,
+ * and under `bySubject` the subject list becomes the capped eligible list intersected with it, so
+ * no policy selects outside the subset or admits a modifier the pick cap left out.
+ */
+function narrowModifierContext(context, allowed) {
+  const ids = new Set(allowed.filter((id) => typeof id === 'string'));
+  const within = (list) => (Array.isArray(list) ? list.filter((id) => ids.has(id)) : list);
+  const subjectPicks =
+    resolveModifierPolicy(context) === 'bySubject' && Array.isArray(context.subjectModifierIds);
+  return {
+    ...context,
+    catalogue: context.catalogue.filter((entry) => ids.has(entry?.id)),
+    defaultModifierIds: within(context.defaultModifierIds),
+    subjectModifierIds: within(
+      subjectPicks ? resolveEligibleModifierIds(context) : context.subjectModifierIds
+    ),
   };
 }
 
