@@ -17,6 +17,7 @@
   | `active` | boolean | `false` | whether the search or a filter narrows the list, which offers Clear all |
   | `heading` | localized string | `''` | replaces the title "Filter recipes", as a scope page's panel does |
   | `withShow` | boolean | `true` | whether Show is drawn; a scope page has its own ready tabs |
+  | `componentFilter` | `{ store, summaries }` or `null` | `null` | `ComponentFilter`'s props, drawn between Time to make and the categories; a scope page has none |
 
   Callbacks:
   - `onSystemChange(id|null)` — the unfiltered choice hands back `null`.
@@ -30,6 +31,7 @@
   import { formatList, localize } from '../../util/foundryBridge.js';
   import Button from '../../components/Button.svelte';
   import Select from '../../components/Select.svelte';
+  import ComponentFilter from './ComponentFilter.svelte';
   import CraftingCategoryTree from './CraftingCategoryTree.svelte';
   import CraftingFilterPicker from './CraftingFilterPicker.svelte';
   import { timeRunLabels, timeSpanLabel } from './timeBandLabels.js';
@@ -44,6 +46,7 @@
     active = false,
     heading = '',
     withShow = true,
+    componentFilter = null,
     onSystemChange = null,
     onCategoriesChange = null,
     onCategoryFold = null,
@@ -208,6 +211,9 @@
     summary={timeSummary}
     onToggle={toggleTime}
   />
+  {#if componentFilter}
+    <ComponentFilter {...componentFilter} />
+  {/if}
   {#if withShow}
     {@render category()}
   {/if}

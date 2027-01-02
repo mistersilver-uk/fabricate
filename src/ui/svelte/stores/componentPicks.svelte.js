@@ -48,6 +48,14 @@ export function createComponentPicks() {
         ? closed.filter((id) => !list.includes(id))
         : [...new Set([...closed, ...list])];
     },
+    /** Starts over with only component `id` ticked, the tree showing all of them unless it is held. */
+    tickOnly: (id, held) => {
+      terms = [{ kind: 'component', id }];
+      mode = 'any';
+      owned = held > 0;
+      query = '';
+      closed = [];
+    },
     reset: () => {
       terms = [];
       mode = 'any';

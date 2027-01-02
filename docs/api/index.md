@@ -6260,6 +6260,7 @@ Focus and keys:
 - When the panel closes while focus is inside it, Fabricate moves focus to the anchor a frame later, if focus is then on the page and the anchor is connected; a press outside that is not on the anchor or in a panel opened from inside moves focus where the press puts it, so it is left there.
 - Escape pressed while focus is in the panel or on the anchor is judged as the key goes down, before any control can stop it: it calls `onClose`, prevents its default and stops there, so no listener of yours inside the panel hears it, Foundry's dismiss keybinding closes no window and a `Modal` the popover is drawn from stays open.
 - Escape pressed on an element inside the panel whose `aria-expanded` is `"true"` when the key goes down, or inside one, is left to that element, as an open `Select` list's is, so the next Escape closes the popover; Escape pressed while focus is elsewhere calls nothing.
+  An expanded tree row, an element whose `role` is `row` or `treeitem`, has nothing for Escape to close and is not such an element, so Escape on it closes the popover.
 
 The panel is the component's overlay, so `describe('Popover').overlays` is `true`, and it is drawn in the host [Overlays](#overlays) picks when it opens, so `target`'s overflow does not clip it.
 It is drawn at the popover family's stacking level, `z-index` 4000, above a `Modal` dialog, and a panel a control inside it opens is drawn above it.

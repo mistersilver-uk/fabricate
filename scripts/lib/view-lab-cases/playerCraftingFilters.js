@@ -57,6 +57,18 @@ const filterCase = (fields) =>
     ...fields,
   });
 
+const COMPONENT_SOURCES = [
+  ...FILTER_TAG_SOURCES,
+  /^src\/ui\/svelte\/apps\/crafting\/(?:ComponentFilter|ByComponentColumn|CraftingFilters|RecipeBrowser|componentTermWords)/,
+  /^src\/ui\/svelte\/stores\/componentPicks\.svelte\.js$/,
+  /^src\/ui\/model\/componentTerms\.js$/,
+];
+const CHOOSE = '[data-component-filter-choose]';
+const PICKER = '[data-component-filter-picker]';
+const pick = (nth) => ({
+  selector: `${PICKER} [data-tree-table-row^="item:"] input >> nth=${nth}`,
+});
+
 export const CASES = Object.freeze([
   playerCase({
     id: 'player-crafting-filters-show',
@@ -131,6 +143,37 @@ export const CASES = Object.freeze([
     position: { width: 1024, height: 800 },
     kinds: ['player', 'crafting', 'responsive'],
     expectSelector: `${SYSTEM('lab-smithing')} input:indeterminate`,
+  }),
+  filterCase({
+    id: 'player-crafting-filters-component-picker',
+    label: 'Player app — Crafting Uses component picker open',
+    sourceMatches: COMPONENT_SOURCES,
+    steps: [{ selector: CHOOSE }],
+    expectSelector: `${PICKER} [data-tree-table-row^="item:"]`,
+    expectContained: [{ container: '.fabricate-app', target: '.fabricate-popover' }],
+  }),
+  filterCase({
+    id: 'player-crafting-filters-component-picker-small',
+    label: 'Player app — Crafting Uses component picker open in a 1024 by 700 window',
+    sourceMatches: COMPONENT_SOURCES,
+    position: { width: 1024, height: 700 },
+    steps: [{ selector: '[data-crafting-browse]' }, { selector: CHOOSE }],
+    expectSelector: `${PICKER} [data-tree-table-row^="item:"]`,
+    expectContained: [{ container: '.fabricate-app', target: '.fabricate-popover' }],
+  }),
+  filterCase({
+    id: 'player-crafting-filters-component-chosen',
+    label: 'Player app — Crafting library with two components chosen',
+    sourceMatches: COMPONENT_SOURCES,
+    steps: [{ selector: CHOOSE }, pick(0), pick(1), { selector: '[data-component-filter-done]' }],
+    expectSelector: '[data-component-filter] [data-component-filter-mode]',
+  }),
+  filterCase({
+    id: 'player-crafting-search-component',
+    label: 'Player app — Crafting search offering a component as a filter',
+    sourceMatches: COMPONENT_SOURCES,
+    steps: [{ selector: '.crafting-browser-search input', fill: 'iron' }],
+    expectSelector: '[data-crafting-component-suggestion]',
   }),
   filterCase({
     id: 'player-crafting-library-none-match',

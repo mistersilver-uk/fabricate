@@ -435,7 +435,7 @@ const JS_ARIA_READERS = Object.freeze({
     "on Fabricate's own validation targets",
   'src/ui/svelte/components/Modal.svelte: closest([aria-expanded="true"])':
     "a control a companion draws in a published Modal's slot keeps Escape while it is expanded, as Modal's group states",
-  'src/ui/svelte/actions/popoverFocus.js: closest([aria-expanded="true"])':
+  'src/ui/svelte/actions/popoverFocus.js: closest([aria-expanded="true"]:not([role="row"], [role="treeitem"]))':
     "a control a companion draws in a published Popover's slot keeps Escape while it is expanded, as Popover's group states",
   'src/ui/svelte/util/foundryTooltip.js: getAttribute(aria-describedby)':
     "a published control drawing a description compares the ids it wrote itself, to write them back after Foundry's tooltip, as Button's group states",

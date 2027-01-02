@@ -72,7 +72,7 @@
   }}
   onClose={() => host.close()}
   {body}
-  footer={host.sheet ? footer : undefined}
+  footer={host.findable || host.sheet ? footer : undefined}
 />
 
 {#snippet body()}
@@ -163,10 +163,23 @@
 {/snippet}
 
 {#snippet footer()}
-  <Button role="ghost" data-item-details-sheet="" onclick={() => host.showSheet()}>
-    <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
-    <span>{t('OpenSheet')}</span>
-  </Button>
+  {#if host.findable}
+    <Button
+      icon="fas fa-magnifying-glass"
+      class="item-details-find"
+      title={t('FindRecipes', { name })}
+      data-item-details-find=""
+      onclick={() => host.find()}
+    >
+      <span class="item-details-find-label">{t('FindRecipes', { name })}</span>
+    </Button>
+  {/if}
+  {#if host.sheet}
+    <Button role="ghost" data-item-details-sheet="" onclick={() => host.showSheet()}>
+      <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+      <span>{t('OpenSheet')}</span>
+    </Button>
+  {/if}
 {/snippet}
 
 <style>
@@ -174,6 +187,20 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-3);
+  }
+
+  /* A long name ends in an ellipsis on one line, and its full text is the button's tooltip. */
+  :global(.fabricate-button.item-details-find) {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .item-details-find-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .item-details-owned {

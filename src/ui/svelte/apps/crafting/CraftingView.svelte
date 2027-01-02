@@ -44,6 +44,7 @@
     escapeIsFree,
     focusAfterNotice,
     focusPaneControl,
+    focusComponentsPage,
     focusOpenedPage,
     focusRowOrSearch,
     focusSearchOnSlash,
@@ -53,6 +54,7 @@
   import { createShoppingUndo } from './shoppingUndo.js';
   import { createFavouriteUndo, favouriteKey } from './favouriteUndo.js';
   import { activeFilterTags, withoutFilter } from '../../../model/craftingLibraryFilters.js';
+  import { withTermLabels } from './componentTermWords.js';
   import { scopeSummaries } from '../../../model/recipeScopeList.js';
   import {
     collectionIdOf,
@@ -243,10 +245,17 @@
     onShowChange: (keys) => store?.setShow(keys),
     onTimeChange: (bands) => store?.setTimeBands(bands),
     onClearAll: () => store?.clearFilters(),
+    componentFilter: store?.libraryComponents ? { store, summaries } : null,
   });
 
   // The library's removable tags, one per active filter value.
-  const filterTags = $derived(activeFilterTags(store?.libraryFilters));
+  const filterTags = $derived(
+    withTermLabels(
+      activeFilterTags(store?.libraryFilters),
+      store?.libraryFilters?.components?.shape,
+      localize
+    )
+  );
   const filterCount = $derived(store?.filterCount ?? 0);
   const browseLabel = $derived(
     screen === 'components'
@@ -536,6 +545,14 @@
     void tick().then(() => focusOpenedPage(container));
   }
   // The first text typed opens Search results, and focus follows it to that page's own field.
+  // Opens By component with the component ticked; the pane steps aside where it covers the page.
+  async function findRecipesWith(componentId) {
+    if (!store?.findRecipesWith?.(componentId)) return;
+    await tick();
+    if (pageIsCovered(container)) onClosePane();
+    await tick();
+    focusComponentsPage(container);
+  }
   function onFindRecipe(query) {
     store?.openScreen('search', { search: query });
     void tick().then(() => {
@@ -563,6 +580,8 @@
   <ItemDetailsProvider
     recipe={selectedRecipe ?? (showRunSummary ? runRecipe : null)}
     actorName={actorBar?.selectedActor?.name ?? ''}
+    canFind={(id) => store?.namesComponent?.(id) === true}
+    onFind={findRecipesWith}
   >
     <CraftingLayout
       bind:element={container}
@@ -723,6 +742,8 @@
             tagCategoryShape={store?.categoryShape ?? null}
             arrangement={store?.arrangement ?? null}
             suggestions={store?.filterSuggestions ?? []}
+            componentSuggestions={store?.componentSuggestions?.(store?.search ?? '') ?? []}
+            onPickComponent={(id) => store?.filterByComponent?.(id)}
             showTime={(store?.timeBands ?? []).length > 0}
             {onRemoveFilter}
             onClearFilters={() => store?.clearFilters()}

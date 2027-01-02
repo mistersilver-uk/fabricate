@@ -37,6 +37,12 @@ export const termTags = (shape, terms, localize) =>
     }),
   }));
 
+/** The library's filter tags with each component term's tag named as the By component page names it. */
+export const withTermLabels = (tags, shape, localize) =>
+  tags.map((tag) =>
+    tag.kind === 'term' ? { ...tag, label: termTags(shape, [tag.term], localize)[0].label } : tag
+  );
+
 /** A `groupByTerms` group's heading and glyph. */
 export function groupHeading(relation, localize) {
   if (relation.kind === 'gone') return { title: localize(`${K}.Group.Gone`), icon: 'fas fa-clock' };

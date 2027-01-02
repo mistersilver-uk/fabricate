@@ -21,6 +21,7 @@ export const CRAFTING_COLUMN_IMPLIED_MODULES = [
   [
     'src/ui/svelte/apps/crafting/CraftingFilters.svelte',
     [
+      'src/ui/svelte/apps/crafting/ComponentFilter.svelte',
       'src/ui/svelte/apps/crafting/CraftingCategoryTree.svelte',
       'src/ui/svelte/apps/crafting/categoryTreeWords.js',
       'src/ui/model/playerCategoryTree.js',

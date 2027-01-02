@@ -1,5 +1,6 @@
 player-crafting-item-details-default
 player-crafting-item-details-ingredient-short
+player-crafting-item-details-find
 player-crafting-item-details-sheet
 player-crafting-item-details-blank
 player-crafting-item-details-tool
