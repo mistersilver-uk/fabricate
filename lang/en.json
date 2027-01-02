@@ -12958,7 +12958,7 @@
     },
     "Group": {
       "Refusal": {
-        "Required": "This needs a group check. Start one so other characters can help."
+        "Required": "This needs a group check."
       }
     }
   }
