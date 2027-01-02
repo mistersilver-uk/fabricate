@@ -566,6 +566,31 @@ describe('Back in the player shell', () => {
       assert.ok(!backName(root).includes(key('FABRICATE.App.Crafting.Column.ShoppingList')));
     });
 
+    it('names the tab when the screen it left has no name', async () => {
+      const crafting = craftingStore();
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      await chooseScreen(host, root, crafting, 'shopping');
+      const { localize } = globalThis.game.i18n;
+      globalThis.game.i18n.localize = (copy) =>
+        copy === 'FABRICATE.App.Crafting.Column.ShoppingList' ? '' : localize(copy);
+      try {
+        await chooseScreen(host, root, crafting, 'library');
+        assert.ok(backName(root).includes(key('FABRICATE.App.Nav.Crafting')));
+        assert.ok(!backName(root).includes(key('FABRICATE.App.Crafting.Column.ShoppingList')));
+      } finally {
+        globalThis.game.i18n.localize = localize;
+      }
+    });
+
+    it('names the tab when the screen it left was never recorded', async () => {
+      const crafting = craftingStore();
+      crafting.screen = undefined;
+      const { host, root } = await mountOn(TABS.crafting, crafting);
+      await chooseScreen(host, root, crafting, 'shopping');
+      assert.equal(backButton(root).disabled, false, 'there is a screen to return to');
+      assert.ok(backName(root).includes(key('FABRICATE.App.Nav.Crafting')));
+    });
+
     it('steps over a recorded screen that no longer exists', async () => {
       const crafting = craftingStore();
       const { host, root } = await mountOn(TABS.crafting, crafting);
