@@ -7,12 +7,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  createGatheringJournalRunOperations,
-  createJournalRunCommandService,
-  installGatheringJournalRunAuthority,
-} from '../src/systems/journalRunCommands.js';
-
-import { COST, TASK_ID, economyWorld } from './helpers/gatheringEconomyWorld.js';
+  authorityWorld as commandWorld,
+  manualCollect,
+  startedTimedRun,
+} from './helpers/gatheringCommandWorld.js';
+import { COST, economyWorld } from './helpers/gatheringEconomyWorld.js';
 import {
   asWorldGm,
   bootRecovery,
@@ -23,12 +22,10 @@ import {
   phases,
   warningsDuring,
 } from './helpers/gatheringEffectCrash.js';
-import { replicatedAuthorityFixture } from './helpers/replicatedJournalAuthority.js';
 
 const POOL_MAX = 10;
 const NODE_MAX = 2;
 const HALF_REFUND = 1;
-const GM = { id: 'gm', isGM: true };
 // A timed d100 run that its event fails, so world time may finish it with no player check.
 const FAILING = {
   timed: true,
@@ -43,40 +40,8 @@ async function settleTurns(turns = 20) {
   }
 }
 
-/** The GM's command service and the engine's run authority over one economy world. */
-function authorityWorld(options = FAILING) {
-  const economy = economyWorld(options);
-  const { world } = economy;
-  const fixture = replicatedAuthorityFixture({ now: () => 1000 });
-  const services = {};
-  let sequence = 0;
-  const operations = createGatheringJournalRunOperations({
-    engine: world.engine,
-    runManager: world.runManager,
-    getService: () => services.gm,
-    getUser: () => GM,
-  });
-  services.gm = createJournalRunCommandService({
-    authority: fixture.authority,
-    operations: { gathering: operations },
-    currentUser: () => GM,
-    activeGM: () => GM,
-    getUser: () => GM,
-    resolveUuid: async (uuid) => (uuid === world.actor.uuid ? world.actor : null),
-    emit: () => {},
-    randomId: () => `gm-${++sequence}`,
-    timeoutMs: 2000,
-    now: () => 1000,
-    promptCheck: async () => ({ confirmed: true }),
-    postRollHandoff: async () => ({ success: true }),
-  });
-  installGatheringJournalRunAuthority({
-    engine: world.engine,
-    service: services.gm,
-    evaluatePreparedRunCheck: () => ({ engineEvaluated: true, success: true, data: {} }),
-  });
-  return { ...economy, service: services.gm };
-}
+/** The GM's command service over one economy world, a timed d100 run its event fails by default. */
+const authorityWorld = (options = FAILING) => commandWorld(options);
 
 /** Each terminal run record that landed, by the operation that wrote it. */
 function countTerminalWrites({ world }) {
@@ -109,34 +74,6 @@ function holdFirstTerminalWrite({ world }, hold) {
     }
     return setFlag.apply(this, args);
   };
-}
-
-async function startedTimedRun(economy) {
-  const { world } = economy;
-  const started = await world.engine.requestStart({
-    actor: world.actor,
-    environmentId: world.environments[0].id,
-    taskId: TASK_ID,
-    lifecycleVersion: 1,
-    completionMode: 'worldTime',
-  });
-  assert.equal(started.success, true, JSON.stringify(started));
-  world.clock.worldTime += 120;
-  return onlyRun(economy);
-}
-
-function manualCollect(economy, run) {
-  return economy.service.executeJournalRunCommand(
-    {
-      actorUuid: economy.world.actor.uuid,
-      runType: 'gathering',
-      runId: run.id,
-      expectedRevision: run.runRevision,
-      action: 'execute',
-      payload: { trigger: 'manual' },
-    },
-    { interactive: false }
-  );
 }
 
 for (const first of ['manual', 'worldTime']) {
