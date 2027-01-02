@@ -1190,6 +1190,7 @@
             "Label": "Sort",
             "Legend": "Sort by",
             "Manual": "My order",
+            "Recent": "Most recent",
             "Name": "A to Z",
             "Craftable": "Craftable first",
             "Shortest": "Shortest first"
@@ -1221,7 +1222,7 @@
             "Title": "Working towards",
             "Hint": "Recipes on your shopping list"
           },
-          "Systems": { "Title": "Crafting systems" },
+          "Systems": { "Title": "Crafting systems", "NoDescription": "No description" },
           "Favourites": {
             "Title": "Favourites",
             "Hint": "In the order you set"

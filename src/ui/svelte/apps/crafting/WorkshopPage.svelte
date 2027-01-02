@@ -8,12 +8,14 @@
   Props:
   | prop | contract |
   | --- | --- |
-  | `name` | the character's name; the title uses its first word, or reads "Your workshop" with none |
+  | `name` | the character's name; the title uses its first word, the whole name when that word is "The", or reads "Your workshop" with none |
   | `shelves` | `workshopShelves`' answer: `systems`, `shopping`, `favourites`, `craftable`, `almost` and `newly` |
-  | `selectedRecipeId`, `worldClock` | the open recipe and the clock the cards' New mark reads |
+  | `selectedRecipeId` | the open recipe |
+  | `browse` | the snippet that draws the Browse button, shown only where the column is a drawer; it sits right of the search field |
 
   Callbacks:
-  - `onSearch(query)` — the first text typed in "Find any recipe"; the host opens Search results.
+  - `onSearch(query)` — the first text committed in "Find any recipe"; the host opens Search results.
+    A keystroke inside an input method's composition commits nothing until the composition ends.
   - `onViewAll(shelf)` — a shelf's View all, by `newly`, `shopping`, `systems`, `favourites`,
     `craftable` or `almost`.
   - `onOpenSystem(id)` — a system card.
@@ -30,7 +32,7 @@
     name = '',
     shelves,
     selectedRecipeId = null,
-    worldClock = null,
+    browse = null,
     onSearch = null,
     onViewAll = null,
     onOpenSystem = null,
@@ -38,16 +40,21 @@
   } = $props();
 
   const SYSTEM_WIDTH = 300;
-  const first = $derived(
-    String(name ?? '')
-      .trim()
-      .split(/\s+/)[0] ?? ''
-  );
+  // The first word names a character, unless it is only an article: "The Warden" is not "The's".
+  const first = $derived.by(() => {
+    const full = String(name ?? '').trim();
+    const word = full.split(/\s+/)[0] ?? '';
+    return /^the$/i.test(word) ? full : word;
+  });
   const title = $derived(
     first
       ? localize('FABRICATE.App.Crafting.Workshop.Title', { name: first })
       : localize('FABRICATE.App.Crafting.Workshop.TitleUnnamed')
   );
+
+  function commit(value) {
+    if (String(value).trim() !== '') onSearch?.(value);
+  }
 
   // The shelves in the prototype's order.
   const KINDS = ['newly', 'shopping', 'systems', 'favourites', 'craftable', 'almost'];
@@ -70,11 +77,12 @@
   <header class="workshop-header">
     <h1 class="workshop-title" data-workshop-title>{title}</h1>
     <SearchField
-      class="crafting-browser-search workshop-search"
+      class="workshop-search"
       value=""
-      onChange={(value) => {
-        if (String(value).trim() !== '') onSearch?.(value);
+      onChange={(value, event) => {
+        if (!event?.isComposing) commit(value);
       }}
+      inputProps={{ oncompositionend: (event) => commit(event.currentTarget.value) }}
       placeholder={localize('FABRICATE.App.Crafting.Workshop.SearchPlaceholder')}
       ariaLabel={localize('FABRICATE.App.Crafting.Workshop.SearchPlaceholder')}
     >
@@ -82,6 +90,7 @@
         <kbd class="workshop-key" aria-hidden="true">/</kbd>
       {/snippet}
     </SearchField>
+    {#if browse}{@render browse()}{/if}
   </header>
 
   {#each KINDS as kind (kind)}
@@ -98,12 +107,7 @@
           {#if kind === 'systems'}
             <SystemCard system={entry} onOpen={onOpenSystem} />
           {:else}
-            <RecipeCard
-              recipe={entry}
-              selected={entry.id === selectedRecipeId}
-              {worldClock}
-              {onSelect}
-            />
+            <RecipeCard recipe={entry} selected={entry.id === selectedRecipeId} {onSelect} />
           {/if}
         {/snippet}
       </Shelf>
@@ -117,10 +121,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--fab-space-4);
+    box-sizing: border-box;
     height: 100%;
     min-height: 0;
     overflow-y: auto;
-    padding-right: var(--fab-space-2xs);
+    padding: var(--fab-space-4);
   }
 
   .workshop-header {

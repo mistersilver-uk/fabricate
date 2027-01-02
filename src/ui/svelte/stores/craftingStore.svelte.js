@@ -128,7 +128,11 @@ export function createCraftingStore({ services } = {}) {
   let worldTimeTick = $state(0);
   // Left-column filters: session state per window, never saved, kept across a character change.
   const favourites = createFavouriteRecipes({ services, currentActorId });
-  const scope = createRecipeScope();
+  // One view per scope page, so Back to a page finds it as it was left.
+  const scopes = Object.fromEntries(
+    Object.keys(SCOPE_OPENING_SORT).map((id) => [id, createRecipeScope()])
+  );
+  const scopeOf = (id) => scopes[isScopeScreen(id) ? id : 'favourites'];
   let show = $state([]);
   let timeBands = $state([]);
   let systemFilter = $state(null);
@@ -842,7 +846,7 @@ export function createCraftingStore({ services } = {}) {
     openScreen(next, { search = '' } = {}) {
       const target = screenOrLibrary(next);
       if (isScopeScreen(target) && (target !== screen || search)) {
-        scope.open(SCOPE_OPENING_SORT[target], search);
+        scopeOf(target).open(SCOPE_OPENING_SORT[target], search);
       }
       screen = target;
     },
@@ -863,7 +867,14 @@ export function createCraftingStore({ services } = {}) {
     setCategoryFilter,
     toggleFavourite: favourites.toggle,
     favourites,
-    scope,
+    /** The view of the open scope page: each scope keeps its own. */
+    get scope() {
+      return scopeOf(screen);
+    },
+    /** Starts every scope page's view over, as a change of character does. */
+    resetScopes() {
+      for (const [id, view] of Object.entries(scopes)) view.open(SCOPE_OPENING_SORT[id]);
+    },
     reorderProgressiveStage: order.reorder,
     flushProgressiveOrder: order.flush,
     // "Use GM's order": the committing reset, which speaks `announcement` in the list's region.

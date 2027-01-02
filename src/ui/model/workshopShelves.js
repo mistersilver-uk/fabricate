@@ -10,7 +10,10 @@ import { scopeSummaries } from './recipeScopeList.js';
 
 const byName = (left, right) => String(left?.name ?? '').localeCompare(String(right?.name ?? ''));
 
-/** The recipes learned within the last 14 days of world time, A to Z. */
+const learnedAt = (summary) =>
+  Number.isFinite(summary?.learnedAtWorld) ? summary.learnedAtWorld : -Infinity;
+
+/** The recipes learned within the last 14 days of world time, the most recently learned first. */
 export function newlyLearned(summaries, clock) {
   return (Array.isArray(summaries) ? summaries : [])
     .filter(
@@ -22,7 +25,7 @@ export function newlyLearned(summaries, clock) {
           secondsPerDay: clock?.secondsPerDay,
         })
     )
-    .sort(byName);
+    .sort((left, right) => learnedAt(right) - learnedAt(left) || byName(left, right));
 }
 
 /** The recipes whose readiness is `kind` (`craftable` or `almost`), the favourites first. */

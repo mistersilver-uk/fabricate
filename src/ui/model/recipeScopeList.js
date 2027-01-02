@@ -7,7 +7,7 @@ import { filterLibrary, countFilterOptions, listedSystems } from './craftingLibr
 import { offeredCategory, playerCategoryOptions } from './playerCategoryFilter.js';
 
 export const READY_TABS = Object.freeze(['all', 'craftable', 'almost']);
-export const SCOPE_SORTS = Object.freeze(['manual', 'name', 'craftable', 'shortest']);
+export const SCOPE_SORTS = Object.freeze(['manual', 'recent', 'name', 'craftable', 'shortest']);
 
 export const NO_SCOPE_VIEW = Object.freeze({
   search: '',
@@ -48,15 +48,21 @@ const minutesOf = (summary) =>
     ? Infinity
     : summary.durationMinutes;
 
+// Seconds of world time; a recipe with no learn time reads as the oldest.
+const learnedOf = (summary) =>
+  Number.isFinite(summary?.learnedAtWorld) ? summary.learnedAtWorld : -Infinity;
+
 const SORTERS = {
   name: () => 0,
+  recent: (left, right) => learnedOf(right) - learnedOf(left),
   craftable: (left, right) => Number(isCraftable(right)) - Number(isCraftable(left)),
   shortest: (left, right) => minutesOf(left) - minutesOf(right),
 };
 
 /**
  * What the page lists for `view`, over `held`, the scope's summaries in its own order. `manual`
- * keeps that order; the others are A to Z within their key.
+ * keeps that order; the others are A to Z within their key, `recent` being the most recently
+ * learned first.
  */
 export function scopeList(held, view) {
   const listed = filterLibrary(held, filtersOf(view));

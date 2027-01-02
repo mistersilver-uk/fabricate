@@ -13,6 +13,7 @@
  */
 
 import { appendAllowedConsoleErrorPatterns } from '../../lib/foundrySmokeSignal.js';
+import { openCraftingLibrary } from '../../lib/openCraftingLibrary.js';
 import {
   ITERATIVE_SMOKE_FEED,
   ITERATIVE_SMOKE_RECIPE,
@@ -489,6 +490,7 @@ export async function capturePlayerWorkpiece(ctx, player, { crafterId, runId, re
   await screenshot(page, 'player-journal-iterative-cards');
 
   await open('crafting');
+  await openCraftingLibrary(app);
   await app.locator('.crafting-browser-search input').first().fill(FORGE.recipeName);
   await app
     .locator(`.crafting-recipe-row[data-recipe-id="${recipeId}"] .crafting-recipe-row-main`)

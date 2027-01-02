@@ -42,6 +42,7 @@
     favouriteLocked = false,
     inShoppingList = false,
     worldClock = null,
+    newMark = true,
     systemImg = null,
     onSelect = null,
     onAddToShoppingList = null,
@@ -69,7 +70,8 @@
   const status = $derived(String(recipe?.browseStatus ?? ''));
   const redacted = $derived(recipe?.redaction?.redacted === true);
   const isNew = $derived(
-    !redacted &&
+    newMark &&
+      !redacted &&
       !gone &&
       isNewlyLearned({
         learnedAtWorld: recipe?.learnedAtWorld,

@@ -13,7 +13,7 @@ export const CRAFTING_SCREENS = Object.freeze([
 
 export const SCOPE_OPENING_SORT = Object.freeze({
   favourites: 'manual',
-  newly: 'name',
+  newly: 'recent',
   search: 'name',
 });
 

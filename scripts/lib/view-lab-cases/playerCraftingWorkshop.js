@@ -1,4 +1,4 @@
-/** The Crafting workshop landing page, its narrow forms, Search results and the first-run workshop. */
+/** The Crafting workshop landing page, its narrow forms, Search results and a character with no shelves. */
 
 import { CRAFTING_SHARED } from './caseConstants.js';
 import { playerCase } from './caseFactories.js';
@@ -24,6 +24,10 @@ const SHARED = {
 
 const SYSTEMS_SHELF = '[data-crafting-workshop] [data-workshop-shelf="systems"]';
 
+// A window cannot go below 1024px, so the container is held at the content width of the window
+// the case names, as the library's 700 case does: a window's rail and frame take 72px.
+const CONTAINER = '.crafting-view-container';
+
 export const CASES = Object.freeze([
   playerCase({
     ...SHARED,
@@ -31,8 +35,6 @@ export const CASES = Object.freeze([
     label: 'Player app — Crafting workshop landing page',
     expectSelector: `${SYSTEMS_SHELF} [data-system-id]`,
   }),
-  // The window holds at 1024 or wider, so the two narrower forms are 1100 and the 1024 floor, where
-  // the content box is under 960 and the column is a drawer behind Browse.
   playerCase({
     ...SHARED,
     id: 'player-crafting-workshop-1100',
@@ -41,13 +43,24 @@ export const CASES = Object.freeze([
     kinds: ['player', 'crafting', 'responsive'],
     expectSelector: `${SYSTEMS_SHELF} [data-system-id]`,
   }),
+  // At 900px the column is a drawer, and Browse sits in the page's header beside the search field.
+  playerCase({
+    ...SHARED,
+    id: 'player-crafting-workshop-900',
+    label: 'Player app — Crafting workshop at 900px, with Browse beside the search',
+    position: { width: 1024, height: 760 },
+    steps: [{ selector: CONTAINER, width: 828 }],
+    kinds: ['player', 'crafting', 'responsive'],
+    expectSelector: '[data-crafting-workshop] [data-crafting-browse]',
+  }),
   playerCase({
     ...SHARED,
     id: 'player-crafting-workshop-700',
-    label: 'Player app — Crafting workshop in the narrowest window, with the column as a drawer',
+    label: 'Player app — Crafting workshop at 700px, with the column as a drawer',
     position: { width: 1024, height: 760 },
+    steps: [{ selector: CONTAINER, width: 628 }],
     kinds: ['player', 'crafting', 'responsive'],
-    expectSelector: '[data-crafting-browse]',
+    expectSelector: '[data-crafting-workshop] [data-crafting-browse]',
   }),
   playerCase({
     ...SHARED,
@@ -62,16 +75,17 @@ export const CASES = Object.freeze([
     ...SHARED,
     id: 'player-crafting-search-results',
     label: 'Player app — Crafting Search results from Find any recipe',
-    steps: [{ selector: '[data-crafting-workshop] .crafting-browser-search input', fill: 'Forge' }],
+    steps: [{ selector: '[data-crafting-workshop] .workshop-search input', fill: 'Forge' }],
     expectSelector: '[data-crafting-scope-list] [data-recipe-id]',
   }),
+  // Another character's workshop draws only the shelves that character has items for.
   playerCase({
     ...SHARED,
     id: 'player-crafting-empty-workshop',
-    label: 'Player app — Crafting workshop of a character with few recipes',
+    label: 'Player app — Crafting workshop of another character',
     steps: [
-      { selector: '.actor-bar-trigger' },
-      { selector: '.actor-bar-popover [data-popover-option="lab-actor-vosk"]' },
+      { selector: '.fabricate-app-actor-bar .actor-bar-trigger' },
+      { selector: '.actor-bar-popover .manager-travel-option:has-text("Vosk")' },
     ],
     expectSelector: '[data-crafting-workshop]',
   }),

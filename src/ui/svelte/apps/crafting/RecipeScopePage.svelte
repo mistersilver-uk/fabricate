@@ -18,6 +18,7 @@
   | `resetToken` | a value that changes when the view or the character does: the list starts over at the top |
   | `systems`, `categories` | the options the Filters panel offers, from the scope's own recipes |
   | `systemImages` | each crafting system's picture by id, drawn as the system's glyph on a row |
+  | `newMark` | whether a row carries the New mark; a page of only newly learned recipes draws none |
   | `emptyTitle`, `emptyHint`, `emptyIcon` | what an empty scope says; the page's `children` snippet draws the way out beneath |
 
   Callbacks:
@@ -67,6 +68,7 @@
     shoppingIds = [],
     worldClock = null,
     systemImages = {},
+    newMark = true,
     emptyIcon = 'fas fa-star',
     emptyTitle = '',
     emptyHint = '',
@@ -91,6 +93,7 @@
   };
   const SORT_LABELS = {
     manual: 'FABRICATE.App.Crafting.Scope.Sort.Manual',
+    recent: 'FABRICATE.App.Crafting.Scope.Sort.Recent',
     name: 'FABRICATE.App.Crafting.Scope.Sort.Name',
     craftable: 'FABRICATE.App.Crafting.Scope.Sort.Craftable',
     shortest: 'FABRICATE.App.Crafting.Scope.Sort.Shortest',
@@ -262,7 +265,7 @@
 
   {#if rows.length > 0}
     <div
-      class="crafting-scope-list"
+      class={['crafting-scope-list', { 'is-columns': !canMove }]}
       role="list"
       data-crafting-scope-list
       bind:this={list}
@@ -278,6 +281,7 @@
           gone={!heldIds.has(recipe.id)}
           reorder={heldIds.has(recipe.id) ? reorder(recipe.id) : null}
           {worldClock}
+          {newMark}
           systemImg={systemImages[recipe.systemId] ?? null}
           {onSelect}
           {onAddToShoppingList}
@@ -423,6 +427,14 @@
     gap: var(--fab-space-2);
     overflow-y: auto;
     padding-right: var(--fab-space-2xs);
+  }
+
+  /* A list the player does not order runs in two columns where the page is wide enough, as the
+     library does; one the player orders keeps one, so its up and down buttons read in sequence. */
+  @container crafting-library (min-width: 720px) {
+    .crafting-scope-list.is-columns {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   .crafting-scope-none {

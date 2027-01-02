@@ -522,7 +522,9 @@ export function projectRecipeSummary({
     categoryLabel: getRecipeCategoryLabel(recipe?.category, localize),
     ...categoryPlacement(system, normalizeRecipeCategory(recipe?.category)),
     // A teaser states its description only when its hidden fields leave it out.
-    description: redaction.hiddenFields.includes('description') ? '' : text(recipe?.description),
+    description: redaction.hiddenFields.includes('description')
+      ? ''
+      : text(recipe?.description).trim(),
     // A teaser's detail never states its time, so its summary withholds it whatever it hides.
     durationMinutes: redaction.redacted ? null : recipeDurationMinutes({ recipe, system }),
     id: idOrNull(recipe?.id),

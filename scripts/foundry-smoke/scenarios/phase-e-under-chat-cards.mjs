@@ -7,6 +7,7 @@
  */
 
 import { pickCraftCardMessage } from '../../lib/craftChatCardSummary.js';
+import { openCraftingLibrary } from '../../lib/openCraftingLibrary.js';
 import {
   UNDER_CHAT_CARD_CASES,
   UNDER_CHARACTER_PATH,
@@ -125,6 +126,7 @@ async function showRefusalInCraftingTab(page, { recipeId, recipeName }) {
     .locator('[data-crafting-state]:not([data-crafting-state="loading"])')
     .first()
     .waitFor({ state: 'visible', timeout: 15_000 });
+  await openCraftingLibrary(app);
   await app.locator('.crafting-browser-search input').first().fill(recipeName);
   await page.waitForTimeout(350);
   // The narrowed list selects its only recipe itself; a DOM click covers the case where it has not.

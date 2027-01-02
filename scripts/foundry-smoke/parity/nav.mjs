@@ -5,6 +5,8 @@
 
 import { PARITY_ROW_CODES, expectState } from './rowState.mjs';
 
+export { openCraftingLibrary } from '../../lib/openCraftingLibrary.js';
+
 export const MANAGER = '#fabricate-crafting-system-manager';
 export const PLAYER_APP = '#fabricate-app';
 const M = '.fabricate-manager';

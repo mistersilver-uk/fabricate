@@ -14,7 +14,7 @@
   stay current).
 -->
 <script>
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { localize, subscribeSceneChange, subscribeWorldTime } from '../../util/foundryBridge.js';
   import { journalRunReasonMessage } from '../../../presenters/journalRunReasons.js';
   import RecipeBrowser from './RecipeBrowser.svelte';
@@ -264,6 +264,15 @@
     undoNotice.clear();
   });
   $effect(() => () => undoNotice.clear());
+  // A different character starts every scope page's view over; the first read is no change.
+  let scopeActor;
+  $effect(() => {
+    const id = actorId;
+    untrack(() => {
+      if (scopeActor !== undefined && id !== scopeActor) store?.resetScopes?.();
+      scopeActor = id;
+    });
+  });
 
   function onSelect(id) {
     craftedRecipe = null;
@@ -453,7 +462,12 @@
     recipe={selectedRecipe ?? (showRunSummary ? runRecipe : null)}
     actorName={actorBar?.selectedActor?.name ?? ''}
   >
-    <CraftingLayout bind:element={container} {showPane} onkeydown={onViewKeydown}>
+    <CraftingLayout
+      bind:element={container}
+      {showPane}
+      bleed={screen === 'workshop'}
+      onkeydown={onViewKeydown}
+    >
       {#snippet column(closeDrawer)}
         <CraftingColumn
           {screen}
@@ -468,13 +482,13 @@
         />
       {/snippet}
 
-      {#snippet page()}
+      {#snippet page(browse)}
         {#if screen === 'workshop'}
           <WorkshopPage
             name={actorBar?.selectedActor?.name ?? ''}
             {shelves}
             selectedRecipeId={selectedSummary?.id ?? null}
-            {worldClock}
+            {browse}
             onSearch={onFindRecipe}
             {onViewAll}
             onOpenSystem={(id) => store?.openLibrary({ systemId: id })}

@@ -30,7 +30,7 @@
   } = $props();
 
   const PAGES = [
-    { id: 'workshop', icon: 'fas fa-hammer', key: 'FABRICATE.App.Crafting.Column.Workshop' },
+    { id: 'workshop', icon: 'fas fa-house', key: 'FABRICATE.App.Crafting.Column.Workshop' },
     { id: 'favourites', icon: 'fas fa-star', key: 'FABRICATE.App.Crafting.Column.Favourites' },
     {
       id: 'shopping',
@@ -39,7 +39,7 @@
     },
     {
       id: 'newly',
-      icon: 'fas fa-wand-magic-sparkles',
+      icon: 'fas fa-scroll',
       key: 'FABRICATE.App.Crafting.Column.Newly',
     },
     { id: 'library', icon: 'fas fa-layer-group', key: 'FABRICATE.App.Crafting.Column.AllRecipes' },

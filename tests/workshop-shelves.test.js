@@ -25,11 +25,21 @@ const almost = (id, extra = {}) => row(id, { requirementGap: { almost: true }, .
 const idsOf = (list) => list.map((item) => item.id);
 
 describe('newly learned', () => {
-  it('counts 14 days of world time, inclusive, and never a recipe learned later than now', () => {
+  it('counts 14 days of world time, inclusive, and a learn time ahead of the clock too', () => {
     const learned = (days) => craftable(`d${days}`, { learnedAtWorld: NOW - days * DAY });
     assert.deepEqual(
       idsOf(newlyLearned([learned(14), learned(15), learned(0), learned(-2)], CLOCK)),
       ['d-2', 'd0', 'd14']
+    );
+  });
+
+  it('lists the most recently learned first, then A to Z', () => {
+    const learned = (id, days) => craftable(id, { learnedAtWorld: NOW - days * DAY });
+    assert.deepEqual(
+      idsOf(
+        newlyLearned([learned('b', 3), learned('c', 1), learned('a', 3), learned('d', 2)], CLOCK)
+      ),
+      ['c', 'd', 'a', 'b']
     );
   });
 

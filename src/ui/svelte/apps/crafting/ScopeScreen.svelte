@@ -16,6 +16,7 @@
   | `reorderable`, `onMove(id, step)` | whether the player orders the scope, and a row's up or down button |
   | `emptyTitle`, `emptyHint`, `emptyIcon` | what an empty scope says; the page's `children` draw the way out beneath |
   | `selectedRecipeId`, `worldClock`, `systemImages` | the open recipe, the clock the New mark reads, and each system's picture |
+  | `newMark` | whether a row carries the New mark |
 
   Callbacks: `onSelect(id)`, `onAddToShoppingList(id)`, `onRemoveFromShoppingList(id)` and
   `onToggleFavourite(id)`, each a row's; the last is the caller's, which announces it.
@@ -39,6 +40,7 @@
     selectedRecipeId = null,
     worldClock = null,
     systemImages = {},
+    newMark = true,
     onSelect = null,
     onMove = null,
     onAddToShoppingList = null,
@@ -68,6 +70,7 @@
   shoppingIds={store.shoppingEntries.map((entry) => entry.recipeId)}
   {worldClock}
   {systemImages}
+  {newMark}
   {emptyIcon}
   {emptyTitle}
   {emptyHint}

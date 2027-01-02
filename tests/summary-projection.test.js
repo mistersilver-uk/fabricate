@@ -224,6 +224,15 @@ describe('summary shape — one documented shape per entity', () => {
       '',
       'no description reads as empty'
     );
+    assert.equal(
+      projectRecipeSummary({
+        recipe: makeRecipe({ description: '  Bends iron.\n ' }),
+        system: SYSTEM,
+        access: VISIBLE_ACCESS,
+      }).description,
+      'Bends iron.',
+      'the description is trimmed'
+    );
   });
 
   it('emits exactly the manifest keys for a component summary, with no audience axis', () => {

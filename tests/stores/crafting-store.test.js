@@ -128,19 +128,19 @@ const CRAFTING_STORE_SHAPE = {
     'listEpoch', 'progressiveOrders', 'railSlots', 'renderedRows', 'search',
     'selectedCraftability', 'selectedEssenceAllocation', 'selectedIngredientOptions',
     'selectedIngredientSetId', 'selectedRecipe', 'selectedRecipeId', 'selectedSet',
-    'screen', 'selectedSummary', 'shoppingAggregate', 'shoppingEntries', 'slotAnnouncement', 'stageOrderCustom', 'systemFilter',
+    'screen', 'scope', 'selectedSummary', 'shoppingAggregate', 'shoppingEntries', 'slotAnnouncement', 'stageOrderCustom', 'systemFilter',
     'show', 'timeBands', 'visibleRecipes', 'worldTimeTick',
   ],
   methods: [
     'addToShoppingList', 'chooseIngredientOption', 'chooseIngredientSet', 'clearFilters', 'clearShoppingList',
     'craft', 'flushProgressiveOrder', 'load', 'openLibrary', 'openScreen', 'openSlot', 'pickForMe',
-    'removeFromShoppingList', 'reorderProgressiveStage', 'resetStageOrder', 'select', 'setCategoryFilter',
+    'removeFromShoppingList', 'reorderProgressiveStage', 'resetScopes', 'resetStageOrder', 'select', 'setCategoryFilter',
     'setShoppingQuantity',
     'setEssenceAllocation', 'setRenderedRows',
     'setScreen', 'setSearch', 'setShow', 'setSystemFilter', 'setTimeBands', 'tickWorldTime', 'toggleFavourite',
   ],
   // The favourites and recipe-scope controllers, which the scope pages drive directly.
-  stores: ['favourites', 'scope'],
+  stores: ['favourites'],
 };
 
 describe('craftingStore', () => {
@@ -155,7 +155,7 @@ describe('craftingStore', () => {
     compiler.cleanup();
   });
 
-  it('returns exactly the 70 public members the crafting view reads, each still a getter', () => {
+  it('returns exactly the 71 public members the crafting view reads, each still a getter', () => {
     const store = createCraftingStore({ services: makeServices().services });
     const shape = expectedMemberKinds(CRAFTING_STORE_SHAPE);
 
@@ -183,7 +183,7 @@ describe('craftingStore', () => {
     const store = createCraftingStore({ services: makeServices().services });
     store.scope.setReady('craftable');
     store.openScreen('newly');
-    assert.deepEqual([store.screen, store.scope.view.ready, store.scope.view.sort], ['newly', 'all', 'name']);
+    assert.deepEqual([store.screen, store.scope.view.ready, store.scope.view.sort], ['newly', 'all', 'recent']);
 
     store.openScreen('search', { search: 'pot' });
     assert.deepEqual([store.screen, store.scope.view.search, store.scope.view.sort], ['search', 'pot', 'name']);
@@ -201,6 +201,34 @@ describe('craftingStore', () => {
     store.setScreen('workshop');
     store.setScreen('newly');
     assert.equal(store.scope.view.ready, 'almost', 'Back restores the page as it was');
+  });
+
+  it('keeps one view per scope page, so Back finds each as it was left', () => {
+    const store = createCraftingStore({ services: makeServices().services });
+    store.openScreen('search', { search: 'pot' });
+    store.openScreen('favourites');
+    store.scope.setReady('craftable');
+    store.openScreen('newly');
+    store.scope.setSort('shortest');
+
+    store.setScreen('favourites');
+    assert.deepEqual([store.scope.view.ready, store.scope.view.search], ['craftable', '']);
+    store.setScreen('search');
+    assert.deepEqual([store.scope.view.search, store.scope.view.ready], ['pot', 'all']);
+    store.setScreen('newly');
+    assert.deepEqual([store.scope.view.sort, store.scope.view.search], ['shortest', '']);
+  });
+
+  it('starts every scope view over when the character changes', () => {
+    const store = createCraftingStore({ services: makeServices().services });
+    store.openScreen('search', { search: 'pot' });
+    store.openScreen('newly');
+    store.scope.setReady('almost');
+    store.resetScopes();
+    store.setScreen('search');
+    assert.equal(store.scope.view.search, '');
+    store.setScreen('newly');
+    assert.deepEqual([store.scope.view.ready, store.scope.view.sort], ['all', 'recent']);
   });
 
   it('opens the library with only the system and Show ticks a link names', () => {

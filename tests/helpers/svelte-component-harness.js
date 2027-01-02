@@ -1053,6 +1053,7 @@ export const CRAFTING_APP_COMPILED_MODULES = Object.freeze([
   'src/ui/svelte/apps/crafting/WorkshopPage.svelte',
   'src/ui/svelte/apps/crafting/RecipeCard.svelte',
   'src/ui/svelte/apps/crafting/SystemCard.svelte',
+  'src/ui/svelte/apps/crafting/WorkshopCard.svelte',
   'src/ui/svelte/components/Shelf.svelte',
   'src/ui/svelte/components/Popover.svelte',
   'src/ui/svelte/components/SelectionCheckbox.svelte',

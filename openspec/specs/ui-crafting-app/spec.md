@@ -1107,19 +1107,24 @@ Marking the fired tense onto an already-attached list is the paired `markFiredSt
   A shelf is drawn only when it holds items, draws at most 12, and says how many it has in **View all (N)**.
   In order, they are **Newly learned**, **Working towards** (the shopping list), **Crafting systems**, **Favourites** (in the order the player set), **Craftable now** and **Almost craftable** ("One component away").
   A shelf of collections and a shelf of recently crafted recipes are drawn by the slices that own those lists.
-- A recipe card shows the recipe's art, name, a two-line effect, its status and its time, and a New mark for 14 days of world time after it was learned.
+- A recipe card shows the recipe's art on the left with its name and a two-line effect beside it, and under a divider its status as an outlined chip and its time with a clock.
+  A shelf card carries no New mark.
   The effect and the time of a redacted recipe are withheld, and a redacted recipe is never new and never counted as craftable.
   Opening a card selects the recipe and opens the details pane.
-- A crafting system card shows the system's picture (a glyph when it has none), its name, its description and how many of its recipes are craftable out of all it lists.
+- A crafting system card shows the system's picture (a glyph when it has none) on the left with its name and description beside it, "No description" in muted words when it has none, and how many of its recipes are craftable out of all it lists.
   Only a system with a listed recipe is drawn, so no system is named that no recipe has shown.
   Opening it opens the library filtered to that system with no other filter.
   The same picture stands as the system's glyph in a recipe row's filing line.
 - **Craftable now** and **Almost craftable** list the craftable and the almost craftable recipes, the character's favourites first and then A to Z.
 - **View all** opens the matching page: Newly learned and Favourites their scope pages, Working towards the shopping list, Craftable now and Almost craftable the library with that Show tick, and Crafting systems the library with no filter.
-- Typing in "Find any recipe" opens **Search results**, a scope page over every recipe the library lists, A to Z, with the typed text in its search field and focus in that field.
-  Newly learned is a scope page over the recipes learned in the last 14 days, A to Z.
-  A link that opens a scope page starts its view over; Back to one restores it as it was left.
-- Below a content width of 960px the column is a drawer opened from **Browse**, as for every page.
+- Committing text in "Find any recipe" opens **Search results**, a scope page over every recipe the library lists, A to Z, with the text in its search field and focus in that field.
+  A keystroke inside an input method's composition commits nothing; the text is read when the composition ends.
+- **Newly learned**, the shelf and the page, lists the most recently learned first, and the page offers "Most recent" as its first sort; its rows carry no New mark, as every one is new.
+- A scope page lists in two columns where the page is wide enough (720px), as the library does, unless it shows the player's own order with nothing narrowing it: Favourites in My order keeps one column so its up and down buttons read in sequence.
+- Each scope page (Favourites, Newly learned and Search results) keeps its own view.
+  A link that opens one starts its view over, Back to one restores it as it was left whichever scope page was open between, and a change of character starts every view over.
+- The workshop's scroll area runs to the top bar and the bottom edge, so a card slides under them and is not cut off short of them.
+- At a content width of 960px or less the column is a drawer opened from **Browse**, as for every page; the workshop draws Browse in its header row, right of the search field, and the other pages on a row of their own.
 
 ##### Scenario: A system card opens its recipes
 
@@ -1456,11 +1461,9 @@ The GM decides per line what the modal says (`ui-entity-editors/spec.md` § What
   The column holds the pages and, while the recipe library is open, the recipe filters.
   The main page is the workshop, the recipe library, a scope page or the shopping list.
   There is no right-hand column.
-- The column's pages are **Workshop**, **Favourites**, **Shopping list**, **Newly learned** and **All recipes**, in that order, drawn as the shared navigation's labelled rows with the current page marked.
+- The column's pages are **Workshop** (a house), **Favourites**, **Shopping list**, **Newly learned** (a scroll) and **All recipes**, in that order, drawn as the shared navigation's labelled rows with the current page marked.
   The Favourites, shopping and Newly learned rows show how many recipes they hold.
   Search results has no row of its own and keeps Workshop marked.
-  Below them sits "Filter recipes" (see Library Filters).
-  The filters are not drawn on the shopping page.
 - The open page is per window and is not saved.
   The workshop is the page when the tab opens.
   Adding a recipe to the shopping list from a row does not change the page.

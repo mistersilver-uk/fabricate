@@ -1,16 +1,16 @@
 <!-- Svelte 5 runes mode -->
-<!-- ratchet-exempt(design-system): the workshop's crafting-system card, ListRow's card layout filled with a system's picture, words and count; not a primitive for other screens -->
 <!--
   SystemCard is one crafting system on the workshop's Crafting systems shelf: its picture (a glyph
-  when it has none), its name, its description and how many of its recipes are craftable. Opening
-  it opens the library filtered to that system.
+  when it has none) beside its name and description, and how many of its recipes are craftable. A
+  system with no description says so in muted words. Opening it opens the library filtered to that
+  system.
 
   Props: `system` (`{ id, name, description, img, craftable, total }`); callback `onOpen(id)`.
 -->
 <script>
-  import ListRow from '../../components/ListRow.svelte';
   import Medallion from '../../components/Medallion.svelte';
   import { localize } from '../../util/foundryBridge.js';
+  import WorkshopCard from './WorkshopCard.svelte';
 
   let { system, onOpen = null } = $props();
 
@@ -21,29 +21,28 @@
     })
   );
   const description = $derived(String(system?.description ?? ''));
+  const name = $derived(String(system?.name ?? ''));
 </script>
 
-{#snippet thumb()}
-  <Medallion art={system?.img ?? ''} icon="fas fa-layer-group" alt="" size={44} />
+{#snippet art()}
+  <Medallion art={system?.img ?? ''} icon="fas fa-layer-group" alt="" size={56} />
 {/snippet}
 
-{#snippet meta()}
-  <span class="workshop-system-words" data-workshop-system-words>{description}</span>
-{/snippet}
-
-<ListRow
-  layout="card"
-  name={String(system?.name ?? '')}
-  truncateName
-  class="workshop-card"
-  data-system-id={String(system?.id ?? '')}
-  onOpen={() => onOpen?.(system?.id)}
-  openProps={{ class: 'workshop-card-open', 'aria-label': `${system?.name ?? ''}, ${counts}` }}
-  leading={thumb}
-  meta={description ? meta : null}
->
+{#snippet words()}
+  <span class="workshop-system-words" class:is-none={!description} data-workshop-system-words>
+    {description || localize('FABRICATE.App.Crafting.Workshop.Systems.NoDescription')}
+  </span>
   <span class="workshop-system-counts" data-workshop-system-counts>{counts}</span>
-</ListRow>
+{/snippet}
+
+<WorkshopCard
+  {name}
+  label={`${name}, ${counts}`}
+  onOpen={() => onOpen?.(system?.id)}
+  {art}
+  {words}
+  data-system-id={String(system?.id ?? '')}
+/>
 
 <style>
   .workshop-system-words {
@@ -53,10 +52,16 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
     font-size: 12px;
+    color: var(--fab-text-secondary);
+  }
+
+  .workshop-system-words.is-none {
     color: var(--fab-text-muted);
   }
 
   .workshop-system-counts {
+    display: block;
+    margin-top: var(--fab-space-1);
     font-size: 11px;
     color: var(--fab-text-muted);
   }

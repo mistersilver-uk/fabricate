@@ -63,7 +63,10 @@ const almost = (id, extra = {}) =>
 
 let createCraftingStore;
 
-async function mountWorkshop(summaries, { favourites = [], systems = SYSTEMS } = {}) {
+async function mountWorkshop(
+  summaries,
+  { favourites = [], systems = SYSTEMS, actorName = 'Brenna Karrunsdottir' } = {}
+) {
   const services = {
     getSelectedCraftingActorId: () => 'actor-1',
     setSelectedCraftingActorId: () => {},
@@ -80,7 +83,7 @@ async function mountWorkshop(summaries, { favourites = [], systems = SYSTEMS } =
     hydrateCraftingRecipe: () => null,
     getWorldTime: () => NOW,
     getWorldTimeComponents: () => ({ secondsPerDay: DAY }),
-    actorBar: { selectedActorId: 'actor-1', selectedActor: { name: 'Brenna Karrunsdottir' } },
+    actorBar: { selectedActorId: 'actor-1', selectedActor: { name: actorName } },
   };
   services.crafting = createCraftingStore({ services });
   const target = await harness.mount({ services });
@@ -307,5 +310,172 @@ describe('The workshop on the mounted crafting view', () => {
     await settle();
     const img = target.querySelector(':scope [data-recipe-id="a"] .crafting-recipe-row-system-img');
     assert.equal(img.getAttribute('src'), 'icons/alchemy.webp');
+  });
+
+  it('names the workshop with the whole name when its first word is only an article', async () => {
+    const t = installKeyedI18n();
+    try {
+      const { target } = await mountWorkshop([craftable('a')], { actorName: 'The Warden' });
+      const title = target.querySelector(':scope [data-workshop-title]').textContent;
+      assert.ok(
+        title.includes(localized('FABRICATE.App.Crafting.Workshop.Title', { name: 'The Warden' }))
+      );
+    } finally {
+      t();
+    }
+  });
+
+  it('lists the most recently learned first on the shelf and on the page, with no New mark', async () => {
+    const { target, store } = await mountWorkshop([
+      craftable('old', { learnedAtWorld: NOW - 9 * DAY }),
+      craftable('fresh', { learnedAtWorld: NOW - DAY }),
+      craftable('mid', { learnedAtWorld: NOW - 4 * DAY }),
+    ]);
+    assert.deepEqual(cards(target, 'newly'), ['fresh', 'mid', 'old']);
+    assert.ok(target.querySelector(':scope [data-recipe-new]') === null, 'cards carry no New mark');
+    await press(viewAll(target, 'newly'));
+    const rows = [...target.querySelectorAll(':scope [data-crafting-scope-list] [data-recipe-id]')];
+    assert.deepEqual(
+      rows.map((row) => row.dataset.recipeId),
+      ['fresh', 'mid', 'old']
+    );
+    assert.equal(store.scope.view.sort, 'recent');
+    assert.ok(target.querySelector(':scope [data-recipe-new]') === null, 'every row is new');
+    store.setScreen('library');
+    await settle();
+    assert.ok(target.querySelector(':scope [data-recipe-new]') !== null, 'the library marks them');
+  });
+
+  it('draws the footer as an outlined status chip and the time, and opens from the footer too', async () => {
+    const { target, store } = await mountWorkshop([craftable('a', { durationMinutes: 90 })]);
+    const card = shelf(target, 'craftable').querySelector('[data-recipe-id="a"]');
+    const foot = card.querySelector('.workshop-card-foot');
+    assert.ok(foot !== null, 'a footer under the card');
+    const chip = foot.querySelector('[data-crafting-status]');
+    assert.ok(chip.classList.contains('is-outlined') || !chip.className.includes('is-plain'));
+    assert.ok(foot.querySelector('[data-workshop-card-time]') !== null);
+    const first = card.querySelector('.fabricate-list-row') ?? card;
+    assert.ok(
+      first.contains(foot) === false && card.contains(foot),
+      'the footer sits under the row'
+    );
+    await press(card.querySelector('button'));
+    assert.equal(store.selectedRecipeId, 'a');
+  });
+
+  it('says a system has no description in its own words', async () => {
+    const t = installKeyedI18n();
+    try {
+      const { target } = await mountWorkshop(
+        [craftable('a'), craftable('b', { systemId: 'cooking', systemName: 'Cooking' })],
+        { systems: [SYSTEMS[0], { ...SYSTEMS[1], description: '' }] }
+      );
+      const words = (id) =>
+        target.querySelector(`:scope [data-system-id="${id}"] [data-workshop-system-words]`);
+      assert.ok(
+        words('alchemy').textContent.includes('Brew potions.'),
+        'a described system shows it'
+      );
+      assert.ok(
+        words('cooking').textContent.includes(
+          localized('FABRICATE.App.Crafting.Workshop.Systems.NoDescription')
+        ) || words('cooking').classList.contains('is-none')
+      );
+    } finally {
+      t();
+    }
+  });
+
+  it('lists a scope the player does not order in two columns, and their own order in one', async () => {
+    const { target, store } = await mountWorkshop(
+      [
+        craftable('a', { learnedAtWorld: NOW - DAY }),
+        craftable('b', { learnedAtWorld: NOW - 2 * DAY }),
+      ],
+      { favourites: ['a', 'b'] }
+    );
+    const columns = () =>
+      target.querySelector(':scope [data-crafting-scope-list]').classList.contains('is-columns');
+    store.openScreen('search');
+    await settle();
+    assert.equal(columns(), true, 'search results');
+    store.openScreen('newly');
+    await settle();
+    assert.equal(columns(), true, 'newly learned');
+    store.openScreen('favourites');
+    await settle();
+    assert.equal(
+      columns(),
+      false,
+      'favourites in the player order keep their arrows in one column'
+    );
+    store.scope.setSort('name');
+    await settle();
+    assert.equal(columns(), true, 'favourites in another sort');
+  });
+
+  it('holds Browse in the workshop header, and on its own row on the other pages', async () => {
+    const { target, store } = await mountWorkshop([craftable('a')]);
+    assert.ok(
+      target.querySelector(':scope [data-crafting-workshop] [data-crafting-browse]') !== null
+    );
+    assert.ok(target.querySelector(':scope .crafting-view-bar') === null, 'no row of its own');
+    store.setScreen('library');
+    await settle();
+    assert.ok(target.querySelector(':scope .crafting-view-bar [data-crafting-browse]') !== null);
+    assert.ok(target.querySelector(':scope [data-crafting-workshop]') === null);
+  });
+
+  it('does not open Search results on a keystroke inside an input method composition', async () => {
+    const { target, store } = await mountWorkshop([craftable('apple', { name: 'Apple tart' })]);
+    const field = target.querySelector(':scope [data-crafting-workshop] input');
+    const InputEventClass = globalThis.InputEvent ?? globalThis.Event;
+    field.value = 'a';
+    field.dispatchEvent(new InputEventClass('input', { bubbles: true, isComposing: true }));
+    await settle();
+    assert.equal(store.screen, 'workshop', 'still on the workshop while composing');
+    field.value = 'app';
+    field.dispatchEvent(new globalThis.Event('compositionend', { bubbles: true }));
+    await settle();
+    assert.equal(store.screen, 'search');
+    assert.equal(store.scope.view.search, 'app', 'the committed text is the query');
+  });
+
+  it('puts focus in the Search results field', async () => {
+    const { target } = await mountWorkshop([craftable('apple', { name: 'Apple tart' })]);
+    const field = target.querySelector(':scope [data-crafting-workshop] input');
+    field.value = 'app';
+    field.dispatchEvent(new globalThis.Event('input', { bubbles: true }));
+    await settle();
+    const focused = target.ownerDocument.activeElement;
+    const inSearch =
+      focused?.tagName === 'INPUT' && focused.closest('[data-crafting-scope]') !== null;
+    assert.equal(inSearch, true);
+    assert.equal(focused.value, 'app');
+  });
+
+  it('restores each scope page as it was left, whichever page was open between', async () => {
+    const { target, store } = await mountWorkshop(
+      [craftable('apple', { name: 'Apple tart', learnedAtWorld: NOW - DAY }), craftable('bread')],
+      { favourites: ['bread'] }
+    );
+    const field = () => target.querySelector(':scope [data-crafting-scope] input');
+    store.openScreen('search', { search: 'app' });
+    await settle();
+    store.openScreen('favourites');
+    await settle();
+    store.setScreen('search');
+    await settle();
+    assert.equal(field().value, 'app', 'search, then favourites, then back');
+
+    store.openScreen('newly');
+    await settle();
+    store.scope.setReady('craftable');
+    store.openScreen('favourites');
+    await settle();
+    store.setScreen('newly');
+    await settle();
+    assert.equal(store.scope.view.ready, 'craftable', 'newly learned, then favourites, then back');
+    assert.equal(store.scope.view.search, '');
   });
 });
