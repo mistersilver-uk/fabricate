@@ -3786,6 +3786,9 @@ GroupSettings = {
 11. A subject is a group subject when `level` is not `off`, the subject is eligible, and its id is not in `subjectsOff`.
     An ineligible subject is never a group subject: it is made as today whatever `level` says.
     `alchemy`, `iterative`, multi-step and gathering subjects are ineligible.
+    System Validation checks each `required` check that has subjects outside `subjectsOff`, and reports only non-blocking warnings; the subjects checked are every recipe, and, when `features.salvage` is on, each component with salvage enabled.
+    When the system's mode or check stops every subject of an activity (`ineligible-mode` or `no-check`), it reports one `groupCheckUnavailable` for that activity.
+    Otherwise it reports one `groupCheckIneligibleSubject` for each subject that is ineligible for a reason of its own, such as a recipe with more than one step.
 12. Deleting a recipe or component removes its id from the matching `subjectsOff` in the same delete operation.
     A component delete does it in the system write it already makes.
     A recipe delete saves the system when the list changed.
