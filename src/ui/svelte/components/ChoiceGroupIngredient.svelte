@@ -100,11 +100,11 @@
   const options = $derived(Array.isArray(group?.[listKey]) ? group[listKey] : []);
   const hasAlternatives = $derived(options.length >= 2);
   const { kinds, readonlyKinds, catalogue } = $derived(offer);
-  const partKinds = $derived(allOfPartKinds(kinds));
   // A surface offering Tools alone is the Tools tab, whose All-of options hold Tools.
   const allOfSide = $derived(
     kinds.length > 0 && kinds.every((k) => k === 'tool') ? 'tool' : 'ingredient'
   );
+  const partKinds = $derived(allOfPartKinds(kinds, allOfSide === 'tool'));
   // Only a recipe-form group's All-of is drawn by the caller's box and offers `and`; any other is
   // the read-only chip, and a group left holding it keeps its form rather than splicing.
   const allOfAt = isAllOfOption;
@@ -234,11 +234,8 @@
     }
     const requirement = String(group?.name ?? '').trim();
     if (allOfSide === 'tool') {
-      return localizeOr(
-        'FABRICATE.Admin.Manager.Recipe.AllOf.ToolDissolvedLone',
-        'This now needs only {name}.',
-        { name }
-      );
+      const key = 'FABRICATE.Admin.Manager.Recipe.AllOf.ToolDissolvedLone';
+      return localizeOr(key, 'This now needs only {name}.', { name });
     }
     return requirement
       ? localizeOr(
@@ -449,6 +446,7 @@
             {onCreate}
             {createTemplates}
             allowAllOf={allowAllOf && !mapped}
+            allOfKinds={partKinds}
             onSelect={(kind) => convert(index, kind)}
             onChange={(value) => updateOption(index, written(option, value))}
             onRemove={() => removeOption(index)}

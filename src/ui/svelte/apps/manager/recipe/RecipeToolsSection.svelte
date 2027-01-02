@@ -96,12 +96,11 @@
   let pending = $state({});
   // The rows being named hold Tool ids, so they belong to one scope and never follow a component
   // reused for another.
-  let heldScope = `${scopeKey}|${idPrefix}`;
+  let heldScope = null;
   $effect.pre(() => {
     const next = `${scopeKey}|${idPrefix}`;
-    if (next === heldScope) return;
+    if (heldScope !== null && next !== heldScope) pending = {};
     heldScope = next;
-    pending = {};
   });
   let announced = $state('');
   // Cleared first, so the same message twice is a change the region says again.
