@@ -1028,6 +1028,17 @@
       ]
     },
     {
+      "path": "src/ui/svelte/components/Disclosure.svelte",
+      "library": "<Disclosure>",
+      "status": "shipped",
+      "evidence": "broad",
+      "scope": "shared",
+      "why": [
+        "The library's `<Disclosure>`, the card that opens in place: one heading holding one `aria-expanded` button, its head, over a body kept in the page while closed, rooted at `fabricate-disclosure` in the module sheet.",
+        "`apps/crafting/RecipeGroupList.svelte` heads each recipe group with it and the published seam's adapter `publishedComponents.svelte.js` renders it, `library.html`'s `<Disclosure>` specifies it, and it is shared."
+      ]
+    },
+    {
       "path": "src/ui/svelte/components/SortableList.svelte",
       "library": "<SortableList>",
       "status": "shipped",
@@ -1586,17 +1597,6 @@
       "callers": ["src/ui/publishedComponents.svelte.js"],
       "why": [
         "The tier track: an ordered list named by its required `ariaLabel`, drawn as a `row` of badges through `Chip`, as a `column` ladder, or as a `bar` of one `FillBar` per tier filled to `progress`, with the current tier marked by `aria-current`.",
-        "ONE caller, the published seam's adapter `publishedComponents.svelte.js`."
-      ]
-    },
-    {
-      "path": "src/ui/svelte/components/Disclosure.svelte",
-      "library": "<Disclosure>",
-      "evidence": "broad",
-      "callers": ["src/ui/publishedComponents.svelte.js"],
-      "why": [
-        "The library's `<Disclosure>`, the card that opens in place: one heading holding one `aria-expanded` button, its head, over a body kept in the page while closed, rooted at `fabricate-disclosure` in the module sheet.",
-        "Its published `title` and `note` draw in the button before any `head` content, in the card title's type and a secondary-ink line under it.",
         "ONE caller, the published seam's adapter `publishedComponents.svelte.js`."
       ]
     },
